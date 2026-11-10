@@ -109,7 +109,7 @@
   "general_settings_appearance_theme_light": "Light",
   "general_settings_appearance_theme_dark": "Dark",
   "general_settings_appearance_theme_system": "System",
-  "general_rov_settings_page_title": "General",
+  "general_rov_settings_page_title": "System",
   "general_rov_settings_page_description": "Generic settings for the Manafish ROV.",
   "general_rov_settings_rov_name_title": "ROV name",
   "general_rov_settings_rov_name_description": "A custom name for this ROV. This name is shown in the sidebar and helps identify the ROV.",
