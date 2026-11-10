@@ -628,28 +628,6 @@
   align-items: center;
   padding-block: 0;
 }
-/* The connector occupies only the existing gutter; hit areas remain separate. */
-.camera-instruments .overlay-cell::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: var(--reading-bank-gap, 0px);
-  background: var(--scene-surface);
-}
-
-.camera-instruments .overlay-cell::before {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  left: 100%;
-  top: 0;
-  height: calc(100% + var(--reading-bank-gap, 0px));
-  width: var(--reading-bank-right, 0px);
-  background: var(--scene-surface);
-}
 
 /* Link status is a compact pill sized to its text, not to its grid cell. */
 .overlay-connection {

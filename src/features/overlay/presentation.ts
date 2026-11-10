@@ -1,26 +1,20 @@
-/* oxlint-disable unicorn/no-array-sort -- sort only fresh local arrays; support older native WebViews */
+/* oxlint-disable no-magic-numbers, id-length, unicorn/no-array-sort -- physical sizes and rectangle geometry; sort fresh arrays for older native WebViews */
 import type { OverlayLayout, OverlayWidget } from '@/stores/overlayTypes';
 
-import { EDGE_INSET, inset, intersects, placeRect, type Rect } from '@/features/cockpit/geometry';
+import {
+  distance,
+  EDGE_INSET,
+  inset,
+  intersects,
+  placeRect,
+  type Rect,
+} from '@/features/cockpit/geometry';
 import { getWidgetSizes, SINGLE_LINE_ROWS } from '@/stores/overlayWidgetSizes';
 
-import {
-  alignLeading,
-  stackRect,
-  atBottom,
-  columnOf,
-  groupFor,
-  preferredPlacement,
-  placeGroup,
-  sideOf,
-  type Item,
-  type Scene,
-} from './presentationGroups';
-import { placeBottomRow } from './presentationRows';
+import { WIDGET_CELL_SIZE, WIDGET_GUTTER } from './widgets/WidgetContent';
 
 const [undef] = [] as undefined[];
 const HALF = 0.5;
-const COMPACT_ATTITUDE_SPAN = 14;
 const ANCHORS = {
   topLeft: [0, 0],
   top: [HALF, 0],
@@ -32,9 +26,11 @@ const ANCHORS = {
   bottom: [HALF, 1],
   bottomRight: [1, 1],
 } as const;
-/* oxlint-disable no-magic-numbers, id-length -- physical presentations and coordinate geometry */
+
 const isDiagram = (widget: OverlayWidget): boolean =>
   widget.type === 'attitudeScientific' || widget.type === 'attitudeClassic';
+
+/** The smallest readable size, and for controls the smallest comfortable hit area. */
 // oxlint-disable-next-line max-statements -- finite supported widget families
 export const minimumPresentation = (widget: OverlayWidget): readonly [number, number] => {
   if (widget.type === 'autoStabilization' || widget.type === 'depthHold') {
@@ -47,7 +43,7 @@ export const minimumPresentation = (widget: OverlayWidget): readonly [number, nu
   if (widget.type === 'currentDepth' || widget.type === 'batteryLevel') {
     return [116, 24];
   }
-  if (widget.type.startsWith('attitude')) {
+  if (isDiagram(widget)) {
     return [112, 112];
   }
   if (widget.type.startsWith('thrusterRpm')) {
@@ -55,70 +51,49 @@ export const minimumPresentation = (widget: OverlayWidget): readonly [number, nu
   }
   if (widget.type === 'capability') {
     const [base] = getWidgetSizes(widget);
-    const width = base ? base.columns * 12 - 4 : 100;
-    const height = base ? base.rows * 12 - 4 : 24;
+    const width = base ? base.columns * WIDGET_CELL_SIZE - WIDGET_GUTTER : 100;
+    const height = base ? base.rows * WIDGET_CELL_SIZE - WIDGET_GUTTER : 24;
     return widget.options.sourceKind === 'action'
       ? [Math.max(112, width), Math.max(46, height)]
       : [width, Math.max(24, height)];
   }
   return [100, 24];
 };
-// oxlint-disable-next-line max-statements -- anchor expansion uses both grid and physical dimensions
-const requestedRect = (
-  widget: OverlayWidget,
-  layout: OverlayLayout,
-  geometry: { reference: Rect; available: Rect },
-): Rect => {
-  const { reference: bounds, available } = geometry;
+
+/** Widgets have one physical size everywhere: the saved footprint at reference
+ * scale, never below the readable minimum, which a saved enlargement multiplies. */
+const sizeOf = (widget: OverlayWidget): { width: number; height: number } => {
   const [minWidth, minHeight] = minimumPresentation(widget);
   const [base] = getWidgetSizes(widget);
-  const enlarge =
+  const enlarges =
     base !== undef && (widget.type === 'capability' || base.rows === SINGLE_LINE_ROWS);
-  const diagram = isDiagram(widget);
-  let widthScale = enlarge ? Math.max(1, widget.columnSpan / base.columns) : 1;
-  let heightScale = enlarge ? Math.max(1, widget.rowSpan / base.rows) : 1;
-  if (diagram) {
-    widthScale = Math.max(1, widget.columnSpan / COMPACT_ATTITUDE_SPAN);
-    heightScale = Math.max(1, widget.rowSpan / COMPACT_ATTITUDE_SPAN);
-  }
-  const cellWidth = (widget.columnSpan * bounds.width) / layout.columns - 4;
-  const cellHeight = (widget.rowSpan * bounds.height) / layout.rows - 4;
-  // A larger camera grid should not enlarge a 2D instrument beyond its saved
-  // Reference size. Choosing a larger footprint still increases that reference.
-  const widthLimit = diagram ? Math.max(minWidth, widget.columnSpan * 12 - 4) : available.width;
-  const heightLimit = diagram ? Math.max(minHeight, widget.rowSpan * 12 - 4) : available.height;
-  const width = Math.min(available.width, widthLimit, Math.max(minWidth * widthScale, cellWidth));
-  const height = Math.min(
-    available.height,
-    heightLimit,
-    Math.max(minHeight * heightScale, cellHeight),
-  );
-  const [horizontal, vertical] = ANCHORS[widget.anchor];
+  const widthScale = enlarges ? Math.max(1, widget.columnSpan / base.columns) : 1;
+  const heightScale = enlarges ? Math.max(1, widget.rowSpan / base.rows) : 1;
   return {
-    x:
-      bounds.x +
-      ((widget.column - 1) * bounds.width) / layout.columns +
-      2 +
-      (cellWidth - width) * horizontal,
-    y:
-      bounds.y +
-      ((widget.row - 1) * bounds.height) / layout.rows +
-      2 +
-      (cellHeight - height) * vertical,
-    width,
-    height,
+    width: Math.max(minWidth * widthScale, widget.columnSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER),
+    height: Math.max(minHeight * heightScale, widget.rowSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER),
   };
 };
-/** Contiguous saved columns form one stack. Its identities and reading order survive expansion. */
-const stacksFor = (items: Item[]): Item[][] => {
+
+type Item = { widget: OverlayWidget; width: number; height: number };
+type Size = { width: number; height: number };
+
+const extent = (stack: readonly Item[]): Size => ({
+  width: Math.max(...stack.map((item) => item.width)),
+  height: stack.reduce((total, item) => total + item.height + WIDGET_GUTTER, -WIDGET_GUTTER),
+});
+
+/** Widgets saved in one column on consecutive rows read as one stack, in saved order. */
+const stacksOf = (widgets: readonly OverlayWidget[]): Item[][] => {
   const stacks: Item[][] = [];
-  for (const item of items.sort((a, b) => a.widget.row - b.widget.row)) {
-    const stack = stacks.find((group) => {
-      const last = group.at(-1);
+  for (const widget of [...widgets].sort((a, b) => a.row - b.row)) {
+    const item = { widget, ...sizeOf(widget) };
+    const stack = stacks.find((candidate) => {
+      const last = candidate.at(-1);
       return (
         last !== undef &&
-        last.widget.column === item.widget.column &&
-        last.widget.row + last.widget.rowSpan === item.widget.row
+        last.widget.column === widget.column &&
+        last.widget.row + last.widget.rowSpan === widget.row
       );
     });
     if (stack) {
@@ -129,168 +104,163 @@ const stacksFor = (items: Item[]): Item[][] => {
   }
   return stacks;
 };
-const alignDepthWidths = (stacks: Item[][]): void => {
-  for (const stack of stacks) {
-    if (
-      stack.every(({ widget }) => widget.type === 'currentDepth' || widget.type === 'desiredDepth')
-    ) {
-      const width = Math.max(...stack.map(({ rect }) => rect.width));
-      for (const item of stack) {
-        item.rect.width = width;
-      }
-    }
-  }
-};
-type Geometry = { bounds: Rect; reference: Rect };
-/** Space between the safe edge and the image on a stack's saved side, if any. */
-const sideMargin = (stack: Item[], layout: OverlayLayout, geometry: Geometry): number => {
-  const { bounds, reference } = geometry;
-  const side = sideOf(stack, layout.columns);
-  if (!side || atBottom(stack, layout.rows)) {
-    return 0;
-  }
-  return side === 'left'
-    ? reference.x - bounds.x - EDGE_INSET
-    : bounds.x + bounds.width - reference.x - reference.width - EDGE_INSET;
-};
-/** A side diagram that can shrink into the camera's letterbox margin uses it
- * instead of straddling the image edge. Readings keep their saved text size. */
-const fitSideMargins = (stacks: Item[][], layout: OverlayLayout, geometry: Geometry): void => {
-  for (const stack of stacks.filter((items) => items.every(({ widget }) => isDiagram(widget)))) {
-    const margin = sideMargin(stack, layout, geometry);
-    const width = Math.max(...stack.map(({ rect }) => rect.width));
-    const minimum = Math.max(...stack.map(({ widget }) => minimumPresentation(widget)[0]));
-    if (width > margin && minimum <= margin) {
-      // Only narrow: the diagram scales to fit and the readings keep its full height.
-      for (const { rect } of stack) {
-        rect.width = margin;
-      }
-    }
-  }
-};
-const orderStacks = (stacks: Item[][], rows: number): Item[][] =>
-  stacks.sort((first, second) => {
-    const firstBottom = atBottom(first, rows);
-    const secondBottom = atBottom(second, rows);
-    if (firstBottom !== secondBottom) {
-      return firstBottom ? -1 : 1;
-    }
-    return firstBottom
-      ? columnOf(second) - columnOf(first)
-      : stackRect(second).height - stackRect(first).height;
-  });
 
-// oxlint-disable-next-line max-statements -- place leading groups, aligned rows, then remaining saved groups
-const placeStacks = (
-  stacks: Item[][],
-  bounds: Rect,
-  options: Omit<Scene, 'bottomHeight'>,
-): Map<string, Rect> => {
-  const result = new Map<string, Rect>();
-  const occupied = [...options.obstacles];
-  const scene = {
-    ...options,
-    bottomHeight: Math.max(
-      0,
-      ...stacks
-        .filter((stack) => stack[0] !== undef && stack[0].widget.row >= options.rows * 0.8)
-        .map((stack) => stackRect(stack).height),
-    ),
+/** The stack's saved cells over the image, as the editor shows them. */
+const savedCells = (stack: readonly Item[], layout: OverlayLayout, camera: Rect): Rect => {
+  const [first] = stack;
+  const last = stack.at(-1);
+  if (!first || !last) {
+    return { ...camera, width: 0, height: 0 };
+  }
+  const column = (first.widget.column - 1) / layout.columns;
+  const row = (first.widget.row - 1) / layout.rows;
+  const columnSpan = Math.max(...stack.map(({ widget }) => widget.columnSpan));
+  const rowSpan = last.widget.row + last.widget.rowSpan - first.widget.row;
+  return {
+    x: camera.x + column * camera.width,
+    y: camera.y + row * camera.height,
+    width: (columnSpan * camera.width) / layout.columns,
+    height: (rowSpan * camera.height) / layout.rows,
   };
-  const groups = stacks.map((stack) => groupFor(stack, bounds, scene));
-  const leading = groups.filter(
-    ({ items }) => sideOf(items, options.columns) === 'left' && atBottom(items, options.rows),
-  );
-  alignLeading(groups, leading, { bounds, scene });
-  for (const group of leading) {
-    const placed = preferredPlacement(group, { bounds, scene, occupied });
-    placeGroup(group, placed, result);
-    occupied.push(placed);
-  }
-  const aligned = placeBottomRow(groups, { bounds, scene, occupied }, result);
-  for (const group of leading) {
-    aligned.add(group);
-  }
-  for (const group of groups.filter((candidate) => !aligned.has(candidate))) {
-    const placed = preferredPlacement(group, { bounds, scene, occupied });
-    placeGroup(group, placed, result);
-    occupied.push(placed);
-  }
-  return result;
 };
 
-const collisionCount = (placements: Map<string, Rect>, obstacles: readonly Rect[]): number => {
-  const rectangles = [...placements.values()];
-  return rectangles.reduce(
+/** Where the editor shows the stack: anchored within its saved cells. */
+const savedRect = (stack: readonly Item[], layout: OverlayLayout, camera: Rect): Rect => {
+  const size = extent(stack);
+  const cells = savedCells(stack, layout, camera);
+  const [horizontal, vertical] = stack[0] ? ANCHORS[stack[0].widget.anchor] : [0, 0];
+  return {
+    x: cells.x + (cells.width - size.width) * horizontal,
+    y: cells.y + (cells.height - size.height) * vertical,
+    ...size,
+  };
+};
+
+type Edges = { left: boolean; right: boolean; top: boolean; bottom: boolean };
+
+/** The scene edges a stack was saved against. */
+const edgesOf = (stack: readonly Item[], layout: OverlayLayout): Edges => {
+  const touches = (test: (widget: OverlayWidget) => boolean): boolean =>
+    stack.some(({ widget }) => test(widget));
+  return {
+    left: touches((widget) => widget.column === 1),
+    right: touches((widget) => widget.column + widget.columnSpan - 1 === layout.columns),
+    top: touches((widget) => widget.row === 1),
+    bottom: touches((widget) => widget.row + widget.rowSpan - 1 === layout.rows),
+  };
+};
+
+/** The saved rectangle moved flush against each of its edges. */
+const projected = (rect: Rect, edges: Edges, bounds: Rect): Rect => {
+  const x = edges.left ? bounds.x : bounds.x + bounds.width - rect.width;
+  const y = edges.top ? bounds.y : bounds.y + bounds.height - rect.height;
+  return {
+    ...rect,
+    x: edges.left || edges.right ? x : rect.x,
+    y: edges.top || edges.bottom ? y : rect.y,
+  };
+};
+
+/** Strips along each edge; a stack may slide only along the edges it was saved against. */
+const edgeStrips = (rect: Rect, edges: Edges, bounds: Rect): Rect[] =>
+  [
+    edges.left && { ...bounds, width: rect.width },
+    edges.right && { ...bounds, x: bounds.x + bounds.width - rect.width, width: rect.width },
+    edges.top && { ...bounds, height: rect.height },
+    edges.bottom && { ...bounds, y: bounds.y + bounds.height - rect.height, height: rect.height },
+  ].filter((strip): strip is Rect => strip !== false);
+
+/** As saved, then with diagrams narrowed, then with diagrams at their minimum. */
+const variants = (stack: readonly Item[]): Item[][] => {
+  const narrowed = stack.map((item) =>
+    isDiagram(item.widget) ? { ...item, width: minimumPresentation(item.widget)[0] } : item,
+  );
+  const compact = narrowed.map((item) =>
+    isDiagram(item.widget) ? { ...item, height: minimumPresentation(item.widget)[1] } : item,
+  );
+  return stack.some((item) => isDiagram(item.widget))
+    ? [[...stack], narrowed, compact]
+    : [[...stack]];
+};
+
+const isFree = (rect: Rect, occupied: readonly Rect[]): boolean =>
+  !occupied.some((other) => intersects(rect, other));
+
+type Scene = { bounds: Rect; camera: Rect; occupied: Rect[] };
+type Placement = { stack: Item[]; rect: Rect };
+
+/** A stack saved against an edge slides along it to the nearest free space off the
+ * image. Failing that, and for interior stacks, the nearest free space to where the
+ * editor shows it. */
+const placeStack = (stack: Item[], layout: OverlayLayout, scene: Scene): Placement => {
+  const { bounds, camera, occupied } = scene;
+  const blocked = [...occupied, camera];
+  const edges = edgesOf(stack, layout);
+  for (const variant of variants(stack)) {
+    const wanted = projected(savedRect(variant, layout, camera), edges, bounds);
+    const [nearest] = edgeStrips(wanted, edges, bounds)
+      .map((strip) => placeRect(wanted, strip, blocked))
+      .filter((rect) => isFree(rect, blocked))
+      .sort((a, b) => distance(a, wanted) - distance(b, wanted));
+    if (nearest) {
+      return { stack: variant, rect: nearest };
+    }
+  }
+  return { stack, rect: placeRect(savedRect(stack, layout, camera), bounds, occupied) };
+};
+
+const overlaps = (rects: readonly Rect[], obstacles: readonly Rect[]): number =>
+  rects.reduce(
     (count, rect, index) =>
       count +
-      [...rectangles.slice(index + 1), ...obstacles].filter((other) => intersects(rect, other, 0))
+      [...rects.slice(index + 1), ...obstacles].filter((other) => intersects(rect, other, 0))
         .length,
     0,
   );
+
+/** A placed stack hands each widget its own row, in saved order, at the stack width. */
+const unstack = ({ stack, rect }: Placement, placements: Map<string, Rect>): void => {
+  let top = rect.y;
+  for (const { widget, height } of stack) {
+    placements.set(widget.id, { x: rect.x, y: top, width: rect.width, height });
+    top += height + WIDGET_GUTTER;
+  }
 };
 
-const fallbackPlacement = (
-  stacks: Item[][],
-  bounds: Rect,
-  obstacles: readonly Rect[],
-): Map<string, Rect> => {
-  const fallback = new Map<string, Rect>();
-  const occupied = [...obstacles];
-  for (const stack of [...stacks].sort((a, b) => stackRect(b).height - stackRect(a).height)) {
-    const group = { items: stack, rect: stackRect(stack), columns: 1 };
-    const placed = placeRect(group.rect, bounds, occupied);
-    placeGroup(group, placed, fallback);
-    occupied.push(placed);
-  }
-  return fallback;
-};
+const area = (stack: readonly Item[]): number => extent(stack).width * extent(stack).height;
 
 const compose = (
   layout: OverlayLayout,
-  geometry: Geometry,
+  scene: Omit<Scene, 'occupied'>,
   obstacles: readonly Rect[],
 ): Map<string, Rect> => {
-  const { bounds, reference } = geometry;
-  const stacks = stacksFor(
-    layout.widgets.map((widget) => ({
-      widget,
-      rect: requestedRect(widget, layout, { reference, available: bounds }),
-    })),
-  );
-  alignDepthWidths(stacks);
-  fitSideMargins(stacks, layout, geometry);
-  const edgeFirst = placeStacks(orderStacks([...stacks], layout.rows), bounds, {
-    obstacles,
-    reference,
-    rows: layout.rows,
-    columns: layout.columns,
-  });
-  if (collisionCount(edgeFirst, obstacles) === 0) {
-    return edgeFirst;
+  const occupied = [...obstacles];
+  const placements = new Map<string, Rect>();
+  // Larger stacks claim their space first; small ones fit around them.
+  for (const stack of stacksOf(layout.widgets).sort((a, b) => area(b) - area(a))) {
+    const placement = placeStack(stack, layout, { ...scene, occupied });
+    occupied.push(placement.rect);
+    unstack(placement, placements);
   }
-  // When the scene has no room for the preferred composition, keep saved runs
-  // Vertical and try their original collision placement before accepting overlap.
-  const fallback = fallbackPlacement(stacks, bounds, obstacles);
-  return collisionCount(fallback, obstacles) < collisionCount(edgeFirst, obstacles)
-    ? fallback
-    : edgeFirst;
+  return placements;
 };
 
-/** Rendering only: persisted grid positions, footprints and IDs are never rewritten. */
+/** Rendering only: saved positions, footprints and identities are never rewritten.
+ * `scene` is the safe area, `reference` the camera image, in the same coordinates. */
 export const presentWidgets = (
   layout: OverlayLayout,
   scene: Rect,
   options: { obstacles?: readonly Rect[]; reference?: Rect } = {},
 ): Map<string, Rect> => {
-  const reference = options.reference ?? scene;
+  const camera = options.reference ?? scene;
   const obstacles = options.obstacles ?? [];
-  const inner = compose(layout, { bounds: inset(scene, EDGE_INSET), reference }, obstacles);
-  if (collisionCount(inner, obstacles) === 0) {
+  const inner = compose(layout, { bounds: inset(scene, EDGE_INSET), camera }, obstacles);
+  const innerOverlaps = overlaps([...inner.values()], obstacles);
+  if (innerOverlaps === 0) {
     return inner;
   }
   // A crowded scene may need the edge margin to keep instruments apart.
-  const edge = compose(layout, { bounds: scene, reference }, obstacles);
-  return collisionCount(edge, obstacles) < collisionCount(inner, obstacles) ? edge : inner;
+  const edge = compose(layout, { bounds: scene, camera }, obstacles);
+  return overlaps([...edge.values()], obstacles) < innerOverlaps ? edge : inner;
 };
-/* oxlint-enable no-magic-numbers, id-length */
+/* oxlint-enable no-magic-numbers, id-length, unicorn/no-array-sort */

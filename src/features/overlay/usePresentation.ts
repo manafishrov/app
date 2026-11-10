@@ -4,7 +4,6 @@ import type { Rect } from '@/features/cockpit/geometry';
 import type { OverlayLayout, OverlayWidget } from '@/stores/overlayTypes';
 
 import { presentWidgets } from './presentation';
-import { readingBankConnections } from './readingBanks';
 
 /* oxlint-disable id-length -- rectangle coordinates */
 const measurementFor = (
@@ -76,16 +75,10 @@ export const usePresentation = (
       reference: { x: 0, y: 0, width: measurement().width, height: measurement().height },
     }),
   );
-  const bankConnections = createMemo(() => ({
-    below: readingBankConnections(layout().widgets, placements()),
-    right: readingBankConnections(layout().widgets, placements(), 'right'),
-  }));
   return (widget) => {
     const rect = placements().get(widget.id);
     return rect
       ? {
-          '--reading-bank-gap': bankConnections().below.has(widget.id) ? '4px' : '0px',
-          '--reading-bank-right': bankConnections().right.has(widget.id) ? '4px' : '0px',
           left: `${rect.x}px`,
           top: `${rect.y}px`,
           width: `${rect.width}px`,

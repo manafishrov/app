@@ -1,203 +1,170 @@
-/* oxlint-disable no-magic-numbers, id-length, max-statements, unicorn/no-array-sort -- viewport and saved geometry fixtures */
+/* oxlint-disable no-magic-numbers, id-length -- viewport and camera fixtures */
 import { expect, it } from 'vitest';
 
-import { intersects, placeRect } from '@/features/cockpit/geometry';
-import { createDefaultOverlayLayout } from '@/stores/overlayDefaults';
+import type { OverlayLayout } from '@/stores/overlayTypes';
+
+import { intersects, type Rect } from '@/features/cockpit/geometry';
+import { createDefaultOverlayLayout, createPilotingOverlayLayout } from '@/stores/overlayDefaults';
 
 import { presentWidgets } from './presentation';
 
-it('keeps factory widget stacks separated and ordered at compact and tablet camera sizes', () => {
-  const layout = createDefaultOverlayLayout('Factory');
-  const saved = JSON.stringify(layout);
-  const viewports: readonly (readonly [number, number])[] = [
-    [320, 240],
-    [426.66, 320],
-    [520, 390],
-    [1024, 768],
-  ];
-  for (const [width, height] of viewports) {
-    const rectangles = presentWidgets(layout, { x: 0, y: 0, width, height });
-    const entries = [...rectangles];
-    for (const [id, rect] of entries) {
-      expect(rect.x, id).toBeGreaterThanOrEqual(0);
-      expect(rect.y, id).toBeGreaterThanOrEqual(0);
-      expect(rect.x + rect.width, id).toBeLessThanOrEqual(width + 0.01);
-      expect(rect.y + rect.height, id).toBeLessThanOrEqual(height + 0.01);
-      expect(
-        entries.filter(([otherId, other]) => otherId !== id && intersects(rect, other, 0)),
-        id,
-      ).toEqual([]);
-    }
-    const rpms = Array.from({ length: 8 }, (_, index) =>
-      rectangles.get(`thruster-rpm-${index + 1}`),
-    );
-    expect(rpms.map((rect) => rect && rect.y)).toEqual(
-      rpms.map((rect) => rect && rect.y).sort((first, second) => Number(first) - Number(second)),
-    );
-    expect(new Set(rpms.map((rect) => rect && rect.x)).size).toBeLessThanOrEqual(2);
-  }
-  expect(JSON.stringify(layout)).toBe(saved);
-});
+const DESKTOP = { x: 0, y: 0, width: 1440, height: 872 };
+const DESKTOP_CAMERA = { x: 138.66, y: 0, width: 1162.67, height: 872 };
+const PORTRAIT = { x: 0, y: 0, width: 390, height: 844 };
+const PORTRAIT_CAMERA = { x: 0, y: 276, width: 390, height: 292.5 };
+const PORTRAIT_CONTROLS = [
+  { x: 132, y: 8, width: 251, height: 44 },
+  { x: 8, y: 720, width: 130, height: 116 },
+  { x: 304, y: 666, width: 78, height: 170 },
+];
 
-it('aligns the saved bottom reading groups below a portrait image when the complete row fits', () => {
-  const layout = createDefaultOverlayLayout('Portrait row');
-  const before = JSON.stringify(layout);
-  const placements = presentWidgets(
-    layout,
-    { x: 0, y: 0, width: 390, height: 844 },
-    {
-      reference: { x: 0, y: 276, width: 390, height: 292.5 },
-      obstacles: [{ x: 308, y: 690, width: 78, height: 150 }],
-    },
-  );
-  const groups = ['depth', 'electronics-temperature', 'battery'].map((id) => {
-    const rect = placements.get(id);
-    if (!rect) {
-      throw new Error(`Missing ${id}`);
-    }
-    return rect;
-  });
-  expect(new Set(groups.map((rect) => rect.y + rect.height)).size).toBe(1);
-  expect(groups.every((rect) => rect.y > 568)).toBe(true);
-  const columns = groups.map((rect) => rect.x);
-  expect(columns).toEqual([...columns].sort((first, second) => first - second));
-  expect(JSON.stringify(layout)).toBe(before);
-});
-it('uses available letterbox space without changing a saved custom widget or its identity', () => {
-  const layout = createDefaultOverlayLayout('Custom');
-  layout.widgets = layout.widgets.filter((widget) => widget.id === 'target-depth');
-  const [widget] = layout.widgets;
-  if (!widget) {
-    throw new Error('Missing target fixture');
+const rectOf = (placements: Map<string, Rect>, id: string): Rect => {
+  const rect = placements.get(id);
+  if (!rect) {
+    throw new Error(`Missing ${id}`);
   }
-  widget.id = 'custom-target';
-  widget.column = 20;
-  widget.row = 20;
-  const saved = JSON.stringify(layout);
-  const result = presentWidgets(layout, { x: 0, y: 0, width: 320, height: 240 });
-  expect([...result.keys()]).toEqual(['custom-target']);
-  expect(result.get('custom-target')).toMatchObject({ width: 116, height: 46 });
-  expect(JSON.stringify(layout)).toBe(saved);
-});
-it('places a control beside occupied readings and never manufactures a smaller hit area', () => {
-  const occupied = [
-    { x: 0, y: 60, width: 120, height: 180 },
-    { x: 230, y: 150, width: 90, height: 90 },
-  ];
-  const placed = placeRect(
-    { x: 0, y: 144, width: 44, height: 96 },
-    { x: 0, y: 0, width: 320, height: 240 },
-    occupied,
-  );
-  expect(occupied.some((other) => intersects(placed, other))).toBe(false);
-  expect(placed).toMatchObject({ width: 44, height: 96 });
-});
+  return rect;
+};
 
-it('extends minimum presentations into free letterboxing when a wide camera is too short', () => {
-  const layout = createDefaultOverlayLayout('Factory');
-  const placements = [
-    ...presentWidgets(
-      layout,
-      { x: 0, y: 0, width: 320, height: 568 },
-      { reference: { x: 0, y: 194, width: 320, height: 180 } },
-    ),
-  ];
-  for (const [id, rect] of placements) {
-    expect(
-      placements.filter(([otherId, other]) => id !== otherId && intersects(rect, other, 0)),
-      id,
-    ).toEqual([]);
-    expect(rect.y + rect.height, id).toBeLessThanOrEqual(568);
-  }
-});
+const overlapsCamera = (rect: Rect, camera: Rect): boolean => intersects(rect, camera, 0);
 
-it('enlarges supported reading sizes on phones without changing saved configuration', () => {
-  const layout = createDefaultOverlayLayout('Reading sizes');
+it('gives each widget one physical size and multiplies it by a saved enlargement', () => {
+  const layout = createDefaultOverlayLayout('Sizes');
   const reading = layout.widgets.find((widget) => widget.type === 'currentDepth');
   if (!reading) {
     throw new Error('Missing reading fixture');
   }
-  const sizes = [
-    [10, 2],
-    [13, 3],
-    [16, 4],
-  ] as const;
-  for (const width of [320, 390]) {
-    const rectangles = sizes.map(([columnSpan, rowSpan]) => {
+  for (const scene of [DESKTOP, PORTRAIT]) {
+    const sizes = (
+      [
+        [10, 2],
+        [13, 3],
+        [16, 4],
+      ] as const
+    ).map(([columnSpan, rowSpan]) => {
       const saved = { ...layout, widgets: [{ ...reading, columnSpan, rowSpan }] };
-      const serialized = JSON.stringify(saved);
-      const rect = presentWidgets(saved, { x: 0, y: 0, width, height: 568 }).get(reading.id);
-      expect(JSON.stringify(saved)).toBe(serialized);
-      if (!rect) {
-        throw new Error('Missing reading presentation');
-      }
-      return rect;
+      return rectOf(presentWidgets(saved, scene), reading.id);
     });
-    expect(rectangles.map((rect) => Math.round(rect.width))).toEqual([116, 151, 186]);
-    expect(rectangles.map((rect) => rect.height)).toEqual([24, 36, 48]);
+    expect(sizes.map((rect) => Math.round(rect.width))).toEqual([116, 152, 188]);
+    expect(sizes.map((rect) => rect.height)).toEqual([24, 36, 48]);
   }
 });
 
-it('clamps an enlarged capability to the available scene without changing its saved size', () => {
-  const layout = createDefaultOverlayLayout('Capability');
-  layout.widgets = [
-    {
-      id: 'array',
-      type: 'capability',
-      anchor: 'center',
-      column: 1,
-      row: 1,
-      columnSpan: 40,
-      rowSpan: 10,
-      options: { sourceKind: 'reading', sourceId: 'array', display: 'array' },
-    },
-  ];
-  const saved = JSON.stringify(layout);
-  const rect = presentWidgets(
-    layout,
-    { x: 0, y: 0, width: 320, height: 568 },
-    { reference: { x: 0, y: 0, width: 320, height: 240 } },
-  ).get('array');
-  if (!rect) {
-    throw new Error('Missing capability presentation');
-  }
-  expect(rect.width).toBe(304);
-  expect(rect.height).toBeCloseTo((68 * 10) / 6);
-  expect(JSON.stringify(layout)).toBe(saved);
-});
-
-it('uses portrait letterboxing for complete edge groups and leaves central custom instruments on the image', () => {
-  const layout = createDefaultOverlayLayout('Portrait');
-  const saved = JSON.stringify(layout);
-  const camera = { x: 0, y: 276, width: 390, height: 292.5 };
-  const obstacles = [{ x: 168, y: 8, width: 214, height: 44 }];
-  const placements = presentWidgets(
-    layout,
-    { x: 0, y: 0, width: 390, height: 844 },
-    {
-      reference: camera,
-      obstacles,
-    },
+it('keeps a saved stack together, in order and at one width', () => {
+  const placements = presentWidgets(createPilotingOverlayLayout('Piloting'), DESKTOP, {
+    reference: DESKTOP_CAMERA,
+  });
+  const [target, depth, battery] = ['target-depth', 'depth', 'battery'].map((id) =>
+    rectOf(placements, id),
   );
-  for (const widget of layout.widgets.filter((item) => item.type.startsWith('thrusterRpm'))) {
-    const rect = placements.get(widget.id);
-    expect(rect).toBeDefined();
-    if (rect) {
-      expect(rect.y + rect.height).toBeLessThan(camera.y);
-      expect(obstacles.some((obstacle) => intersects(rect, obstacle))).toBe(false);
-    }
+  if (!target || !depth || !battery) {
+    throw new Error('Missing depth bank');
   }
-  const [source] = layout.widgets;
-  if (!source) {
-    throw new Error('Missing source widget');
+  expect(depth.y).toBe(target.y + target.height + 4);
+  expect(battery.y).toBe(depth.y + depth.height + 4);
+  expect(new Set([target.x, depth.x, battery.x]).size).toBe(1);
+  expect(new Set([target.width, depth.width, battery.width]).size).toBe(1);
+});
+
+it('moves edge stacks flush to the desktop letterbox instead of over the image', () => {
+  const layout = createPilotingOverlayLayout('Piloting');
+  const saved = JSON.stringify(layout);
+  const placements = presentWidgets(layout, DESKTOP, { reference: DESKTOP_CAMERA });
+  expect(rectOf(placements, 'connection-status')).toMatchObject({ x: 8, y: 8 });
+  expect(rectOf(placements, 'stabilization').x).toBe(8);
+  // The diagram narrows to fit the margin rather than straddle the image edge.
+  expect(rectOf(placements, 'attitude')).toMatchObject({ x: 1320, width: 112 });
+  expect(rectOf(placements, 'battery')).toMatchObject({ x: 1316, y: 840 });
+  for (const id of ['connection-status', 'stabilization', 'depth-hold', 'attitude', 'depth']) {
+    expect(overlapsCamera(rectOf(placements, id), DESKTOP_CAMERA), id).toBe(false);
   }
-  const center = { ...source, id: 'custom-center', column: 25, row: 20, anchor: 'center' as const };
-  const custom = presentWidgets(
-    { ...layout, widgets: [center] },
-    { x: 0, y: 0, width: 390, height: 844 },
-    { reference: camera },
-  ).get(center.id);
-  expect(custom && custom.y).toBeGreaterThan(camera.y);
-  expect(custom && custom.y + custom.height).toBeLessThan(camera.y + camera.height);
   expect(JSON.stringify(layout)).toBe(saved);
 });
+
+it('uses portrait letterboxing around the controls and keeps the image clear', () => {
+  const placements = presentWidgets(createPilotingOverlayLayout('Piloting'), PORTRAIT, {
+    reference: PORTRAIT_CAMERA,
+    obstacles: PORTRAIT_CONTROLS,
+  });
+  for (const id of ['stabilization', 'depth-hold', 'attitude', 'target-depth', 'depth']) {
+    const rect = rectOf(placements, id);
+    expect(overlapsCamera(rect, PORTRAIT_CAMERA), id).toBe(false);
+    expect(
+      PORTRAIT_CONTROLS.some((control) => intersects(rect, control, 0)),
+      id,
+    ).toBe(false);
+  }
+  // At full size, since the letterbox has room for it.
+  expect(rectOf(placements, 'attitude')).toMatchObject({ width: 164, height: 164 });
+});
+
+it('leaves an interior widget where the editor shows it', () => {
+  const layout = createPilotingOverlayLayout('Custom');
+  const [base] = layout.widgets;
+  if (!base) {
+    throw new Error('Missing widget fixture');
+  }
+  const custom: OverlayLayout = {
+    ...layout,
+    widgets: [{ ...base, id: 'custom', column: 30, row: 20, anchor: 'topLeft' }],
+  };
+  const rect = rectOf(presentWidgets(custom, PORTRAIT, { reference: PORTRAIT_CAMERA }), 'custom');
+  expect(rect.x).toBeCloseTo((29 * 390) / 64);
+  expect(rect.y).toBeCloseTo(276 + (19 * 292.5) / 48);
+});
+
+it('places everything inside the editor preview, where the scene is the image', () => {
+  const preview = { x: 0, y: 0, width: 350, height: 262.5 };
+  const placements = presentWidgets(createPilotingOverlayLayout('Piloting'), preview);
+  for (const [id, rect] of placements) {
+    expect(rect.x, id).toBeGreaterThanOrEqual(8);
+    expect(rect.x + rect.width, id).toBeLessThanOrEqual(342);
+  }
+  expect(rectOf(placements, 'connection-status')).toMatchObject({ x: 8, y: 8 });
+});
+
+const SCENES: readonly (readonly [Rect, Rect])[] = [
+  [
+    { x: 0, y: 0, width: 568, height: 320 },
+    { x: 70.67, y: 0, width: 426.66, height: 320 },
+  ],
+  [
+    { x: 0, y: 0, width: 320, height: 568 },
+    { x: 0, y: 164, width: 320, height: 240 },
+  ],
+  [
+    { x: 0, y: 0, width: 844, height: 390 },
+    { x: 162, y: 0, width: 520, height: 390 },
+  ],
+  [
+    { x: 0, y: 0, width: 1024, height: 768 },
+    { x: 0, y: 0, width: 1024, height: 768 },
+  ],
+];
+
+const strayRects = (placements: Map<string, Rect>, scene: Rect): string[] =>
+  [...placements].flatMap(([id, rect]) => {
+    const inside =
+      rect.x >= scene.x &&
+      rect.y >= scene.y &&
+      rect.x + rect.width <= scene.x + scene.width + 0.01 &&
+      rect.y + rect.height <= scene.y + scene.height + 0.01;
+    const hits = [...placements].filter(
+      ([other, next]) => other !== id && intersects(rect, next, 0),
+    );
+    return inside && hits.length === 0 ? [] : [id];
+  });
+
+it('keeps factory widgets apart and inside compact, phone and tablet scenes', () => {
+  for (const layout of [createDefaultOverlayLayout('Full'), createPilotingOverlayLayout('P')]) {
+    const saved = JSON.stringify(layout);
+    for (const [scene, reference] of SCENES) {
+      expect(
+        strayRects(presentWidgets(layout, scene, { reference }), scene),
+        `${layout.id} ${scene.width}x${scene.height}`,
+      ).toEqual([]);
+    }
+    expect(JSON.stringify(layout)).toBe(saved);
+  }
+});
+/* oxlint-enable no-magic-numbers, id-length */
