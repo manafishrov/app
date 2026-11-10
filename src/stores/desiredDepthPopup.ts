@@ -1,5 +1,8 @@
+import { toast } from '@manafishrov/ui/toaster';
 import { createStore } from 'solid-js/store';
 
+import { logError } from '@/lib/log';
+import * as m from '@/paraglide/messages';
 import { setIsInputSuppressed } from '@/stores/inputState';
 import { rovTelemetryStore } from '@/stores/rovTelemetry';
 import { setDesiredDepth } from '@/tauri/desiredDepth';
@@ -8,100 +11,155 @@ type DesiredDepthPopupStore = {
   isOpen: boolean;
   draftDepth: string;
   lastSentDepth: number;
+  anchorId: string | null;
+  pending: boolean;
+  error: string | null;
 };
-
-const DEFAULT_DEPTH = '0.0';
 const DECIMAL_PRECISION = 1;
-const INVALID_DEPTH = Number.NaN;
 const SEND_DELAY_MS = 75;
-
 let pendingSyncTimeout = 0;
-
+let session = 0;
+const depthAnchors = new Set<string>();
+const registerDesiredDepthAnchor = (id: string): (() => void) => {
+  depthAnchors.add(id);
+  return (): void => {
+    depthAnchors.delete(id);
+  };
+};
+let inFlight: { depth: number; session: number; promise: Promise<void> } | null = null;
 const [desiredDepthPopupStore, setDesiredDepthPopupStore] = createStore<DesiredDepthPopupStore>({
   isOpen: false,
-  draftDepth: DEFAULT_DEPTH,
+  draftDepth: '0.0',
   lastSentDepth: 0,
+  anchorId: null,
+  pending: false,
+  error: null,
 });
-
 const formatDepth = (depth: number): string => depth.toFixed(DECIMAL_PRECISION);
-
 const parseDesiredDepthDraft = (): number => {
-  const parsedDepth = Number(desiredDepthPopupStore.draftDepth);
-  if (!Number.isFinite(parsedDepth) || parsedDepth < 0) {
-    return INVALID_DEPTH;
+  const draft = desiredDepthPopupStore.draftDepth.trim();
+  if (draft.length === 0) {
+    return Number.NaN;
   }
-
-  return Number(parsedDepth.toFixed(DECIMAL_PRECISION));
+  const value = Number(draft);
+  return Number.isFinite(value) && value >= 0
+    ? Number(value.toFixed(DECIMAL_PRECISION))
+    : Number.NaN;
 };
-
 const clearPendingDesiredDepthSync = (): void => {
-  if (pendingSyncTimeout > 0) {
-    clearTimeout(pendingSyncTimeout);
-    pendingSyncTimeout = 0;
-  }
+  clearTimeout(pendingSyncTimeout);
+  pendingSyncTimeout = 0;
 };
 
-const ignoreDesiredDepthSyncError = (error: unknown): void => {
-  if (error instanceof Error) {
-    return;
-  }
+const sendDepth = (depth: number): Promise<void> => {
+  const currentSession = session;
+  setDesiredDepthPopupStore({ pending: true, error: null });
+  const promise = setDesiredDepth(depth)
+    .then(() => {
+      if (session === currentSession) {
+        setDesiredDepthPopupStore('lastSentDepth', depth);
+      }
+    })
+    .catch(() => {
+      if (session === currentSession && parseDesiredDepthDraft() === depth) {
+        const error = m.cockpit_depth_failed();
+        setDesiredDepthPopupStore('error', error);
+        if (!desiredDepthPopupStore.isOpen) {
+          toast.create({
+            id: 'target-depth',
+            title: m.cockpit_depth_failed_short(),
+            description: error,
+            type: 'error',
+          });
+        }
+      }
+    })
+    .finally(() => {
+      inFlight = null;
+      if (session === currentSession) {
+        setDesiredDepthPopupStore('pending', false);
+      }
+    });
+  inFlight = { depth, session: currentSession, promise };
+  return promise;
 };
 
 const syncDesiredDepthDraft = (): Promise<void> => {
   const depth = parseDesiredDepthDraft();
+  const current = inFlight;
+  if (current) {
+    return current.promise.then(() => {
+      if (parseDesiredDepthDraft() !== current.depth || session !== current.session) {
+        return syncDesiredDepthDraft();
+      }
+      return;
+    });
+  }
   if (Number.isNaN(depth) || depth === desiredDepthPopupStore.lastSentDepth) {
     return Promise.resolve();
   }
-
-  setDesiredDepthPopupStore('lastSentDepth', depth);
-  return setDesiredDepth(depth).catch(ignoreDesiredDepthSyncError);
+  return sendDepth(depth);
 };
-
 const scheduleDesiredDepthSync = (): void => {
   clearPendingDesiredDepthSync();
   pendingSyncTimeout = setTimeout(() => {
     pendingSyncTimeout = 0;
-    syncDesiredDepthDraft().catch(ignoreDesiredDepthSyncError);
+    syncDesiredDepthDraft().catch(logError);
   }, SEND_DELAY_MS);
 };
-
 const setDesiredDepthDraft = (value: string): void => {
-  setDesiredDepthPopupStore('draftDepth', value);
+  setDesiredDepthPopupStore({ draftDepth: value, error: null });
   scheduleDesiredDepthSync();
 };
-
 const adjustDesiredDepthDraft = (delta: number): void => {
-  const parsedDepth = parseDesiredDepthDraft();
-  const currentDepth = Number.isNaN(parsedDepth) ? rovTelemetryStore.desiredDepth : parsedDepth;
-  const nextDepth = Math.max(0, currentDepth + delta);
-  setDesiredDepthDraft(formatDepth(nextDepth));
+  const parsed = parseDesiredDepthDraft();
+  const current = Number.isNaN(parsed) ? rovTelemetryStore.desiredDepth : parsed;
+  const next = Math.max(0, current + delta);
+  setDesiredDepthDraft(formatDepth(next));
 };
-
-const openDesiredDepthPopup = (initialDepth = rovTelemetryStore.desiredDepth): void => {
-  const formattedDepth = formatDepth(Math.max(0, initialDepth));
-  const parsedDepth = Number(formattedDepth);
-
+const openDesiredDepthPopup = (
+  initialDepth = rovTelemetryStore.desiredDepth,
+  anchorId: string | null = null,
+): void => {
+  const [firstAnchor] = depthAnchors;
+  const resolvedAnchor = anchorId ?? firstAnchor ?? null;
+  if (resolvedAnchor === null) {
+    return;
+  }
+  session += 1;
+  clearPendingDesiredDepthSync();
+  const draftDepth = formatDepth(Math.max(0, initialDepth));
   setDesiredDepthPopupStore({
     isOpen: true,
-    draftDepth: formattedDepth,
-    lastSentDepth: parsedDepth,
+    draftDepth,
+    lastSentDepth: Number(draftDepth),
+    anchorId: resolvedAnchor,
+    error: null,
+    pending: false,
   });
   setIsInputSuppressed(true);
 };
-
 const closeDesiredDepthPopup = (): Promise<void> => {
   clearPendingDesiredDepthSync();
+  if (desiredDepthPopupStore.isOpen && desiredDepthPopupStore.error !== null) {
+    toast.create({
+      id: 'target-depth',
+      title: m.cockpit_depth_failed_short(),
+      description: desiredDepthPopupStore.error,
+      type: 'error',
+    });
+  }
   setDesiredDepthPopupStore('isOpen', false);
   setIsInputSuppressed(false);
   return syncDesiredDepthDraft();
 };
-
 export {
   adjustDesiredDepthDraft,
   closeDesiredDepthPopup,
   clearPendingDesiredDepthSync,
   desiredDepthPopupStore,
   openDesiredDepthPopup,
+  registerDesiredDepthAnchor,
   parseDesiredDepthDraft,
   scheduleDesiredDepthSync,
   setDesiredDepthDraft,

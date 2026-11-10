@@ -71,6 +71,9 @@ class MobilePlugin: Plugin {
     // must not lock while piloting.
     DispatchQueue.main.async {
       UIApplication.shared.isIdleTimerDisabled = true
+      // WKWebView covers the controller; CSS safe areas protect controls,
+      // while the scene draws behind the cutout and home indicator.
+      webview.scrollView.contentInsetAdjustmentBehavior = .never
     }
   }
 

@@ -48,6 +48,7 @@ import {
   sizedPlacement,
   type OverlayWidgetPlacement,
 } from './definitions';
+import { LegacyReadingGuard } from './LegacyReadingGuard';
 
 export type OverlayWidgetDefinition = OverlayWidgetPlacement & {
   type: OverlayWidgetType;
@@ -162,7 +163,17 @@ const buildDefinitions = (): readonly OverlayWidgetDefinition[] => {
   const built: OverlayWidgetDefinition[] = [];
 
   for (const type of Object.values(OverlayWidgetType)) {
-    built.push({ type, ...overlayWidgetPlacements[type], ...entries[type] });
+    const entry = entries[type];
+    built.push({
+      type,
+      ...overlayWidgetPlacements[type],
+      ...entry,
+      Render: (props): JSXElement => (
+        <LegacyReadingGuard type={type} label={entry.label()}>
+          <entry.Render widget={props.widget} />
+        </LegacyReadingGuard>
+      ),
+    });
   }
 
   return built;

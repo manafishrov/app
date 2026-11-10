@@ -27,9 +27,11 @@ const RecordingIndicator: Component = () => {
       return;
     }
 
-    const interval = setInterval(() => {
+    const updateElapsed = (): void => {
       setElapsed(Math.floor(getDuration() / MS_PER_SECOND));
-    }, MS_PER_SECOND);
+    };
+    updateElapsed();
+    const interval = setInterval(updateElapsed, MS_PER_SECOND);
 
     onCleanup(() => {
       clearInterval(interval);

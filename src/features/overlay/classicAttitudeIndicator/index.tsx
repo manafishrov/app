@@ -1,5 +1,7 @@
 import { createUniqueId, type Component, type JSX } from 'solid-js';
 
+import { AttitudeReadings } from '../AttitudeReadings';
+
 type ClassicAttitudeIndicatorProps = {
   size: number;
   pitch: number;
@@ -13,8 +15,8 @@ type ClassicAttitudeIndicatorProps = {
 };
 
 import { CONST } from './constants';
-import { AircraftSymbol, PitchLadder, RollIndicator, TextOverlays } from './Marks';
-import { getCenter, getRadius } from './math';
+import { AircraftSymbol, PitchLadder, RollIndicator } from './Marks';
+import { getCenter, getRadius, getDeltaYaw } from './math';
 
 const ClassicAttitudeIndicator: Component<ClassicAttitudeIndicatorProps> = (props) => {
   const center = (): number => getCenter(props.size);
@@ -22,11 +24,8 @@ const ClassicAttitudeIndicator: Component<ClassicAttitudeIndicatorProps> = (prop
   const clipId = `instrument-face-${createUniqueId()}`;
 
   return (
-    <div
-      class='overlay-surface flex flex-col items-center justify-center overflow-hidden'
-      style={{ width: `${props.size}px`, height: `${props.size}px`, ...props.style }}
-    >
-      <svg width={props.size} height={props.size} viewBox={`0 0 ${props.size} ${props.size}`}>
+    <div class='overlay-surface attitude-instrument' style={props.style}>
+      <svg class='attitude-diagram' aria-hidden='true' viewBox={`0 0 ${props.size} ${props.size}`}>
         <defs>
           <clipPath id={clipId}>
             <circle cx={center()} cy={center()} r={radius()} />
@@ -46,16 +45,13 @@ const ClassicAttitudeIndicator: Component<ClassicAttitudeIndicatorProps> = (prop
         </g>
         <RollIndicator size={props.size} center={center()} roll={props.roll} />
         <AircraftSymbol size={props.size} center={center()} />
-        <TextOverlays
-          size={props.size}
-          center={center()}
-          pitch={props.pitch}
-          roll={props.roll}
-          yaw={props.yaw}
-          desiredYaw={props.desiredYaw}
-          autoStabilization={props.autoStabilization}
-        />
       </svg>
+      <AttitudeReadings
+        pitch={props.pitch}
+        roll={props.roll}
+        deltaYaw={getDeltaYaw(props.desiredYaw, props.yaw)}
+        autoStabilization={props.autoStabilization}
+      />
     </div>
   );
 };

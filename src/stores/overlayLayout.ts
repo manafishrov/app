@@ -24,6 +24,56 @@ const clamp = (value: number, min: number, max: number): number =>
 export const getActiveLayout = (overlay: OverlayConfig): OverlayLayout | undefined =>
   overlay.layouts.find((layout) => layout.id === overlay.activeLayoutId) ?? overlay.layouts[0];
 
+/**
+ * Every stored layout, in stored order, then any factory preset the user has
+ * not saved yet. A stored layout always wins over the preset with its id, so
+ * choosing it never replaces the user's edits.
+ */
+export const getLayoutChoices = (
+  overlay: OverlayConfig,
+  presets: readonly OverlayLayout[],
+): OverlayLayout[] => [
+  ...overlay.layouts,
+  ...presets.filter((preset) => !overlay.layouts.some((layout) => layout.id === preset.id)),
+];
+
+/**
+ * Activates a layout, adding the factory preset once if it is not stored yet.
+ * Stored layouts are passed through untouched. Undefined when the id is
+ * unknown or already active.
+ */
+export const selectLayout = (
+  overlay: OverlayConfig,
+  layoutId: string,
+  presets: readonly OverlayLayout[],
+): OverlayConfig | undefined => {
+  const active = getActiveLayout(overlay);
+  if (active !== undef && active.id === layoutId) {
+    return undef;
+  }
+  if (overlay.layouts.some((layout) => layout.id === layoutId)) {
+    return { ...overlay, activeLayoutId: layoutId };
+  }
+  const preset = presets.find((layout) => layout.id === layoutId);
+  return preset === undef
+    ? undef
+    : { activeLayoutId: layoutId, layouts: [...overlay.layouts, preset] };
+};
+
+/**
+ * The factory placement a layout resets to: its own preset, or the full one
+ * (`fallback`) for a layout the user created. Keeps the layout's id and name.
+ */
+export const resetLayout = (
+  layout: OverlayLayout,
+  presets: readonly OverlayLayout[],
+  fallback: OverlayLayout,
+): OverlayLayout => ({
+  ...(presets.find((preset) => preset.id === layout.id) ?? fallback),
+  id: layout.id,
+  name: layout.name,
+});
+
 /** Keep a widget's rectangle fully inside the grid. */
 export const clampWidget = (widget: OverlayWidget, layout: OverlayLayout): OverlayWidget => {
   const columnSpan = clamp(widget.columnSpan, 1, layout.columns);

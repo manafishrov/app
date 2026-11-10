@@ -1,6 +1,7 @@
 import type { Accessor } from 'solid-js';
 
 import * as m from '@/paraglide/messages';
+import { BUILTIN_STALE_AFTER_MS, usesBuiltinFreshness } from '@/stores/builtinFreshness';
 import { capabilityStore, type ReadingDescriptor, type ReadingSample } from '@/stores/capabilities';
 import { isCapabilityAvailable } from '@/stores/capabilityAvailability';
 
@@ -44,8 +45,9 @@ export const readingState = (
     return 'empty';
   }
   return descriptor &&
-    typeof descriptor.staleAfterMs === 'number' &&
-    ageMs >= descriptor.staleAfterMs
+    ageMs >=
+      (descriptor.staleAfterMs ??
+        (usesBuiltinFreshness(descriptor) ? BUILTIN_STALE_AFTER_MS : Number.POSITIVE_INFINITY))
     ? 'stale'
     : 'ready';
 };
@@ -84,6 +86,22 @@ const scheduleFreshness = (expiresIn: number | null, update: () => void): (() =>
   };
 };
 
+const readingTimeout = (descriptor: ReadingDescriptor | undefined): number | null =>
+  usesBuiltinFreshness(descriptor)
+    ? BUILTIN_STALE_AFTER_MS
+    : ((descriptor ?? {}).staleAfterMs ?? null);
+
+const sampleAgeMs = (
+  descriptor: ReadingDescriptor | undefined,
+  sample: ReadingSample,
+  now: number,
+): number => {
+  const received = capabilityStore.receivedAt[sample.id] ?? now;
+  return usesBuiltinFreshness(descriptor)
+    ? Math.max(0, now - (capabilityStore.builtinConfirmedAt[sample.id] ?? received))
+    : readingAgeMs(sample, received, now);
+};
+
 export const useReadingFreshness = (
   descriptor: Accessor<ReadingDescriptor | undefined>,
   sample: Accessor<ReadingSample | undefined>,
@@ -98,18 +116,18 @@ export const useReadingFreshness = (
     if (!current || current.value === null || preview()) {
       return;
     }
-    const receivedAt = capabilityStore.receivedAt[current.id] ?? performance.now();
     update();
-    const timeout = (descriptor() ?? {}).staleAfterMs;
-    const elapsed = readingAgeMs(current, receivedAt, performance.now());
-    const expiresIn = typeof timeout === 'number' ? Math.max(0, timeout - elapsed) : null;
+    const timeout = readingTimeout(descriptor());
+    const elapsed = sampleAgeMs(descriptor(), current, performance.now());
+    const expiresIn = timeout === null ? null : Math.max(0, timeout - elapsed);
     onCleanup(scheduleFreshness(expiresIn, update));
   });
   const ageMs = (): number => {
     const current = sample();
-    return current
-      ? readingAgeMs(current, capabilityStore.receivedAt[current.id] ?? now(), now())
-      : 0;
+    if (!current) {
+      return 0;
+    }
+    return sampleAgeMs(descriptor(), current, now());
   };
   return {
     age: (): string => {

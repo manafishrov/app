@@ -1,6 +1,7 @@
 import type { ActionPhase, CapabilityValue } from '@/stores/capabilityTypes';
 
 import { logWarn } from '@/lib/log';
+import { BUILTIN_SNAPSHOT_PERIOD_MS } from '@/stores/builtinFreshness';
 import {
   receiveCapabilityCatalog,
   receiveCapabilitySamples,
@@ -56,17 +57,42 @@ export const disconnectCapabilities = (): void => {
   resetCapabilities();
 };
 
+const setupBuiltinSnapshots = (): CleanupFn => {
+  let pending: number | null = null;
+  const timer = setInterval(() => {
+    if (!connectionStatusStore.isConnected || pending === generation) {
+      return;
+    }
+    const current = generation;
+    pending = current;
+    refreshCapabilities()
+      .catch((error: unknown) => {
+        logWarn('Could not confirm built-in telemetry', error);
+      })
+      .finally(() => {
+        if (pending === current) {
+          pending = null;
+        }
+      });
+  }, BUILTIN_SNAPSHOT_PERIOD_MS);
+  return () => {
+    clearInterval(timer);
+  };
+};
+
 export const setupCapabilityListeners = (): Promise<CleanupFn> =>
   Promise.all([
     createListener<unknown>('capability_catalog', receiveCapabilityCatalog),
     createListener<unknown>('capability_samples', receiveCapabilitySamples, { warnOnly: true }),
   ]).then((cleanups) => {
+    const stopSnapshots = setupBuiltinSnapshots();
     if (connectionStatusStore.isConnected) {
       refreshCapabilities().catch((error: unknown) => {
         logWarn('Could not discover ROV capabilities', error);
       });
     }
     return () => {
+      stopSnapshots();
       for (const cleanup of cleanups) {
         cleanup();
       }

@@ -5,7 +5,8 @@ use semver::Version;
 use tokio::sync::mpsc::Sender;
 
 use crate::models::config::{
-  Config, OverlayWidgetType, default_overlay_config, default_overlay_widgets,
+  Config, DEFAULT_OVERLAY_LAYOUT_ID, OverlayConfig, OverlayWidgetType, default_overlay_widgets,
+  full_overlay_layout,
 };
 use crate::models::toast::ToastContent;
 use crate::toast::{toast_success, toast_warn};
@@ -95,7 +96,6 @@ fn migrate_overlay(object: &mut serde_json::Map<String, serde_json::Value>) {
     _ => Some(OverlayWidgetType::AttitudeScientific),
   };
 
-  let mut overlay = default_overlay_config();
   let mut widgets = default_overlay_widgets();
 
   widgets.retain(|widget| match widget.widget_type {
@@ -122,9 +122,11 @@ fn migrate_overlay(object: &mut serde_json::Map<String, serde_json::Value>) {
     }
   }
 
-  if let Some(layout) = overlay.layouts.first_mut() {
-    layout.widgets = widgets;
-  }
+  // An upgrading operator keeps the full instrument set they already saw.
+  let overlay = OverlayConfig {
+    active_layout_id: DEFAULT_OVERLAY_LAYOUT_ID.to_string(),
+    layouts: vec![full_overlay_layout(widgets)],
+  };
 
   if let Ok(value) = serde_json::to_value(overlay) {
     object.insert("overlay".to_string(), value);
@@ -307,6 +309,7 @@ mod tests {
   // Assertions and propagated fixture errors are the purpose of these tests.
   #![allow(clippy::missing_panics_doc, clippy::missing_errors_doc)]
   use super::*;
+  use crate::models::config::default_overlay_config;
   use serde_json::json;
 
   fn sample_raw_config() -> Result<serde_json::Value, Box<dyn std::error::Error>> {
@@ -452,6 +455,12 @@ mod tests {
     assert!(result.get("thrusterRpmOverlay").is_none());
 
     let overlay = result.get("overlay").ok_or("overlay was created")?;
+    // An upgrading operator stays on a single full layout, not the compact preset.
+    assert_eq!(overlay.get("activeLayoutId"), Some(&json!(DEFAULT_OVERLAY_LAYOUT_ID)));
+    assert_eq!(
+      overlay.get("layouts").and_then(serde_json::Value::as_array).map(Vec::len),
+      Some(1)
+    );
     let layout = overlay
       .get("layouts")
       .and_then(|layouts| layouts.get(0))
@@ -560,6 +569,30 @@ mod tests {
         .iter()
         .any(|widget| widget.get("type") == Some(&json!("attitudeScientific")))
     );
+    Ok(())
+  }
+
+  /// A saved overlay from before the Piloting preset keeps its active layout,
+  /// ids, names and options; the preset is only added when the operator picks it.
+  #[test]
+  fn saved_overlay_survives_load_without_the_piloting_preset()
+  -> Result<(), Box<dyn std::error::Error>> {
+    let saved = json!({
+      "activeLayoutId": "default",
+      "layouts": [{
+        "id": "default", "name": "Default", "columns": 64, "rows": 48,
+        "widgets": [{"id": "depth", "type": "currentDepth", "column": 20, "row": 20,
+          "columnSpan": 10, "rowSpan": 2, "anchor": "center", "options": {"label": "Mine"}}]
+      }, {
+        "id": "dive", "name": "A very long layout name for the night dive", "columns": 64,
+        "rows": 48, "widgets": []
+      }]
+    });
+    let mut raw = sample_raw_config()?;
+    raw["overlay"] = saved.clone();
+    raw["appVersion"] = json!(current_app_version());
+    let config: Config = serde_json::from_value(apply_migrations(raw))?;
+    assert_eq!(serde_json::to_value(config)?["overlay"], saved);
     Ok(())
   }
 

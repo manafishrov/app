@@ -11,6 +11,7 @@ const ICE_RECONNECT_STATES = new Set<RTCIceConnectionState>(['failed', 'disconne
 type WebRTCConnection = { dispose: () => void; setup: () => void };
 type WebRTCState = {
   disposed: boolean;
+  attempt: number;
   peerConnection?: RTCPeerConnection;
   retryTimeout?: ReturnType<typeof setTimeout>;
 };
@@ -40,8 +41,9 @@ const closePeerConnection = (state: WebRTCState): void => {
   if (!('peerConnection' in state)) {
     return;
   }
-  state.peerConnection.close();
+  const connection = state.peerConnection;
   delete state.peerConnection;
+  connection.close();
 };
 const scheduleRetry = (state: WebRTCState, setup: () => void): void => {
   clearRetryTimeout(state);
@@ -129,7 +131,7 @@ const markDisconnected = (handlers: UiHandlers): void => {
 const bindConnectionEvents = (connection: RTCPeerConnection, context: ConnectContext): void => {
   const { getVideo, handlers, setup, state } = context;
   connection.ontrack = (event): void => {
-    if (state.disposed) {
+    if (!isActiveConnection(state, connection)) {
       return;
     }
     logInfo('WebRTC track received, kind:', event.track.kind);
@@ -139,7 +141,10 @@ const bindConnectionEvents = (connection: RTCPeerConnection, context: ConnectCon
     attachVideoStream(getVideo, stream, handlers);
   };
   connection.oniceconnectionstatechange = (): void => {
-    if (state.disposed || !ICE_RECONNECT_STATES.has(connection.iceConnectionState)) {
+    if (
+      !isActiveConnection(state, connection) ||
+      !ICE_RECONNECT_STATES.has(connection.iceConnectionState)
+    ) {
       return;
     }
     logInfo(`WebRTC connection state is ${connection.iceConnectionState}, reconnecting...`);
@@ -163,7 +168,10 @@ const connectWebRTC = (context: ConnectContext): Promise<void> => {
     return Promise.resolve();
   }
   setRecordingStore({ webrtcConnected: false });
+  clearRetryTimeout(context.state);
   closePeerConnection(context.state);
+  context.handlers.setIsLoading(true);
+  context.handlers.setHasError(false);
   const connection = createPeerConnection(context);
   return createOffer(connection)
     .then((offer) => {
@@ -190,14 +198,23 @@ const connectWebRTC = (context: ConnectContext): Promise<void> => {
 
 export const createWebRTCConnection = (
   getVideo: () => HTMLVideoElement | undefined,
-  setIsLoading: (isLoading: boolean) => void,
-  setHasError: (hasError: boolean) => void,
+  handlers: UiHandlers,
+  beforeReplace: () => Promise<void>,
 ): WebRTCConnection => {
-  const state: WebRTCState = { disposed: false };
-  const handlers: UiHandlers = { setHasError, setIsLoading };
+  const state: WebRTCState = { disposed: false, attempt: 0 };
   const setup = (): void => {
-    const context: ConnectContext = { getVideo, handlers, setup, state };
-    connectWebRTC(context).catch(ignoreRejection);
+    state.attempt += 1;
+    const { attempt } = state;
+    clearRetryTimeout(state);
+    beforeReplace()
+      .then(() => {
+        if (state.disposed || attempt !== state.attempt) {
+          return;
+        }
+        const context: ConnectContext = { getVideo, handlers, setup, state };
+        return connectWebRTC(context);
+      })
+      .catch(ignoreRejection);
   };
   const dispose = (): void => {
     state.disposed = true;

@@ -9,7 +9,6 @@ import { createPointerDrag } from './pointerDrag';
 // How far the thumb centre may travel, as a fraction of half the track.
 const THUMB_TRAVEL = 0.7;
 const HALF = 0.5;
-const PERCENT = 100;
 
 type Orientation = 'horizontal' | 'vertical';
 
@@ -23,7 +22,6 @@ type SpringSliderProps = {
 
 const SliderTrack: Component<{ orientation: Orientation; value: number }> = (props) => {
   const isVertical = (): boolean => props.orientation === 'vertical';
-  const offset = (): number => props.value * THUMB_TRAVEL * HALF * PERCENT;
 
   return (
     <>
@@ -33,6 +31,7 @@ const SliderTrack: Component<{ orientation: Orientation; value: number }> = (pro
           isVertical() ? 'inset-x-1/2 inset-y-3 w-px' : 'inset-x-3 inset-y-1/2 h-px',
         )}
       />
+      {/* The knob stops inside the track, including short auxiliary controls. */}
       <div
         class={cn(
           'pointer-events-none absolute aspect-square rounded-full border border-border bg-foreground/50 shadow-md',
@@ -40,8 +39,8 @@ const SliderTrack: Component<{ orientation: Orientation; value: number }> = (pro
         )}
         style={{
           transform: isVertical()
-            ? `translateY(-50%) translateY(${-offset()}cqh)`
-            : `translateX(-50%) translateX(${offset()}cqw)`,
+            ? `translateY(-50%) translateY(calc(${-props.value} * (50cqh - 50cqw + 4px)))`
+            : `translateX(-50%) translateX(calc(${props.value} * (50cqw - 50cqh + 4px)))`,
         }}
       />
     </>
@@ -74,10 +73,11 @@ export const SpringSlider: Component<SpringSliderProps> = (props) => {
 
   return (
     <div
+      data-active={value() !== 0}
       role='group'
       aria-label={props.label}
       class={cn(
-        '@container-[size] relative touch-none rounded-full border border-border/60 bg-background/30 backdrop-blur-sm',
+        'touch-pad @container-[size] relative touch-none rounded-full border border-border bg-muted/30',
         props.class,
       )}
       {...drag}

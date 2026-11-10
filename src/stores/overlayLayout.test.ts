@@ -2,16 +2,24 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  createDefaultOverlayLayout,
+  createOverlayPresets,
+  createPilotingOverlayLayout,
+} from './overlayDefaults';
+import {
   addWidget,
   clampWidget,
   createWidgetId,
   findFreeCell,
   getActiveLayout,
+  getLayoutChoices,
   moveWidget,
   normaliseLayout,
   removeWidget,
   replaceLayout,
+  resetLayout,
   resizeWidget,
+  selectLayout,
   updateWidget,
 } from './overlayLayout';
 import {
@@ -182,5 +190,68 @@ describe('normaliseLayout', () => {
     const result = normaliseLayout(invalid);
     expect(result.widgets).toMatchObject([{ column: 55, row: 47, columnSpan: 10, rowSpan: 2 }]);
     expect(normaliseLayout(result)).toEqual(result);
+  });
+});
+
+const [undef] = [] as undefined[];
+const presets = createOverlayPresets({ full: 'Full', piloting: 'Piloting' });
+const custom = { ...layout([widget({ options: { label: 'Mine' } })]), id: 'dive', name: 'Dive' };
+// An existing user: an edited full layout under the factory id, plus their own.
+const edited = { ...layout([widget({ column: 30 })]), name: 'My default' };
+const existing = { activeLayoutId: 'default', layouts: [edited, custom] };
+
+describe('selectLayout', () => {
+  const snapshot = structuredClone(existing);
+
+  it('lists stored layouts first and offers only the presets not yet saved', () => {
+    expect(getLayoutChoices(existing, presets).map(({ id, name }) => [id, name])).toEqual([
+      ['default', 'My default'],
+      ['dive', 'Dive'],
+      ['piloting', 'Piloting'],
+    ]);
+  });
+
+  it('adds a missing preset once and leaves every stored layout untouched', () => {
+    const selected = selectLayout(existing, 'piloting', presets);
+    expect(selected).toEqual({
+      activeLayoutId: 'piloting',
+      layouts: [...snapshot.layouts, createPilotingOverlayLayout('Piloting')],
+    });
+    expect(existing).toEqual(snapshot);
+
+    const again = selectLayout(
+      { activeLayoutId: 'default', layouts: selected === undef ? [] : selected.layouts },
+      'piloting',
+      presets,
+    );
+    expect(again).toEqual(selected);
+  });
+
+  it('uses a stored layout over the preset with the same id', () => {
+    const selected = selectLayout({ ...existing, activeLayoutId: 'dive' }, 'default', presets);
+    expect(selected).toEqual({ ...existing, activeLayoutId: 'default' });
+    expect(selected === undef ? undef : selected.layouts[0]).toBe(edited);
+  });
+
+  it('ignores the active layout and unknown ids', () => {
+    expect(selectLayout(existing, 'default', presets)).toBeUndefined();
+    expect(selectLayout(existing, 'missing', presets)).toBeUndefined();
+    // A stale active id resolves to the first layout, which is then already active.
+    expect(
+      selectLayout({ ...existing, activeLayoutId: 'gone' }, 'default', presets),
+    ).toBeUndefined();
+  });
+});
+
+describe('resetLayout', () => {
+  it('resets each factory layout to its own preset and others to the full one', () => {
+    const full = createDefaultOverlayLayout('');
+    const piloting = { ...createPilotingOverlayLayout('Cockpit'), widgets: [] };
+    expect(resetLayout(piloting, presets, full)).toEqual(createPilotingOverlayLayout('Cockpit'));
+    expect(resetLayout(edited, presets, full)).toEqual(createDefaultOverlayLayout('My default'));
+    expect(resetLayout(custom, presets, full)).toEqual({
+      ...createDefaultOverlayLayout('Dive'),
+      id: 'dive',
+    });
   });
 });

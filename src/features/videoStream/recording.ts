@@ -1,4 +1,4 @@
-import { logError, logInfo } from '@/lib/log';
+import { logError } from '@/lib/log';
 import {
   appendRecordingChunk,
   createRecordingPath,
@@ -8,69 +8,22 @@ import {
 } from '@/tauri/recording';
 
 const RECORDING_CHUNK_MS = 1000;
-
-type Recording = { start: () => void; stop: () => Promise<void> };
-type RecordingState = {
+const noop: () => void = () => 0;
+export type RecordingEnd = 'ended' | 'error' | 'startFailed';
+export type Recording = { start: () => void; stop: () => Promise<void> };
+type Capture = {
+  recorder: MediaRecorder;
+  writes: Promise<void>;
+  finished: Promise<void>;
+  expectedStop: boolean;
   consecutiveChunkFailures: number;
-  mediaRecorder?: MediaRecorder;
-  operationId: number;
-  pendingInvokes: number;
-  tempFilePath?: string;
 };
-
-const ignoreRejection = (): void => {
-  Number.isNaN(Number.NaN);
+type RecordingState = {
+  generation: number;
+  active: Capture | null;
+  starting: Promise<void> | null;
+  finishing: Promise<void> | null;
 };
-const waitForPendingInvokes = (state: RecordingState): Promise<void> =>
-  new Promise<void>((resolve) => {
-    const check = (): void => {
-      if (state.pendingInvokes === 0) {
-        resolve();
-      } else {
-        requestAnimationFrame(check);
-      }
-    };
-    check();
-  });
-const hasEnabledVideoTracks = (stream: MediaStream): boolean => {
-  const videoTracks = stream.getVideoTracks();
-  logInfo(
-    'Video tracks count:',
-    videoTracks.length,
-    'enabled:',
-    videoTracks.map((tr) => tr.enabled),
-  );
-  return videoTracks.some((track: MediaStreamTrack): boolean => track.enabled);
-};
-const trackRecordingChunk = (state: RecordingState, event: BlobEvent): void => {
-  logInfo('Recording data available, size:', event.data.size);
-  const filePath = state.tempFilePath;
-  if (event.data.size <= 0 || typeof filePath !== 'string' || filePath.length === 0) {
-    return;
-  }
-  state.pendingInvokes += 1;
-  event.data
-    .arrayBuffer()
-    .then((buffer) => appendRecordingChunk(filePath, new Uint8Array(buffer)))
-    .then(
-      () => {
-        handleChunkWriteOutcome(state, false);
-      },
-      () => {
-        handleChunkWriteOutcome(state, true);
-      },
-    )
-    .finally((): void => {
-      state.pendingInvokes -= 1;
-    });
-};
-
-/*
- * Prefer H.264: the ROV stream is H.264 and the saved file is MP4, so recording
- * H.264 lets the Rust converter stream-copy it (no re-encode, no quality loss)
- * and it plays everywhere. VP8/VP9 in MP4 is non-standard, and WebKitGTK reports
- * VP9 as supported while being unable to encode it, producing empty files.
- */
 const RECORDING_MIME_TYPES = [
   'video/mp4;codecs=avc1',
   'video/x-matroska;codecs=avc1',
@@ -80,94 +33,157 @@ const RECORDING_MIME_TYPES = [
 ];
 const createMediaRecorder = (stream: MediaStream): MediaRecorder => {
   const mimeType = RECORDING_MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
-  if (typeof mimeType === 'string') {
-    return new MediaRecorder(stream, { mimeType });
-  }
-  return new MediaRecorder(stream);
+  return typeof mimeType === 'string'
+    ? new MediaRecorder(stream, { mimeType })
+    : new MediaRecorder(stream);
 };
 
-const beginRecording = (state: RecordingState, stream: MediaStream): Promise<void> => {
-  if (!hasEnabledVideoTracks(stream)) {
-    logError('No active video tracks available for recording');
-    return Promise.resolve();
+const queueChunk = (capture: Capture, filePath: string, event: BlobEvent): void => {
+  if (event.data.size === 0) {
+    return;
   }
-  state.mediaRecorder = createMediaRecorder(stream);
-  return createRecordingPath(state.mediaRecorder.mimeType).then((tempFilePath) => {
-    state.tempFilePath = tempFilePath;
-    if (!state.mediaRecorder) {
-      return;
-    }
-    state.mediaRecorder.ondataavailable = (event): void => {
-      trackRecordingChunk(state, event);
-    };
-    state.mediaRecorder.start(RECORDING_CHUNK_MS);
-  });
+  // Each capture owns its path and ordered writes, including the final stop chunk.
+  capture.writes = capture.writes
+    .then(() => event.data.arrayBuffer())
+    .then((buffer) => appendRecordingChunk(filePath, new Uint8Array(buffer)))
+    .then(
+      () => {
+        handleChunkWriteOutcome(capture, false);
+      },
+      () => {
+        handleChunkWriteOutcome(capture, true);
+      },
+    );
 };
+
+const finishCapture = (
+  context: { state: RecordingState; capture: Capture; filePath: string },
+  finish: () => void,
+): void => {
+  context.capture.writes
+    .then(() => saveRecording(context.filePath))
+    .catch(logError)
+    .finally(() => {
+      context.state.finishing = null;
+      finish();
+    });
+};
+
+const bindCapture = (
+  context: { state: RecordingState; onEnded: (reason: RecordingEnd) => void },
+  recorder: MediaRecorder,
+  filePath: string,
+): Capture => {
+  const { state, onEnded } = context;
+  let finish = noop;
+  const capture: Capture = {
+    recorder,
+    writes: Promise.resolve(),
+    expectedStop: false,
+    consecutiveChunkFailures: 0,
+    finished: new Promise<void>((resolve) => {
+      finish = resolve;
+    }),
+  };
+  recorder.addEventListener('dataavailable', (event): void => {
+    queueChunk(capture, filePath, event);
+  });
+  recorder.addEventListener(
+    'stop',
+    (): void => {
+      if (state.active !== capture) {
+        return;
+      }
+      state.active = null;
+      state.finishing = capture.finished;
+      if (!capture.expectedStop) {
+        onEnded('ended');
+      }
+      finishCapture({ state, capture, filePath }, finish);
+    },
+    { once: true },
+  );
+  recorder.addEventListener(
+    'error',
+    (): void => {
+      capture.expectedStop = true;
+      onEnded('error');
+      if (recorder.state !== 'inactive') {
+        recorder.stop();
+      }
+    },
+    { once: true },
+  );
+  return capture;
+};
+
 const startRecording = (
   state: RecordingState,
   getVideo: () => HTMLVideoElement | undefined,
+  onEnded: (reason: RecordingEnd) => void,
 ): void => {
+  if (state.active || state.starting || state.finishing) {
+    return;
+  }
   const video = getVideo();
-  if (!video || !(video.srcObject instanceof MediaStream)) {
+  const stream = video && video.srcObject;
+  if (
+    !(stream instanceof MediaStream) ||
+    !stream.getVideoTracks().some((track) => track.enabled && track.readyState !== 'ended')
+  ) {
+    onEnded('startFailed');
     return;
   }
-  const stream = video.srcObject;
-  state.operationId += 1;
-  const currentOperationId = state.operationId;
-  ensureVideoDirectory()
+  state.generation += 1;
+  const { generation } = state;
+  state.starting = ensureVideoDirectory()
     .then(() => {
-      if (state.operationId === currentOperationId) {
-        return beginRecording(state, stream);
+      if (generation !== state.generation) {
+        return;
       }
-      return;
+      const recorder = createMediaRecorder(stream);
+      return createRecordingPath(recorder.mimeType).then((path) => {
+        if (generation !== state.generation) {
+          return;
+        }
+        state.active = bindCapture({ state, onEnded }, recorder, path);
+        recorder.start(RECORDING_CHUNK_MS);
+      });
     })
-    .catch(ignoreRejection);
-};
-const finalizeRecording = (state: RecordingState, filePath: string | undefined): void => {
-  waitForPendingInvokes(state)
-    .then(() => {
-      if (typeof filePath === 'string' && filePath.length > 0) {
-        return saveRecording(filePath);
+    .catch((error: unknown) => {
+      logError('Failed to start recording', error);
+      if (generation === state.generation) {
+        state.active = null;
+        onEnded('startFailed');
       }
-      return;
     })
-    .catch(ignoreRejection);
-};
-const takeActiveRecorder = (
-  state: RecordingState,
-): { filePath: string | undefined; recorder: MediaRecorder } | undefined => {
-  if (!state.mediaRecorder) {
-    return;
-  }
-  const recorder = state.mediaRecorder;
-  const filePath = state.tempFilePath;
-  // Keep `state.tempFilePath` so the final `dataavailable` from `stop()` is not dropped.
-  delete state.mediaRecorder;
-  return { filePath, recorder };
-};
-const stopRecording = (state: RecordingState): Promise<void> => {
-  state.operationId += 1;
-  const activeRecorder = takeActiveRecorder(state);
-  if (!activeRecorder) {
-    return Promise.resolve();
-  }
-  const { filePath, recorder } = activeRecorder;
-  const onStop = (): void => {
-    delete state.tempFilePath;
-    recorder.removeEventListener('stop', onStop);
-    finalizeRecording(state, filePath);
-  };
-  recorder.addEventListener('stop', onStop);
-  recorder.stop();
-  return Promise.resolve();
+    .finally(() => {
+      state.starting = null;
+    });
 };
 
-export const createRecording = (getVideo: () => HTMLVideoElement | undefined): Recording => {
-  const state: RecordingState = { consecutiveChunkFailures: 0, operationId: 0, pendingInvokes: 0 };
-  const start = (): void => {
-    startRecording(state, getVideo);
-  };
-  const stop = (): Promise<void> => stopRecording(state);
-  return { start, stop };
+const stopRecording = (state: RecordingState): Promise<void> => {
+  state.generation += 1;
+  const { active } = state;
+  if (active) {
+    if (!active.expectedStop && active.recorder.state !== 'inactive') {
+      active.expectedStop = true;
+      active.recorder.stop();
+    }
+    return active.finished;
+  }
+  return state.finishing ?? state.starting ?? Promise.resolve();
 };
-export type { Recording };
+
+export const createRecording = (
+  getVideo: () => HTMLVideoElement | undefined,
+  onEnded: (reason: RecordingEnd) => void,
+): Recording => {
+  const state: RecordingState = { generation: 0, active: null, starting: null, finishing: null };
+  return {
+    start: () => {
+      startRecording(state, getVideo, onEnded);
+    },
+    stop: () => stopRecording(state),
+  };
+};

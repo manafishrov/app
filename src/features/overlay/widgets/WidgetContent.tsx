@@ -36,16 +36,22 @@ const contentMagnification = (widget: WidgetContentProps['widget']): number => {
   return Math.min(widget.columnSpan / base.columns, widget.rowSpan / base.rows);
 };
 
-/** Every instrument uses the same reference cell, typography and gutter. */
-const WidgetContent: Component<WidgetContentProps> = (props) => {
-  const [slot, setSlot] = createSignal<HTMLDivElement>();
-  const [size, setSize] = createSignal({ width: 0, height: 0 });
-  const width = (): number =>
-    (props.widget.columnSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER) /
-    contentMagnification(props.widget);
-  const height = (): number =>
-    (props.widget.rowSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER) / contentMagnification(props.widget);
+/** Built-in reading hierarchy follows saved enlargement, never incidental slot stretch. */
+const readingTextScale = (widget: WidgetContentProps['widget']): number => {
+  const [base] = getWidgetSizes(widget);
+  return widget.type !== 'capability' && base && base.rows === SINGLE_LINE_ROWS
+    ? contentMagnification(widget)
+    : Number.POSITIVE_INFINITY;
+};
 
+/** Every instrument uses the same reference cell, typography and gutter. */
+const isFluid = (widget: WidgetContentProps['widget']): boolean =>
+  widget.type !== 'attitudeModel3D';
+
+const measureContent = (
+  slot: () => HTMLDivElement | undefined,
+  setSize: (size: { width: number; height: number }) => void,
+): void => {
   createEffect(() => {
     const outer = slot();
     if (!outer) {
@@ -62,14 +68,37 @@ const WidgetContent: Component<WidgetContentProps> = (props) => {
       observer.disconnect();
     });
   });
+};
+
+const WidgetContent: Component<WidgetContentProps> = (props) => {
+  const [slot, setSlot] = createSignal<HTMLDivElement>();
+  const [size, setSize] = createSignal({ width: 0, height: 0 });
+  const width = (): number =>
+    (props.widget.columnSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER) /
+    contentMagnification(props.widget);
+  const height = (): number =>
+    (props.widget.rowSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER) / contentMagnification(props.widget);
+
+  measureContent(slot, setSize);
 
   const position = (): Record<string, string> => {
     const [horizontal, vertical] = ANCHORS[props.anchor];
-    const scale = Math.min(
+    const referenceScale = Math.min(
       size().width / width(),
       size().height / height(),
+      readingTextScale(props.widget),
       props.preview === true ? 1 : Number.POSITIVE_INFINITY,
     );
+    if (isFluid(props.widget)) {
+      // Preserve readable text and larger saved sizes without scaling borders
+      // Or shrinking the actual button inside its surface.
+      return {
+        width: '100%',
+        height: '100%',
+        '--widget-text-scale': String(Math.max(1, referenceScale)),
+      };
+    }
+    const scale = referenceScale;
     return {
       width: `${width()}px`,
       height: `${height()}px`,

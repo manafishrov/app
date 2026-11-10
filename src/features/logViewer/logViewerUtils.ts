@@ -8,7 +8,7 @@ export const PAD_LENGTH_4 = 4;
 
 // Row metrics mirror VirtualLogRow CSS (font-mono text-[13px] leading-relaxed, px-4 py-1.5) so canvas measurement matches the rendered DOM. A named font keeps canvas and CSS aligned.
 const ROW_FONT_SIZE = 13;
-const ROW_FONT = `${ROW_FONT_SIZE}px monospace`;
+const ROW_FONT = `${ROW_FONT_SIZE}px "Geist Mono Variable", monospace`;
 
 // 13px times ~1.625 (leading-relaxed), rounded.
 const ROW_LINE_HEIGHT = 21;

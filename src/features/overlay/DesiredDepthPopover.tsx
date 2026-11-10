@@ -1,161 +1,229 @@
-import type { JSXElement } from 'solid-js';
-
+import { Button } from '@manafishrov/ui/button';
 import {
   NumberInput,
   NumberInputControl,
   NumberInputInput,
   NumberInputLabel,
+  NumberInputIncrementTrigger,
+  NumberInputDecrementTrigger,
 } from '@manafishrov/ui/number-input';
+import {
+  Popover,
+  PopoverContent,
+  PopoverPositioner,
+  PopoverTrigger,
+  PopoverTitle,
+} from '@manafishrov/ui/popover';
+import { createUniqueId, type JSXElement } from 'solid-js';
+import { Portal } from 'solid-js/web';
 
+import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { configStore } from '@/stores/config';
 import {
   closeDesiredDepthPopup,
+  clearPendingDesiredDepthSync,
   desiredDepthPopupStore,
   openDesiredDepthPopup,
+  registerDesiredDepthAnchor,
   setDesiredDepthDraft,
+  syncDesiredDepthDraft,
 } from '@/stores/desiredDepthPopup';
 import { rovTelemetryStore } from '@/stores/rovTelemetry';
 import { playConfirmHaptic } from '@/tauri/gamepad';
 
-const FOCUS_DELAY_MS = 50;
-const ignoreDesiredDepthCloseError = (error: unknown): void => {
-  if (error instanceof Error) {
-    return;
-  }
+const close = (): void => {
+  closeDesiredDepthPopup().catch(logError);
 };
-
-const shouldPreventInputKey = (event: KeyboardEvent): boolean => {
-  const popupKeys = [
-    configStore.keyboard.desiredDepthEntry,
-    configStore.keyboard.desiredDepthIncrease,
-    configStore.keyboard.desiredDepthDecrease,
-  ];
-
-  return (
-    event.key === 'ArrowUp' ||
-    event.key === 'ArrowDown' ||
-    popupKeys.some((binding) => binding !== null && binding.key === event.code)
-  );
+const applyAndClose = (): void => {
+  const anchor = desiredDepthPopupStore.anchorId;
+  clearPendingDesiredDepthSync();
+  syncDesiredDepthDraft()
+    .then(() => {
+      if (
+        desiredDepthPopupStore.isOpen &&
+        desiredDepthPopupStore.anchorId === anchor &&
+        desiredDepthPopupStore.error === null
+      ) {
+        close();
+      }
+    })
+    .catch(logError);
 };
-
-const handleKeyDown = (event: KeyboardEvent): void => {
-  if (shouldPreventInputKey(event)) {
-    event.preventDefault();
-  }
-
-  if (event.key === 'Enter') {
-    event.preventDefault();
-    closeDesiredDepthPopup().catch(ignoreDesiredDepthCloseError);
-  } else if (event.key === 'Escape') {
-    event.preventDefault();
-    closeDesiredDepthPopup().catch(ignoreDesiredDepthCloseError);
-  }
-};
-
-const DesiredDepthInput = (props: {
-  draftDepth: string;
-  setDraftDepth: (value: string) => void;
-  handleKeyDown: (event: KeyboardEvent) => void;
-  ref: (el: HTMLInputElement) => unknown;
-}): JSXElement => (
+const DepthInput = (props: { setInput: (input: HTMLInputElement) => void }): JSXElement => (
   <NumberInput
-    value={props.draftDepth}
+    value={desiredDepthPopupStore.draftDepth}
     onValueChange={(details) => {
-      props.setDraftDepth(details.value);
+      setDesiredDepthDraft(details.value);
     }}
     step={0.1}
     min={0}
-    formatOptions={{
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    }}
+    formatOptions={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
   >
-    <NumberInputLabel>{m.overlay_desired_depth_label()}</NumberInputLabel>
-    <NumberInputControl>
-      <NumberInputInput ref={props.ref} onKeyDown={props.handleKeyDown} />
+    <NumberInputLabel class='sr-only'>{m.overlay_desired_depth_label()}</NumberInputLabel>
+    <NumberInputControl class='h-11'>
+      <NumberInputDecrementTrigger
+        class='min-h-11 min-w-11'
+        aria-label={m.cockpit_decrease_depth()}
+      >
+        −
+      </NumberInputDecrementTrigger>
+      <NumberInputInput
+        ref={props.setInput}
+        onFocus={(event) => {
+          event.currentTarget.select();
+        }}
+      />
+      <NumberInputIncrementTrigger
+        class='min-h-11 min-w-11'
+        aria-label={m.cockpit_increase_depth()}
+      >
+        +
+      </NumberInputIncrementTrigger>
     </NumberInputControl>
   </NumberInput>
 );
 
-const DesiredDepthPopoverContent = (): JSXElement => {
-  const [inputRef, setInputRef] = createSignal<HTMLInputElement>();
+const DepthFeedback = (): JSXElement => (
+  <>
+    <Show when={desiredDepthPopupStore.pending}>
+      <p role='status' class='mt-2 text-xs'>
+        {m.cockpit_depth_pending()}
+      </p>
+    </Show>
+    <Show when={desiredDepthPopupStore.error}>
+      {(error) => (
+        <div class='mt-3'>
+          <p role='alert' class='text-sm text-destructive'>
+            {error()}
+          </p>
+        </div>
+      )}
+    </Show>
+  </>
+);
 
-  createEffect(() => {
-    if (desiredDepthPopupStore.isOpen) {
-      setTimeout(() => {
-        const nextInputRef = inputRef();
-        if (nextInputRef instanceof HTMLInputElement) {
-          nextInputRef.focus();
-          nextInputRef.select();
-        }
-      }, FOCUS_DELAY_MS);
-    }
-  });
-
-  return (
-    <div class='pointer-events-auto absolute right-0 bottom-full z-50 mb-2 w-48 rounded-md border bg-popover p-3 text-popover-foreground shadow-md'>
-      <div class='absolute top-full right-4 h-3 w-3 -translate-y-1/2 rotate-45 border-r border-b bg-popover' />
-      <DesiredDepthInput
-        draftDepth={desiredDepthPopupStore.draftDepth}
-        setDraftDepth={setDesiredDepthDraft}
-        handleKeyDown={handleKeyDown}
-        ref={setInputRef}
-      />
+const DepthEditor = (props: { setInput: (input: HTMLInputElement) => void }): JSXElement => (
+  <>
+    <div class='depth-editor-scroll'>
+      <PopoverTitle class='mb-3 text-sm font-semibold'>
+        {m.overlay_desired_depth_label()}
+      </PopoverTitle>
+      <DepthInput setInput={props.setInput} />
+      <p class='mt-2 text-xs text-muted-foreground'>{m.cockpit_depth_live_adjustment()}</p>
+      <DepthFeedback />
     </div>
-  );
-};
+    <div class='depth-editor-footer'>
+      <Show when={desiredDepthPopupStore.error}>
+        <Button
+          variant='outline'
+          class='min-h-11'
+          onClick={() => {
+            syncDesiredDepthDraft().catch(logError);
+          }}
+        >
+          {m.cockpit_depth_retry()}
+        </Button>
+      </Show>
+      <Button class='min-h-11' disabled={desiredDepthPopupStore.pending} onClick={applyAndClose}>
+        {m.cockpit_done()}
+      </Button>
+    </div>
+  </>
+);
+
+const DepthPanel = (props: {
+  open: boolean;
+  setInput: (input: HTMLInputElement) => void;
+}): JSXElement => (
+  <Show when={props.open}>
+    <Portal>
+      <PopoverPositioner class='depth-positioner'>
+        <PopoverContent
+          class='depth-adjustment w-72 max-w-[calc(100vw-1.5rem)]'
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              applyAndClose();
+            }
+          }}
+        >
+          <DepthEditor setInput={props.setInput} />
+        </PopoverContent>
+      </PopoverPositioner>
+    </Portal>
+  </Show>
+);
 
 type DesiredDepthPopoverProps = {
   children: JSXElement;
   class?: string;
+  disabled?: boolean;
+  defaultAnchor?: boolean;
+  side?: 'top' | 'bottom';
+};
+
+const useDepthAnchor = (id: string, enabled: () => boolean): (() => boolean) => {
+  const isOpen = (): boolean =>
+    desiredDepthPopupStore.isOpen && desiredDepthPopupStore.anchorId === id;
+  let unregister: (() => void) | null = null;
+  onMount(() => {
+    if (enabled()) {
+      unregister = registerDesiredDepthAnchor(id);
+    }
+  });
+  onCleanup(() => {
+    if (isOpen()) {
+      close();
+    }
+    if (unregister !== null) {
+      unregister();
+    }
+  });
+  return isOpen;
 };
 
 export const DesiredDepthPopover = (props: DesiredDepthPopoverProps): JSXElement => {
-  const [containerRef, setContainerRef] = createSignal<HTMLDivElement>();
-
-  createEffect(() => {
-    const nextContainerRef = containerRef();
-    if (!desiredDepthPopupStore.isOpen || !(nextContainerRef instanceof HTMLDivElement)) {
-      return;
-    }
-
-    const handlePointerDown = ({ target }: PointerEvent): void => {
-      if (!(target instanceof Node) || nextContainerRef.contains(target)) {
-        return;
-      }
-
-      closeDesiredDepthPopup().catch(ignoreDesiredDepthCloseError);
-    };
-
-    globalThis.addEventListener('pointerdown', handlePointerDown);
-    onCleanup(() => {
-      globalThis.removeEventListener('pointerdown', handlePointerDown);
-    });
-  });
-
+  const anchorId = createUniqueId();
+  const [input, setInput] = createSignal<HTMLInputElement>();
+  const [trigger, setTrigger] = createSignal<HTMLButtonElement>();
+  const isOpen = useDepthAnchor(anchorId, () => props.defaultAnchor !== false);
   return (
-    <div
-      ref={setContainerRef}
-      class={`pointer-events-auto relative inline-flex ${props.class ?? ''}`}
+    <Popover
+      open={isOpen()}
+      initialFocusEl={() => input() ?? null}
+      finalFocusEl={() => trigger() ?? null}
+      positioning={{
+        placement: props.side === 'bottom' ? 'bottom-start' : 'top-end',
+        gutter: 8,
+        overflowPadding: 12,
+      }}
+      onOpenChange={(details) => {
+        if (!details.open) {
+          close();
+          return;
+        }
+        playConfirmHaptic(configStore.selectedGamepadId);
+        openDesiredDepthPopup(rovTelemetryStore.desiredDepth, anchorId);
+      }}
     >
-      <div
-        class='w-full cursor-pointer'
-        onClick={() => {
-          if (desiredDepthPopupStore.isOpen) {
-            closeDesiredDepthPopup().catch(ignoreDesiredDepthCloseError);
-            return;
-          }
-
-          playConfirmHaptic(configStore.selectedGamepadId);
-          openDesiredDepthPopup(rovTelemetryStore.desiredDepth);
-        }}
-      >
-        {props.children}
+      <div class={`pointer-events-auto relative inline-flex ${props.class ?? ''}`}>
+        <PopoverTrigger
+          asChild={(triggerProps) => (
+            <button
+              {...triggerProps()}
+              ref={setTrigger}
+              type='button'
+              disabled={props.disabled}
+              aria-label={m.overlay_desired_depth_label()}
+              class='w-full cursor-pointer text-left disabled:cursor-default disabled:opacity-60'
+            >
+              {props.children}
+            </button>
+          )}
+        />
       </div>
-      <Show when={desiredDepthPopupStore.isOpen}>
-        <DesiredDepthPopoverContent />
-      </Show>
-    </div>
+      <DepthPanel open={isOpen()} setInput={setInput} />
+    </Popover>
   );
 };

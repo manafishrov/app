@@ -7,14 +7,16 @@ import {
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from '@manafishrov/ui/scroll-area';
-import { SidebarInset, SidebarLayout, SidebarProvider } from '@manafishrov/ui/sidebar';
 import { Outlet, createFileRoute, useLocation, useNavigate } from '@tanstack/solid-router';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { createEffect, createSignal, onCleanup, onMount, Show, type Component } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup, onMount, Show, type Component } from 'solid-js';
 
+import { RecordingButton } from '@/features/header/RecordingButton';
 import { SettingsSidebar } from '@/features/settings/SettingsSidebar';
 import { isMobile } from '@/lib/platform';
+import * as m from '@/paraglide/messages';
 import { connectionStatusStore } from '@/stores/connectionStatus';
+import { recordingStore } from '@/stores/recording';
 import { requestRovConfig, rovConfigRevision } from '@/tauri';
 
 const noop = function noop(): void {
@@ -64,48 +66,94 @@ const useSettingsLayoutSetup = (setIsFullscreen: (val: boolean) => unknown): voi
   });
 };
 
+const useSettingsFocus = (): {
+  setViewport: (element: HTMLDivElement) => void;
+  setPage: (element: HTMLDivElement) => void;
+} => {
+  const location = useLocation();
+  const [viewport, setViewport] = createSignal<HTMLDivElement>();
+  const [page, setPage] = createSignal<HTMLDivElement>();
+  createEffect(
+    on(
+      () => location().pathname,
+      () => {
+        requestAnimationFrame(() => {
+          const currentViewport = viewport();
+          if (currentViewport) {
+            currentViewport.scrollTo({ top: 0 });
+          }
+          const currentPage = page();
+          const heading = currentPage && currentPage.querySelector('h1');
+          if (heading) {
+            heading.tabIndex = -1;
+            heading.focus({ preventScroll: true });
+          }
+        });
+      },
+      { defer: true },
+    ),
+  );
+
+  return { setViewport, setPage };
+};
+
+const SettingsContent: Component = () => {
+  const { setViewport, setPage } = useSettingsFocus();
+  return (
+    <ScrollArea class='relative min-h-0 flex-1'>
+      <ScrollAreaViewport
+        ref={setViewport}
+        tabIndex={-1}
+        class='focus-visible:ring-0 focus-visible:outline-none'
+      >
+        <ScrollAreaContent class='@container'>
+          <div ref={setPage} class='settings-page relative mx-auto w-full max-w-4xl'>
+            <Show when={rovConfigRevision()} keyed fallback={<Outlet />}>
+              {(revision) => (
+                <div class='contents' data-rov-config-revision={revision}>
+                  <Outlet />
+                </div>
+              )}
+            </Show>
+          </div>
+        </ScrollAreaContent>
+      </ScrollAreaViewport>
+      <ScrollAreaScrollbar>
+        <ScrollAreaThumb />
+      </ScrollAreaScrollbar>
+      <ScrollAreaCorner />
+    </ScrollArea>
+  );
+};
+
+const RecordingBanner: Component = () => (
+  <Show when={recordingStore.isRecording}>
+    <div class='recording-banner' role='status'>
+      <span>{m.cockpit_recording_persists()}</span>
+      <Show when={isMobile}>
+        <RecordingButton />
+      </Show>
+    </div>
+  </Show>
+);
+
 const SettingsLayout: Component = () => {
   const [isFullscreen, setIsFullscreen] = createSignal(false);
-
   useSettingsLayoutSetup(setIsFullscreen);
-
   return (
-    <SidebarProvider defaultOpen>
-      <SidebarLayout
-        class={cn(
-          'size-full',
-          isMobile
-            ? 'pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]'
-            : !isFullscreen() && 'pt-7',
-        )}
-      >
-        <SettingsSidebar isFullscreen={isFullscreen()} />
-        <SidebarInset class={cn(isFullscreen() && 'mt-6')}>
-          <ScrollArea class='relative size-full'>
-            <ScrollAreaViewport
-              tabIndex={-1}
-              class='focus-visible:ring-0 focus-visible:outline-none'
-            >
-              <ScrollAreaContent class='@container'>
-                <div class='relative mx-auto w-full max-w-3xl p-4 md:p-8'>
-                  <Show when={rovConfigRevision()} keyed fallback={<Outlet />}>
-                    {(revision) => (
-                      <div class='contents' data-rov-config-revision={revision}>
-                        <Outlet />
-                      </div>
-                    )}
-                  </Show>
-                </div>
-              </ScrollAreaContent>
-            </ScrollAreaViewport>
-            <ScrollAreaScrollbar>
-              <ScrollAreaThumb />
-            </ScrollAreaScrollbar>
-            <ScrollAreaCorner />
-          </ScrollArea>
-        </SidebarInset>
-      </SidebarLayout>
-    </SidebarProvider>
+    <div
+      class={cn(
+        'settings-shell',
+        isMobile && 'settings-shell--touch',
+        !isMobile && !isFullscreen() && 'settings-shell--windowed',
+      )}
+    >
+      <SettingsSidebar />
+      <main class='settings-main'>
+        <RecordingBanner />
+        <SettingsContent />
+      </main>
+    </div>
   );
 };
 

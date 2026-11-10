@@ -1,14 +1,24 @@
 import type { Component } from 'solid-js';
 
+import { configStore } from '@/stores/config';
+import { getActiveLayout } from '@/stores/overlayLayout';
+
 import { RecordingButton } from './RecordingButton';
 import { SettingsLink } from './SettingsLink';
 import { SystemHealthPopover } from './SystemHealthPopover';
 
+const hasRecordingWidget = (): boolean => {
+  const layout = getActiveLayout(configStore.overlay);
+  return layout ? layout.widgets.some((widget) => widget.type === 'recording') : false;
+};
+
 /** The title bar actions, floating over the camera view on mobile. */
-export const MobileToolbar: Component = () => (
-  <div class='absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-50 flex flex-col items-center gap-2 portrait:flex-row'>
-    <SettingsLink isMac={false} />
-    <SystemHealthPopover isMac={false} />
-    <RecordingButton />
+export const MobileToolbar: Component<{ details: boolean }> = (props) => (
+  <div class='mobile-toolbar cockpit-surface'>
+    <div class='flex items-center gap-2'>
+      <SettingsLink isMac={false} />
+      <SystemHealthPopover isMac={false} compact />
+      <RecordingButton compact showDuration={!props.details || !hasRecordingWidget()} />
+    </div>
   </div>
 );

@@ -7,10 +7,7 @@ import {
   ACTUAL_LINE_STROKE_WIDTH,
   ACTUAL_PATH_OFFSET_1,
   ACTUAL_PATH_OFFSET_2,
-  DEG_135,
-  DEG_90,
-  DEG_NEG_45,
-  DEG_NEG_90,
+  DEG_NEG_180,
   DESIRED_LINE_DASH,
   DESIRED_LINE_OFFSET,
   DESIRED_LINE_STROKE_WIDTH,
@@ -40,6 +37,10 @@ import {
   YAW_TEXT_SIZE,
   YAW_TEXT_Y,
 } from './constants';
+
+const MAJOR_PITCH_STEP = 30;
+const PITCH_LIMIT = 90;
+const MAJOR_YAW_STEP = 90;
 
 type SizeProps = {
   size: number;
@@ -71,7 +72,7 @@ export const PitchLines: Component<SizeProps> = (props) => {
   return (
     <For each={PITCH_LINES}>
       {(deg) => (
-        <g>
+        <g data-attitude-detail={deg % MAJOR_PITCH_STEP === 0 ? 'major' : 'minor'}>
           <line
             x1={center() - props.size * PITCH_LINE_OFFSET}
             y1={center() + deg * pitchScale()}
@@ -81,24 +82,17 @@ export const PitchLines: Component<SizeProps> = (props) => {
             stroke-width={props.size * PITCH_LINE_STROKE_WIDTH}
             stroke-opacity='0.5'
           />
-          <text
-            x={center() - props.size * PITCH_LINE_OFFSET - props.size * PITCH_TEXT_OFFSET_X}
-            y={center() + deg * pitchScale() + props.size * PITCH_TEXT_OFFSET_Y}
-            fill='currentColor'
-            font-size={textSize(PITCH_TEXT_SIZE)}
-            text-anchor='end'
-          >
-            {deg}°
-          </text>
-          <text
-            x={center() + props.size * PITCH_LINE_OFFSET + props.size * PITCH_TEXT_OFFSET_X}
-            y={center() + deg * pitchScale() + props.size * PITCH_TEXT_OFFSET_Y}
-            fill='currentColor'
-            font-size={textSize(PITCH_TEXT_SIZE)}
-            text-anchor='start'
-          >
-            {deg}°
-          </text>
+          <Show when={deg !== 0 && deg % MAJOR_PITCH_STEP === 0 && Math.abs(deg) < PITCH_LIMIT}>
+            <text
+              x={center() - props.size * PITCH_LINE_OFFSET - props.size * PITCH_TEXT_OFFSET_X}
+              y={center() + deg * pitchScale() + props.size * PITCH_TEXT_OFFSET_Y}
+              fill='currentColor'
+              font-size={textSize(PITCH_TEXT_SIZE)}
+              text-anchor='end'
+            >
+              {deg}
+            </text>
+          </Show>
         </g>
       )}
     </For>
@@ -112,7 +106,10 @@ export const YawLines: Component<SizeProps> = (props) => {
   return (
     <For each={YAW_LINES}>
       {(deg) => (
-        <g transform={`rotate(${deg} ${center()} ${center()})`}>
+        <g
+          data-attitude-detail={deg % MAJOR_YAW_STEP === 0 ? 'major' : 'minor'}
+          transform={`rotate(${deg} ${center()} ${center()})`}
+        >
           <line
             x1={center()}
             y1={props.size * YAW_LINE_Y1}
@@ -121,22 +118,24 @@ export const YawLines: Component<SizeProps> = (props) => {
             stroke='currentColor'
             stroke-width={props.size * YAW_LINE_STROKE_WIDTH}
           />
-          {(deg <= DEG_NEG_90 || (deg >= DEG_NEG_45 && deg <= DEG_90) || deg >= DEG_135) && (
-            <text
-              x={center()}
-              y={props.size * YAW_TEXT_Y}
-              fill='currentColor'
-              font-size={textSize(YAW_TEXT_SIZE)}
-              text-anchor='middle'
-              alignment-baseline='middle'
-              transform={`
+          {deg % MAJOR_YAW_STEP === 0 &&
+            deg !== DEG_NEG_180 &&
+            getScientificDegreeLabel(deg) !== 0 && (
+              <text
+                x={center()}
+                y={props.size * YAW_TEXT_Y}
+                fill='currentColor'
+                font-size={textSize(YAW_TEXT_SIZE)}
+                text-anchor='middle'
+                alignment-baseline='middle'
+                transform={`
                 rotate(${-deg} ${center()} ${props.size * YAW_TEXT_Y})
                 translate(0 ${getScientificTranslateY(deg)})
               `}
-            >
-              {getScientificDegreeLabel(deg)}°
-            </text>
-          )}
+              >
+                {getScientificDegreeLabel(deg)}°
+              </text>
+            )}
         </g>
       )}
     </For>
@@ -150,6 +149,7 @@ export const DesiredIndicator: Component<DesiredIndicatorProps> = (props) => {
 
   return (
     <g
+      class='attitude-desired'
       transform={`translate(${center()}, ${center()}) translate(${props.deltaYaw * yawScale()}, ${-props.desiredPitch * pitchScale()}) rotate(${props.desiredRoll}) translate(${-center()}, ${-center()})`}
     >
       <line
@@ -157,13 +157,13 @@ export const DesiredIndicator: Component<DesiredIndicatorProps> = (props) => {
         y1={center()}
         x2={center() + props.size * DESIRED_LINE_OFFSET}
         y2={center()}
-        stroke='#ffff00'
+        stroke='var(--color-muted-foreground)'
         stroke-width={props.size * DESIRED_LINE_STROKE_WIDTH}
         stroke-dasharray={`${props.size * DESIRED_LINE_DASH} ${props.size * DESIRED_LINE_DASH}`}
       />
       <path
         d={`M ${-props.size * DESIRED_PATH_OFFSET_1},${-props.size * DESIRED_PATH_OFFSET_1} L 0,${-props.size * DESIRED_PATH_OFFSET_2} L ${props.size * DESIRED_PATH_OFFSET_1},${-props.size * DESIRED_PATH_OFFSET_1}`}
-        fill='#ffff00'
+        fill='var(--color-muted-foreground)'
         transform={`translate(${center()} ${center()})`}
       />
     </g>
@@ -176,6 +176,7 @@ export const ActualIndicator: Component<ActualIndicatorProps> = (props) => {
 
   return (
     <g
+      class='attitude-actual'
       transform={`translate(${center()}, ${center()}) translate(0, ${-props.pitch * pitchScale()}) rotate(${props.roll}) translate(${-center()}, ${-center()})`}
     >
       <line
@@ -183,7 +184,7 @@ export const ActualIndicator: Component<ActualIndicatorProps> = (props) => {
         y1={center()}
         x2={center() - props.size * ACTUAL_LINE_OFFSET_2}
         y2={center()}
-        stroke='#00ff00'
+        stroke='var(--color-foreground)'
         stroke-width={props.size * ACTUAL_LINE_STROKE_WIDTH}
       />
       <line
@@ -191,13 +192,18 @@ export const ActualIndicator: Component<ActualIndicatorProps> = (props) => {
         y1={center()}
         x2={center() + props.size * ACTUAL_LINE_OFFSET_1}
         y2={center()}
-        stroke='#00ff00'
+        stroke='var(--color-foreground)'
         stroke-width={props.size * ACTUAL_LINE_STROKE_WIDTH}
       />
-      <circle cx={center()} cy={center()} r={props.size * ACTUAL_CIRCLE_RADIUS} fill='#00ff00' />
+      <circle
+        cx={center()}
+        cy={center()}
+        r={props.size * ACTUAL_CIRCLE_RADIUS}
+        fill='var(--color-foreground)'
+      />
       <path
         d={`M ${-props.size * ACTUAL_PATH_OFFSET_1},${-props.size * ACTUAL_PATH_OFFSET_1} L 0,${-props.size * ACTUAL_PATH_OFFSET_2} L ${props.size * ACTUAL_PATH_OFFSET_1},${-props.size * ACTUAL_PATH_OFFSET_1}`}
-        fill='#00ff00'
+        fill='var(--color-foreground)'
         transform={`translate(${center()} ${center()})`}
       />
     </g>
@@ -216,6 +222,8 @@ export const InfoTexts: Component<InfoTextsProps> = (props) => {
           y={props.size * INFO_TEXT_Y1}
           fill='currentColor'
           font-size={textSize(INFO_TEXT_SIZE)}
+          font-family='var(--font-sans)'
+          font-weight='600'
         >
           ΔYaw: {props.deltaYaw.toFixed(FRACTION_DIGITS)}°
         </text>
@@ -225,16 +233,21 @@ export const InfoTexts: Component<InfoTextsProps> = (props) => {
         y={props.size - props.size * INFO_TEXT_Y2}
         fill='currentColor'
         font-size={textSize(INFO_TEXT_SIZE)}
+        font-family='var(--font-sans)'
+        font-weight='600'
       >
-        Pitch: {props.pitch.toFixed(FRACTION_DIGITS)}°
+        Pitch {props.pitch.toFixed(FRACTION_DIGITS)}°
       </text>
       <text
         x={props.size - props.size * INFO_TEXT_X2}
+        text-anchor='end'
         y={props.size - props.size * INFO_TEXT_Y2}
         fill='currentColor'
         font-size={textSize(INFO_TEXT_SIZE)}
+        font-family='var(--font-sans)'
+        font-weight='600'
       >
-        Roll: {props.roll.toFixed(FRACTION_DIGITS)}°
+        Roll {props.roll.toFixed(FRACTION_DIGITS)}°
       </text>
     </>
   );

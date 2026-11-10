@@ -5,6 +5,7 @@ import { useNavigate } from '@tanstack/solid-router';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
 import { ManafishLogo } from '@/components/icons/ManafishLogo';
+import { isTextEntryTarget } from '@/input/keyboard';
 import * as m from '@/paraglide/messages';
 
 import { getIsMac } from './getIsMac';
@@ -132,7 +133,7 @@ const createUpdateFullscreenState =
 
 const setupKeyboardListener = (navigate: (opts: { to: string }) => Promise<void>): (() => void) => {
   const handleKeyDown = (event: KeyboardEvent): void => {
-    if ((event.ctrlKey || event.metaKey) && event.key === ',') {
+    if (!isTextEntryTarget(event.target) && (event.ctrlKey || event.metaKey) && event.key === ',') {
       event.preventDefault();
       navigate({ to: '/settings' }).catch(ignoreError);
     }

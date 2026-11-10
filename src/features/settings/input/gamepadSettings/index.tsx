@@ -34,6 +34,7 @@ import {
 import { playConfirmHaptic } from '@/tauri/gamepad';
 
 import { CustomActionsSettings } from '../CustomActionsSettings';
+import { BindingGuide } from './BindingGuide';
 import {
   POLL_INTERVAL_MS,
   getSelectedGamepadIdFromDetails,
@@ -224,6 +225,12 @@ const GamepadSettingsContent: Component<{
             .then(ignoreSetConfigResult)
             .catch(ignoreSetConfigResult);
         }}
+      />
+      <BindingGuide
+        bindings={props.selectedBindings()}
+        gamepad={props
+          .connectedGamepads()
+          .find((gamepad) => gamepad.id === props.selectedGamepadId())}
       />
       <GamepadBindingsEditor
         selectedGamepadId={props.selectedGamepadId}

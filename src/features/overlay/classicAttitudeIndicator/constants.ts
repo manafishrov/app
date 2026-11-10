@@ -18,7 +18,7 @@ export const CONST = {
   L_LONG: 0.4,
   L_SHORT: 0.2,
   T_OFF_X: 0.02,
-  T_NORM: 0.05,
+  T_NORM: 0.085,
   T_LARGE: 0.055,
   TICK_Y1: 0.04,
   TICK_Y2: 0.02,

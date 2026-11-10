@@ -14,7 +14,7 @@ const Overlay: Component = () => {
   });
 
   return (
-    <div class='pointer-events-none absolute inset-0 overflow-hidden'>
+    <div class='camera-instruments pointer-events-none absolute inset-0'>
       <Show when={layout()}>{(resolved) => <OverlayGrid layout={resolved()} />}</Show>
     </div>
   );

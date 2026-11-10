@@ -23,6 +23,7 @@ import { useOverlayContentVisible } from './OverlayPreview';
 type StabilizationToggleProps = {
   active: boolean;
   label: string;
+  shortLabel: string;
   onToggle: () => void;
   icon: JSXElement;
 };
@@ -52,7 +53,15 @@ const StabilizationToggle: Component<StabilizationToggleProps> = (props) => (
           class='overlay-control'
           tabindex={-1}
         >
-          <span class='inline-flex size-5 items-center justify-center'>{props.icon}</span>
+          <span class='overlay-mode-icon inline-flex items-center justify-center'>
+            {props.icon}
+          </span>
+          <span class='overlay-mode-copy' aria-hidden='true'>
+            <span class='overlay-mode-label'>{props.shortLabel}</span>
+            <span class='overlay-mode-state'>
+              {props.active ? m.overlay_mode_on() : m.overlay_mode_off()}
+            </span>
+          </span>
         </Toggle>
       )}
     />
@@ -76,6 +85,7 @@ const StabilizationIndicator: Component<{ depthHold: boolean }> = (props) => {
         <StabilizationToggle
           active={rovStatusStore.autoStabilization}
           label={m.controls_stabilization_stabilization()}
+          shortLabel={m.overlay_stabilization_short()}
           onToggle={() => {
             playConfirmHaptic(configStore.selectedGamepadId);
             toggleAutoStabilization().catch(handleToggleError);
@@ -87,6 +97,7 @@ const StabilizationIndicator: Component<{ depthHold: boolean }> = (props) => {
         <StabilizationToggle
           active={rovStatusStore.depthHold}
           label={m.controls_stabilization_depth_hold()}
+          shortLabel={m.overlay_depth_hold_short()}
           onToggle={() => {
             playConfirmHaptic(configStore.selectedGamepadId);
             toggleDepthHold().catch(handleToggleError);

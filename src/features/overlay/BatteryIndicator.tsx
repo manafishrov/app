@@ -1,6 +1,6 @@
 import type { Component, JSXElement } from 'solid-js';
 
-import { Badge } from '@manafishrov/ui/badge';
+import { Measurement } from '@manafishrov/ui/measurement';
 import BatteryEmptyIcon from '~icons/material-symbols/battery-0-bar';
 import BatteryLowIcon from '~icons/material-symbols/battery-2-bar';
 import BatteryMediumIcon from '~icons/material-symbols/battery-5-bar';
@@ -59,25 +59,23 @@ const BatteryIndicator: Component<{ current: boolean }> = (props) => {
 
   return (
     <div class={isVisible() ? 'overlay-surface overlay-readings' : 'hidden'}>
-      <Show when={props.current}>
-        <Badge variant='secondary' class='overlay-reading'>
-          <span class='mr-1 inline-flex size-[1.2em] shrink-0 items-center justify-center'>
-            <BoltIcon class='size-full' />
-          </span>
-          <span class='overlay-value'>{formatCurrentDraw(rovStatusStore.currentDraw)}</span>
-        </Badge>
-      </Show>
-      <Show when={!props.current}>
-        <Badge
-          data-critical={rovStatusStore.batteryPercentage <= BATTERY_LOW_THRESHOLD}
-          variant={
-            rovStatusStore.batteryPercentage <= BATTERY_LOW_THRESHOLD ? 'destructive' : 'secondary'
-          }
+      <Show
+        when={props.current}
+        fallback={
+          <Measurement
+            class='overlay-reading'
+            data-critical={rovStatusStore.batteryPercentage <= BATTERY_LOW_THRESHOLD}
+            label={getBatteryIcon(rovStatusStore.batteryPercentage)}
+            value={rovStatusStore.batteryPercentage.toFixed(0)}
+            unit='%'
+          />
+        }
+      >
+        <Measurement
           class='overlay-reading'
-        >
-          {getBatteryIcon(rovStatusStore.batteryPercentage)}
-          <span class='overlay-value'>{rovStatusStore.batteryPercentage.toFixed(0)}%</span>
-        </Badge>
+          label={<BoltIcon class='size-[1.2em]' />}
+          value={formatCurrentDraw(rovStatusStore.currentDraw)}
+        />
       </Show>
     </div>
   );

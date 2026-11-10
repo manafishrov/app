@@ -2,6 +2,7 @@ import type { Component, JSXElement } from 'solid-js';
 
 import type { OverlayLayout, OverlayWidget } from '@/stores/overlayTypes';
 
+import { usePresentation } from './usePresentation';
 import { getOverlayWidgetDefinition } from './widgets/Registry';
 import { WidgetContent } from './widgets/WidgetContent';
 import './overlay.css';
@@ -20,35 +21,45 @@ type OverlayGridProps = {
 };
 
 /** Placement, guides and pointer coordinates all use the full camera rectangle. */
-const OverlayGrid: Component<OverlayGridProps> = (props) => (
-  <div
-    class='overlay-grid'
-    data-overlay-grid
-    data-guides={props.guides === true ? '' : undef}
-    style={{
-      '--overlay-columns': props.layout.columns,
-      '--overlay-rows': props.layout.rows,
-    }}
-  >
-    <For each={props.layout.widgets}>
-      {(widget) => (
-        <Show when={getOverlayWidgetDefinition(widget.type)}>
-          {(definition) => {
-            const content = (
-              <WidgetContent widget={widget} anchor={widget.anchor}>
-                <Dynamic component={definition().Render} widget={widget} />
-              </WidgetContent>
-            );
-            return (
-              <div class='overlay-cell' data-widget-id={widget.id} style={overlayGridArea(widget)}>
-                {props.renderWidget ? props.renderWidget(widget, content) : content}
-              </div>
-            );
-          }}
-        </Show>
-      )}
-    </For>
-  </div>
-);
+const OverlayGrid: Component<OverlayGridProps> = (props) => {
+  const [grid, setGrid] = createSignal<HTMLDivElement>();
+  const presentationStyle = usePresentation(grid, () => props.layout);
+  return (
+    <div
+      ref={setGrid}
+      class='overlay-grid'
+      data-overlay-grid
+      data-guides={props.guides === true ? '' : undef}
+      style={{
+        '--overlay-columns': props.layout.columns,
+        '--overlay-rows': props.layout.rows,
+      }}
+    >
+      <For each={props.layout.widgets}>
+        {(widget) => (
+          <Show when={getOverlayWidgetDefinition(widget.type)}>
+            {(definition) => {
+              const content = (
+                <WidgetContent widget={widget} anchor={widget.anchor}>
+                  <Dynamic component={definition().Render} widget={widget} />
+                </WidgetContent>
+              );
+              return (
+                <div
+                  class='overlay-cell'
+                  data-widget-id={widget.id}
+                  data-widget-type={widget.type}
+                  style={presentationStyle(widget)}
+                >
+                  {props.renderWidget ? props.renderWidget(widget, content) : content}
+                </div>
+              );
+            }}
+          </Show>
+        )}
+      </For>
+    </div>
+  );
+};
 
 export { OverlayGrid };

@@ -48,14 +48,16 @@ export const Joystick: Component<JoystickProps> = (props) => {
 
   return (
     <div
+      data-active={deflection().horizontal !== 0 || deflection().vertical !== 0}
       role='group'
       aria-label={props.label}
       class={cn(
-        'relative aspect-square touch-none rounded-full border border-border/60 bg-background/30 backdrop-blur-sm',
+        'touch-pad relative aspect-square touch-none rounded-full border border-border bg-muted/30',
         props.class,
       )}
       {...drag}
     >
+      <span class='touch-crosshair' aria-hidden='true' />
       <div
         class='pointer-events-none absolute top-1/2 left-1/2 size-2/5 rounded-full border border-border bg-foreground/50 shadow-md'
         style={{

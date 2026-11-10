@@ -8,7 +8,9 @@ import {
   type OverlayWidget,
 } from '@/stores/overlayTypes';
 
+/** The full layout keeps the original id so stored configs still point at it. */
 export const DEFAULT_OVERLAY_LAYOUT_ID = 'default';
+export const PILOTING_OVERLAY_LAYOUT_ID = 'piloting';
 
 type DefaultPlacement = [
   id: string,
@@ -56,6 +58,22 @@ const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
   ['battery', OverlayWidgetType.batteryLevel, 55, 47, 10, 2, OverlayAnchor.right],
   ['work', OverlayWidgetType.workIndicator, 1, 33, 8, 2, OverlayAnchor.right],
 ];
+
+/**
+ * Only what a pilot needs at a glance: link, recording, modes, attitude and the
+ * depth, target and battery readings stacked in the bottom-right corner.
+ *
+ * Mirrored in `src-tauri/src/models/config.rs`; keep the two in step.
+ */
+const PILOTING_PLACEMENTS: readonly DefaultPlacement[] = [
+  ...DEFAULT_PLACEMENTS.filter(([id]) =>
+    ['connection-status', 'recording', 'stabilization', 'depth-hold'].includes(id),
+  ),
+  ['attitude', OverlayWidgetType.attitudeScientific, 51, 5, 14, 14, OverlayAnchor.topRight],
+  ['target-depth', OverlayWidgetType.desiredDepth, 55, 43, 10, 2, OverlayAnchor.right],
+  ['depth', OverlayWidgetType.currentDepth, 55, 45, 10, 2, OverlayAnchor.right],
+  ['battery', OverlayWidgetType.batteryLevel, 55, 47, 10, 2, OverlayAnchor.right],
+];
 /* oxlint-enable no-magic-numbers */
 
 const toWidget = ([
@@ -77,15 +95,33 @@ const toWidget = ([
   options: {},
 });
 
-export const createDefaultOverlayLayout = (name: string): OverlayLayout => ({
-  id: DEFAULT_OVERLAY_LAYOUT_ID,
+const createLayout = (
+  id: string,
+  name: string,
+  placements: readonly DefaultPlacement[],
+): OverlayLayout => ({
+  id,
   name,
   columns: OVERLAY_GRID_COLUMNS,
   rows: OVERLAY_GRID_ROWS,
-  widgets: DEFAULT_PLACEMENTS.map((placement) => toWidget(placement)),
+  widgets: placements.map((placement) => toWidget(placement)),
 });
 
-export const createDefaultOverlayConfig = (name: string): OverlayConfig => ({
-  activeLayoutId: DEFAULT_OVERLAY_LAYOUT_ID,
-  layouts: [createDefaultOverlayLayout(name)],
+export const createDefaultOverlayLayout = (name: string): OverlayLayout =>
+  createLayout(DEFAULT_OVERLAY_LAYOUT_ID, name, DEFAULT_PLACEMENTS);
+
+export const createPilotingOverlayLayout = (name: string): OverlayLayout =>
+  createLayout(PILOTING_OVERLAY_LAYOUT_ID, name, PILOTING_PLACEMENTS);
+
+export type OverlayPresetNames = { full: string; piloting: string };
+
+/** Factory layouts, by id, so a missing one can be added and a stored one reset to its own. */
+export const createOverlayPresets = (names: OverlayPresetNames): OverlayLayout[] => [
+  createPilotingOverlayLayout(names.piloting),
+  createDefaultOverlayLayout(names.full),
+];
+
+export const createDefaultOverlayConfig = (names: OverlayPresetNames): OverlayConfig => ({
+  activeLayoutId: PILOTING_OVERLAY_LAYOUT_ID,
+  layouts: createOverlayPresets(names),
 });

@@ -21,7 +21,17 @@ export default defineConfig({
   test: {
     environment: 'node',
     // Keep solid-js/web and hooks on the same runtime/owner graph.
-    server: { deps: { inline: ['solid-js', '@manafishrov/ui', '@ark-ui/solid'] } },
+    server: {
+      deps: {
+        inline: [
+          'solid-js',
+          '@manafishrov/ui',
+          '@ark-ui/solid',
+          '@zag-js/solid',
+          '@solid-primitives/keyed',
+        ],
+      },
+    },
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
   },
 });

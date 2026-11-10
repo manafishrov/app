@@ -16,7 +16,7 @@ const formSchema = z.object({
 });
 
 const ThemeRadioItems: Component = () => (
-  <>
+  <div class='settings-theme-choices'>
     <RadioGroupItem value='light'>
       <RadioGroupItemControl />
       <RadioGroupItemText>{m.general_settings_appearance_theme_light()}</RadioGroupItemText>
@@ -29,7 +29,7 @@ const ThemeRadioItems: Component = () => (
       <RadioGroupItemControl />
       <RadioGroupItemText>{m.general_settings_appearance_theme_system()}</RadioGroupItemText>
     </RadioGroupItem>
-  </>
+  </div>
 );
 
 type AppearanceFieldApi = {

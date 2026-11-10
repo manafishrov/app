@@ -451,7 +451,9 @@ impl Default for KeyboardBindings {
   }
 }
 
+/// The full layout keeps the original id so stored configs still point at it.
 pub const DEFAULT_OVERLAY_LAYOUT_ID: &str = "default";
+pub const PILOTING_OVERLAY_LAYOUT_ID: &str = "piloting";
 pub const OVERLAY_GRID_COLUMNS: u16 = 64;
 pub const OVERLAY_GRID_ROWS: u16 = 48;
 
@@ -629,18 +631,70 @@ pub fn default_overlay_widgets() -> Vec<OverlayWidget> {
   widgets
 }
 
+/// Only what a pilot needs at a glance: link, recording, modes, attitude and the
+/// depth, target and battery readings stacked in the bottom-right corner.
+/// Mirrored in src/stores/overlayDefaults.ts.
+fn piloting_overlay_widgets() -> Vec<OverlayWidget> {
+  let mut widgets: Vec<OverlayWidget> = default_overlay_widgets()
+    .into_iter()
+    .filter(|widget| {
+      matches!(
+        widget.id.as_str(),
+        "connection-status" | "recording" | "stabilization" | "depth-hold"
+      )
+    })
+    .collect();
+  widgets.extend([
+    overlay_widget(
+      "attitude",
+      OverlayWidgetType::AttitudeScientific,
+      51,
+      5,
+      14,
+      14,
+      OverlayAnchor::TopRight,
+    ),
+    overlay_widget(
+      "target-depth",
+      OverlayWidgetType::DesiredDepth,
+      55,
+      43,
+      10,
+      2,
+      OverlayAnchor::Right,
+    ),
+    overlay_widget("depth", OverlayWidgetType::CurrentDepth, 55, 45, 10, 2, OverlayAnchor::Right),
+    overlay_widget("battery", OverlayWidgetType::BatteryLevel, 55, 47, 10, 2, OverlayAnchor::Right),
+  ]);
+  widgets
+}
+
+fn overlay_layout(id: &str, name: &str, widgets: Vec<OverlayWidget>) -> OverlayLayout {
+  OverlayLayout {
+    id: id.to_string(),
+    // Localised in the frontend; a stored layout keeps whatever the user
+    // renamed it to.
+    name: name.to_string(),
+    columns: OVERLAY_GRID_COLUMNS,
+    rows: OVERLAY_GRID_ROWS,
+    widgets,
+  }
+}
+
+/// The full layout with every instrument, which the legacy migration rebuilds.
+#[must_use]
+pub fn full_overlay_layout(widgets: Vec<OverlayWidget>) -> OverlayLayout {
+  overlay_layout(DEFAULT_OVERLAY_LAYOUT_ID, "Full", widgets)
+}
+
+/// Fresh installs get both factory layouts and start on the compact one.
 pub fn default_overlay_config() -> OverlayConfig {
   OverlayConfig {
-    active_layout_id: DEFAULT_OVERLAY_LAYOUT_ID.to_string(),
-    layouts: vec![OverlayLayout {
-      id: DEFAULT_OVERLAY_LAYOUT_ID.to_string(),
-      // Localised in the frontend; a stored layout keeps whatever the user
-      // renamed it to.
-      name: "Default".to_string(),
-      columns: OVERLAY_GRID_COLUMNS,
-      rows: OVERLAY_GRID_ROWS,
-      widgets: default_overlay_widgets(),
-    }],
+    active_layout_id: PILOTING_OVERLAY_LAYOUT_ID.to_string(),
+    layouts: vec![
+      overlay_layout(PILOTING_OVERLAY_LAYOUT_ID, "Piloting", piloting_overlay_widgets()),
+      full_overlay_layout(default_overlay_widgets()),
+    ],
   }
 }
 
@@ -723,78 +777,76 @@ mod tests {
     assert_f32_eq(input.max_value, 1.0);
   }
 
-  /// Mirrored by `default overlay layout` in
-  /// `src/features/overlay/widgets/registry.test.ts`. If this list changes,
+  fn widget_type_name(widget_type: OverlayWidgetType) -> &'static str {
+    match widget_type {
+      OverlayWidgetType::Capability => "capability",
+      OverlayWidgetType::ConnectionStatus => "connectionStatus",
+      OverlayWidgetType::Recording => "recording",
+      OverlayWidgetType::WorkIndicator => "workIndicator",
+      OverlayWidgetType::AttitudeScientific => "attitudeScientific",
+      OverlayWidgetType::AttitudeModel3D => "attitudeModel3D",
+      OverlayWidgetType::AttitudeClassic => "attitudeClassic",
+      OverlayWidgetType::AutoStabilization => "autoStabilization",
+      OverlayWidgetType::DepthHold => "depthHold",
+      OverlayWidgetType::CurrentDepth => "currentDepth",
+      OverlayWidgetType::DesiredDepth => "desiredDepth",
+      OverlayWidgetType::WaterTemperature => "waterTemperature",
+      OverlayWidgetType::ElectronicsTemperature => "electronicsTemperature",
+      OverlayWidgetType::BatteryLevel => "batteryLevel",
+      OverlayWidgetType::CurrentDraw => "currentDraw",
+      OverlayWidgetType::ThrusterRpm1 => "thrusterRpm1",
+      OverlayWidgetType::ThrusterRpm2 => "thrusterRpm2",
+      OverlayWidgetType::ThrusterRpm3 => "thrusterRpm3",
+      OverlayWidgetType::ThrusterRpm4 => "thrusterRpm4",
+      OverlayWidgetType::ThrusterRpm5 => "thrusterRpm5",
+      OverlayWidgetType::ThrusterRpm6 => "thrusterRpm6",
+      OverlayWidgetType::ThrusterRpm7 => "thrusterRpm7",
+      OverlayWidgetType::ThrusterRpm8 => "thrusterRpm8",
+    }
+  }
+
+  /// Mirrored by `factory overlay layouts` in
+  /// `src/features/overlay/widgets/registry.test.ts`. If a layout changes,
   /// change the `TypeScript` one in the same commit.
   ///
   /// # Panics
-  /// Panics if the default layout drifts from the frontend's copy.
-  fn assert_default_overlay_layout(config: &Config) {
-    let Some(layout) = config.overlay.layouts.first() else {
-      panic!("default config has a layout");
+  /// Panics if a factory layout drifts from the frontend's copy.
+  fn assert_overlay_layout(
+    config: &Config,
+    id: &str,
+    name: &str,
+    expected: &[(&str, &str, [u16; 4], &str)],
+  ) {
+    let Some(layout) = config.overlay.layouts.iter().find(|layout| layout.id == id) else {
+      panic!("default config has the {id} layout");
     };
 
+    assert_eq!(layout.name, name);
     assert_eq!(layout.columns, OVERLAY_GRID_COLUMNS);
     assert_eq!(layout.rows, OVERLAY_GRID_ROWS);
 
-    let placement: Vec<(&str, &str)> = layout
+    let placement: Vec<(&str, &str, [u16; 4], String)> = layout
       .widgets
       .iter()
       .map(|widget| {
-        let type_name = match widget.widget_type {
-          OverlayWidgetType::Capability => "capability",
-          OverlayWidgetType::ConnectionStatus => "connectionStatus",
-          OverlayWidgetType::Recording => "recording",
-          OverlayWidgetType::WorkIndicator => "workIndicator",
-          OverlayWidgetType::AttitudeScientific => "attitudeScientific",
-          OverlayWidgetType::AttitudeModel3D => "attitudeModel3D",
-          OverlayWidgetType::AttitudeClassic => "attitudeClassic",
-          OverlayWidgetType::AutoStabilization => "autoStabilization",
-          OverlayWidgetType::DepthHold => "depthHold",
-          OverlayWidgetType::CurrentDepth => "currentDepth",
-          OverlayWidgetType::DesiredDepth => "desiredDepth",
-          OverlayWidgetType::WaterTemperature => "waterTemperature",
-          OverlayWidgetType::ElectronicsTemperature => "electronicsTemperature",
-          OverlayWidgetType::BatteryLevel => "batteryLevel",
-          OverlayWidgetType::CurrentDraw => "currentDraw",
-          OverlayWidgetType::ThrusterRpm1 => "thrusterRpm1",
-          OverlayWidgetType::ThrusterRpm2 => "thrusterRpm2",
-          OverlayWidgetType::ThrusterRpm3 => "thrusterRpm3",
-          OverlayWidgetType::ThrusterRpm4 => "thrusterRpm4",
-          OverlayWidgetType::ThrusterRpm5 => "thrusterRpm5",
-          OverlayWidgetType::ThrusterRpm6 => "thrusterRpm6",
-          OverlayWidgetType::ThrusterRpm7 => "thrusterRpm7",
-          OverlayWidgetType::ThrusterRpm8 => "thrusterRpm8",
-        };
-        (widget.id.as_str(), type_name)
+        (
+          widget.id.as_str(),
+          widget_type_name(widget.widget_type),
+          [
+            widget.column, widget.row, widget.column_span, widget.row_span,
+          ],
+          serde_json::to_value(widget.anchor)
+            .ok()
+            .and_then(|anchor| anchor.as_str().map(str::to_string))
+            .unwrap_or_default(),
+        )
       })
       .collect();
-
-    assert_eq!(
-      placement,
-      vec![
-        ("connection-status", "connectionStatus"),
-        ("recording", "recording"),
-        ("stabilization", "autoStabilization"),
-        ("depth-hold", "depthHold"),
-        ("attitude", "attitudeScientific"),
-        ("thruster-rpm-1", "thrusterRpm1"),
-        ("thruster-rpm-2", "thrusterRpm2"),
-        ("thruster-rpm-3", "thrusterRpm3"),
-        ("thruster-rpm-4", "thrusterRpm4"),
-        ("thruster-rpm-5", "thrusterRpm5"),
-        ("thruster-rpm-6", "thrusterRpm6"),
-        ("thruster-rpm-7", "thrusterRpm7"),
-        ("thruster-rpm-8", "thrusterRpm8"),
-        ("depth", "currentDepth"),
-        ("target-depth", "desiredDepth"),
-        ("water-temperature", "waterTemperature"),
-        ("electronics-temperature", "electronicsTemperature"),
-        ("current-draw", "currentDraw"),
-        ("battery", "batteryLevel"),
-        ("work", "workIndicator"),
-      ]
-    );
+    let expected: Vec<(&str, &str, [u16; 4], String)> = expected
+      .iter()
+      .map(|(id, kind, rect, anchor)| (*id, *kind, *rect, (*anchor).to_string()))
+      .collect();
+    assert_eq!(placement, expected);
 
     // Every widget stays inside the grid.
     for widget in &layout.widgets {
@@ -805,15 +857,64 @@ mod tests {
   }
 
   /// # Panics
+  /// Panics if the factory layouts drift from the frontend's copies.
+  fn assert_default_overlay_layouts(config: &Config) {
+    assert_overlay_layout(
+      config,
+      PILOTING_OVERLAY_LAYOUT_ID,
+      "Piloting",
+      &[
+        ("connection-status", "connectionStatus", [1, 1, 8, 2], "topRight"),
+        ("recording", "recording", [9, 1, 8, 2], "topRight"),
+        ("stabilization", "autoStabilization", [1, 22, 3, 3], "left"),
+        ("depth-hold", "depthHold", [1, 25, 3, 3], "left"),
+        ("attitude", "attitudeScientific", [51, 5, 14, 14], "topRight"),
+        ("target-depth", "desiredDepth", [55, 43, 10, 2], "right"),
+        ("depth", "currentDepth", [55, 45, 10, 2], "right"),
+        ("battery", "batteryLevel", [55, 47, 10, 2], "right"),
+      ],
+    );
+    assert_overlay_layout(
+      config,
+      DEFAULT_OVERLAY_LAYOUT_ID,
+      "Full",
+      &[
+        ("connection-status", "connectionStatus", [1, 1, 8, 2], "topRight"),
+        ("recording", "recording", [9, 1, 8, 2], "topRight"),
+        ("stabilization", "autoStabilization", [1, 22, 3, 3], "left"),
+        ("depth-hold", "depthHold", [1, 25, 3, 3], "left"),
+        ("attitude", "attitudeScientific", [1, 35, 14, 14], "bottomLeft"),
+        ("thruster-rpm-1", "thrusterRpm1", [55, 17, 10, 2], "bottomRight"),
+        ("thruster-rpm-2", "thrusterRpm2", [55, 19, 10, 2], "bottomRight"),
+        ("thruster-rpm-3", "thrusterRpm3", [55, 21, 10, 2], "bottomRight"),
+        ("thruster-rpm-4", "thrusterRpm4", [55, 23, 10, 2], "bottomRight"),
+        ("thruster-rpm-5", "thrusterRpm5", [55, 25, 10, 2], "bottomRight"),
+        ("thruster-rpm-6", "thrusterRpm6", [55, 27, 10, 2], "bottomRight"),
+        ("thruster-rpm-7", "thrusterRpm7", [55, 29, 10, 2], "bottomRight"),
+        ("thruster-rpm-8", "thrusterRpm8", [55, 31, 10, 2], "bottomRight"),
+        ("depth", "currentDepth", [35, 47, 10, 2], "topLeft"),
+        ("target-depth", "desiredDepth", [35, 45, 10, 2], "topLeft"),
+        ("water-temperature", "waterTemperature", [45, 45, 10, 2], "right"),
+        ("electronics-temperature", "electronicsTemperature", [45, 47, 10, 2], "right"),
+        ("current-draw", "currentDraw", [55, 45, 10, 2], "right"),
+        ("battery", "batteryLevel", [55, 47, 10, 2], "right"),
+        ("work", "workIndicator", [1, 33, 8, 2], "right"),
+      ],
+    );
+  }
+
+  /// # Panics
   /// Panics if any default config value differs from the expected defaults.
   #[test]
   fn config_default_has_expected_values() {
     let config = Config::default();
 
     assert_eq!(config.app_version, current_app_version());
-    assert_eq!(config.overlay.active_layout_id, DEFAULT_OVERLAY_LAYOUT_ID);
-    assert_eq!(config.overlay.layouts.len(), 1);
-    assert_default_overlay_layout(&config);
+    assert_eq!(config.overlay.active_layout_id, PILOTING_OVERLAY_LAYOUT_ID);
+    let layout_ids: Vec<&str> =
+      config.overlay.layouts.iter().map(|layout| layout.id.as_str()).collect();
+    assert_eq!(layout_ids, vec![PILOTING_OVERLAY_LAYOUT_ID, DEFAULT_OVERLAY_LAYOUT_ID]);
+    assert_default_overlay_layouts(&config);
     assert!(config.update_checks.check_for_app_updates_on_startup);
     assert_eq!(config.ip_address, "10.10.10.10");
     assert_eq!(config.webrtc_signaling_api_port, 1984);

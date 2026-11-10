@@ -6,7 +6,6 @@ import { rovTelemetryStore } from '@/stores/rovTelemetry';
 import { useOverlayContentVisible } from './OverlayPreview';
 
 const MAX_PERCENTAGE = 100;
-const GREEN_HUE = 120;
 
 const WorkIndicator: Component = () => {
   const isVisible = useOverlayContentVisible();
@@ -27,7 +26,7 @@ const WorkIndicator: Component = () => {
         class='pointer-events-none absolute bottom-0 left-0 h-0.5'
         style={{
           width: `${percentage()}%`,
-          'background-color': `hsl(${GREEN_HUE * (1 - percentage() / MAX_PERCENTAGE)} 70% 45%)`,
+          'background-color': 'currentColor',
         }}
       />
     </div>

@@ -2,6 +2,7 @@ import type { Component } from 'solid-js';
 
 import type { GridCell } from '@/stores/overlayLayout';
 
+import { LayoutPicker } from '@/features/overlay/LayoutPicker';
 import * as m from '@/paraglide/messages';
 
 import { GridCanvas } from './GridCanvas';
@@ -68,6 +69,7 @@ const OverlayLayoutEditor: Component = () => {
       }}
     >
       <div class='mx-auto flex w-full max-w-3xl flex-col gap-2'>
+        <LayoutPicker inline />
         <div class='min-w-0'>
           <GridCanvas
             layout={draft.layout}
