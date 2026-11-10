@@ -734,6 +734,7 @@
   "custom_action_scripts_csv_empty": "No CSV files yet. Use log_csv in a custom action to record your first file.",
   "custom_action_scripts_csv_refresh": "Refresh files",
   "custom_action_scripts_csv_loading": "Loading files…",
+  "custom_action_scripts_csv_load_failed": "Couldn't load the ROV's CSV files. Refresh to try again.",
   "custom_action_scripts_csv_rows": "{rows} rows · {columns} columns · {size}",
   "custom_action_scripts_csv_download": "Download {name}",
   "custom_action_scripts_csv_delete": "Delete {name}",
