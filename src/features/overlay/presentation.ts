@@ -62,7 +62,7 @@ export const minimumPresentation = (widget: OverlayWidget): readonly [number, nu
 
 /** Widgets have one physical size everywhere: the saved footprint at reference
  * scale, never below the readable minimum, which a saved enlargement multiplies. */
-const sizeOf = (widget: OverlayWidget): { width: number; height: number } => {
+export const presentationSize = (widget: OverlayWidget): { width: number; height: number } => {
   const [minWidth, minHeight] = minimumPresentation(widget);
   const [base] = getWidgetSizes(widget);
   const enlarges =
@@ -87,7 +87,7 @@ const extent = (stack: readonly Item[]): Size => ({
 const stacksOf = (widgets: readonly OverlayWidget[]): Item[][] => {
   const stacks: Item[][] = [];
   for (const widget of [...widgets].sort((a, b) => a.row - b.row)) {
-    const item = { widget, ...sizeOf(widget) };
+    const item = { widget, ...presentationSize(widget) };
     const stack = stacks.find((candidate) => {
       const last = candidate.at(-1);
       return (

@@ -554,9 +554,16 @@
   }
 }
 
-/* Camera instruments share the scene's dark-cockpit materials. */
+/* Instruments share the scene's dark-cockpit material wherever they appear:
+   over the camera, in the layout editor and in the widget gallery. */
 
 .camera-instruments {
+  padding: max(0px, calc(var(--safe-top) - var(--camera-top, 0px)))
+    max(0px, calc(var(--safe-right) - var(--camera-right, 0px)))
+    max(0px, calc(var(--safe-bottom) - var(--camera-bottom, 0px)))
+    max(0px, calc(var(--safe-left) - var(--camera-left, 0px)));
+}
+.instrument-material {
   --muted-foreground: var(--scene-muted);
   --color-background: var(--scene-background);
   --color-foreground: var(--scene-foreground);
@@ -566,42 +573,38 @@
   --color-primary: var(--scene-foreground);
   --color-destructive: var(--instrument-critical);
   --color-warning: var(--instrument-warning);
-  padding: max(0px, calc(var(--safe-top) - var(--camera-top, 0px)))
-    max(0px, calc(var(--safe-right) - var(--camera-right, 0px)))
-    max(0px, calc(var(--safe-bottom) - var(--camera-bottom, 0px)))
-    max(0px, calc(var(--safe-left) - var(--camera-left, 0px)));
   color: var(--scene-foreground);
 }
-.camera-instruments .overlay-surface {
+.instrument-material .overlay-surface {
   --overlay-surface-fill: var(--scene-surface);
   border-color: transparent;
   border-radius: 2px;
 }
-.camera-instruments .overlay-controls,
-.camera-instruments .overlay-action-widget {
+.instrument-material .overlay-controls,
+.instrument-material .overlay-action-widget {
   border-color: var(--scene-line);
 }
-.camera-instruments .overlay-capability[data-display='badge'] {
+.instrument-material .overlay-capability[data-display='badge'] {
   border-color: var(--scene-line);
   border-radius: 999px;
 }
-.camera-instruments .overlay-label,
-.camera-instruments .overlay-unit {
+.instrument-material .overlay-label,
+.instrument-material .overlay-unit {
   font-size: calc(11px * var(--widget-text-scale, 1));
 }
 /* Dark-cockpit modes: the state dot is lit when engaged; nothing else glares. */
-.camera-instruments .overlay-controls .overlay-control {
+.instrument-material .overlay-controls .overlay-control {
   border-radius: 1px;
 }
-.camera-instruments .overlay-controls:has(.overlay-control[data-pressed]) {
+.instrument-material .overlay-controls:has(.overlay-control[data-pressed]) {
   border-color: var(--scene-muted);
 }
-.camera-instruments .overlay-control[data-pressed] {
+.instrument-material .overlay-control[data-pressed] {
   background: color-mix(in srgb, var(--scene-foreground) 10%, var(--scene-surface));
   color: var(--scene-foreground);
   box-shadow: none;
 }
-.camera-instruments .overlay-control:not([data-pressed]) .overlay-mode-state {
+.instrument-material .overlay-control:not([data-pressed]) .overlay-mode-state {
   color: var(--scene-muted);
 }
 

@@ -83,7 +83,7 @@ const GridCanvas: Component<GridCanvasProps> = (props) => {
         >
           <DeselectCanvasButton onSelect={props.onSelect} />
           <OverlayPreviewProvider>
-            <div class='pointer-events-none absolute inset-0'>
+            <div class='instrument-material pointer-events-none absolute inset-0'>
               <OverlayGrid
                 layout={props.layout}
                 guides

@@ -1,8 +1,9 @@
-import type { Component } from 'solid-js';
+import type { Component, JSXElement } from 'solid-js';
 
 import AddIcon from '~icons/material-symbols/add';
 
 import { OverlayPreviewProvider } from '@/features/overlay/OverlayPreview';
+import { presentationSize } from '@/features/overlay/presentation';
 import {
   availableWidgetDefinitions,
   type OverlayWidgetDefinition,
@@ -31,6 +32,44 @@ const previewWidget = (definition: OverlayWidgetDefinition): OverlayWidget => ({
   options: { ...definition.defaultOptions },
 });
 
+/** The widget at its cockpit size, scaled down only when the card is smaller. */
+const ActualSize: Component<{ widget: OverlayWidget; children: JSXElement }> = (props) => {
+  const [frame, setFrame] = createSignal<HTMLDivElement>();
+  const [room, setRoom] = createSignal({ width: 0, height: 0 });
+  createEffect(() => {
+    const element = frame();
+    if (!element) {
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      setRoom({ width: element.clientWidth, height: element.clientHeight });
+    });
+    observer.observe(element);
+    onCleanup(() => {
+      observer.disconnect();
+    });
+  });
+  const size = (): { width: number; height: number } => presentationSize(props.widget);
+  const scale = (): number =>
+    room().width === 0
+      ? 1
+      : Math.min(1, room().width / size().width, room().height / size().height);
+  return (
+    <div ref={setFrame} class='flex h-full items-center justify-center'>
+      <div
+        class='shrink-0'
+        style={{
+          width: `${size().width}px`,
+          height: `${size().height}px`,
+          transform: `scale(${scale()})`,
+        }}
+      >
+        {props.children}
+      </div>
+    </div>
+  );
+};
+
 const PaletteEntry: Component<{
   definition: OverlayWidgetDefinition;
   onAdd: (type: OverlayWidgetType, options?: OverlayWidgetOptions) => void;
@@ -39,10 +78,20 @@ const PaletteEntry: Component<{
     class='group relative min-w-0 rounded-lg border border-border/60 bg-muted/30'
     data-widget-preview={props.definition.type}
   >
-    <div class='pointer-events-none h-28 overflow-hidden p-3 sm:h-32' inert aria-hidden='true'>
-      <WidgetContent widget={previewWidget(props.definition)} anchor={OverlayAnchor.center} preview>
-        <Dynamic component={props.definition.Render} widget={previewWidget(props.definition)} />
-      </WidgetContent>
+    <div
+      class='instrument-material pointer-events-none h-28 overflow-hidden rounded-t-lg bg-(--scene-background) p-3 sm:h-32'
+      inert
+      aria-hidden='true'
+    >
+      <ActualSize widget={previewWidget(props.definition)}>
+        <WidgetContent
+          widget={previewWidget(props.definition)}
+          anchor={OverlayAnchor.center}
+          preview
+        >
+          <Dynamic component={props.definition.Render} widget={previewWidget(props.definition)} />
+        </WidgetContent>
+      </ActualSize>
     </div>
     <div class='pointer-events-none flex h-12 items-center justify-between gap-2 border-t border-border/40 px-3 py-2'>
       <span class='text-xs font-medium'>{props.definition.label()}</span>
