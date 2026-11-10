@@ -9,6 +9,7 @@ import {
 import { H1, P } from '@manafishrov/ui/typography';
 import { createFileRoute } from '@tanstack/solid-router';
 import { Show, createSignal, type Component } from 'solid-js';
+import ExpandMoreIcon from '~icons/material-symbols/expand-more';
 import RefreshIcon from '~icons/material-symbols/refresh';
 
 import { VersionBadge } from '@/components/VersionBadge';
@@ -139,9 +140,19 @@ const AppVersionPicker: Component = () => {
   };
 
   return (
-    <div class='flex flex-col gap-3 border-t border-border pt-4'>
+    <div class='flex flex-col gap-3'>
       <div class='flex items-center justify-between gap-2'>
-        <Button variant='ghost' size='sm' class='self-start' onClick={toggle}>
+        <Button
+          variant='ghost'
+          size='sm'
+          class='-ml-2 gap-1 self-start px-2'
+          aria-expanded={open()}
+          onClick={toggle}
+        >
+          <ExpandMoreIcon
+            class={`size-4 transition-transform motion-reduce:transition-none ${open() ? '' : '-rotate-90'}`}
+            aria-hidden='true'
+          />
           {open() ? m.app_versions_hide() : m.app_versions_show()}
         </Button>
         <Show when={open()}>

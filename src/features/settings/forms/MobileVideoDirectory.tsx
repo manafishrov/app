@@ -46,11 +46,11 @@ export const MobileVideoDirectory: Component = () => {
   return (
     <Field readOnly>
       <FieldLabel>{m.general_settings_video_directory_title()}</FieldLabel>
-      <FieldContent>
-        <div class='flex flex-wrap items-center gap-2'>
-          <TextInputControl class='min-w-48 flex-1'>
-            <TextInputInput value={name() ?? ''} readOnly />
-          </TextInputControl>
+      <FieldContent class='gap-2'>
+        <TextInputControl>
+          <TextInputInput value={name() ?? ''} readOnly />
+        </TextInputControl>
+        <div class='flex flex-wrap gap-2'>
           <Button
             onClick={handleSelect}
             aria-label={m.aria_labels_select_video_directory()}
