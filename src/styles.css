@@ -34,7 +34,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 /* One compact toolbar; telemetry and modes belong to the saved viewfinder layout. */
 .cockpit-toolbar { position: absolute; top: calc(var(--safe-top) + var(--cockpit-gap)); right: calc(var(--safe-right) + var(--cockpit-gap)); z-index: 45; display: flex; align-items: start; gap: var(--cockpit-gap); pointer-events: none; }
 .cockpit-toolbar > * { pointer-events: auto; }
-.cockpit-surface { color: var(--scene-foreground); background: var(--scene-surface); border-radius: 4px; }
+.cockpit-surface { --primary: var(--scene-foreground); --primary-foreground: var(--scene-background); --foreground: var(--scene-foreground); --warning: var(--instrument-warning); --muted: var(--instrument); color: var(--scene-foreground); background: var(--scene-surface); border-radius: 4px; }
 .scene-tools { margin-left: auto; }
 .scene-tools button { min-height: var(--touch-min); }
 .scene-options { max-height: min(var(--available-height, calc(var(--available-viewport-height) - 1rem)), calc(var(--available-viewport-height) - 1rem)); overflow-y: auto; overscroll-behavior: contain; }
@@ -50,7 +50,10 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .mobile-toolbar .header-action > span { font-size: 11px; line-height: 14px; }
 .mobile-toolbar .header-action > [role='status'] { display: inline-flex; }
 .mobile-toolbar .header-action svg { width: 1.125rem; height: 1.125rem; }
-.mobile-toolbar .recording-action[data-recording='true'] { background: var(--destructive); color: var(--destructive-foreground); }
+.recording-symbol { color: var(--destructive); }
+.mobile-toolbar .recording-action[data-recording='true'] { background: transparent; color: var(--scene-foreground); }
+.mobile-toolbar .recording-action .recording-duration { display: inline; }
+.mobile-toolbar .recording-symbol { color: var(--instrument-critical); }
 .touch-controls { padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); --stick-size: clamp(4rem, 20vmin, 7rem); position: absolute; inset: 0; z-index: 40; pointer-events: none; color: var(--scene-foreground); --color-border: var(--scene-line); --color-foreground: var(--scene-foreground); }
 /* Thumb positions are stable. Widgets and recovery fit around these bounds. */
 .touch-cluster { position: absolute; bottom: calc(var(--safe-bottom) + var(--cockpit-gap)); display: flex; gap: 8px; align-items: end; }
@@ -70,13 +73,15 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .touch-crosshair::before, .touch-crosshair::after { content: ''; position: absolute; background: var(--scene-line); }
 .touch-crosshair::before { top: 20%; bottom: 20%; width: 1px; left: 50%; }
 .touch-crosshair::after { left: 20%; right: 20%; height: 1px; top: 50%; }
-.cockpit-surface { --primary: var(--scene-foreground); --primary-foreground: var(--scene-background); --foreground: var(--scene-foreground); --warning: var(--instrument-warning); --muted: var(--instrument); }
 .camera-feedback { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 4px; background: var(--scene-surface); text-align: center; color: var(--scene-foreground); z-index: 1; }
 .camera-feedback > svg, .camera-retry-note { display: none; }
 .camera-feedback strong { font-size: 14px; line-height: 18px; font-weight: 550; }
 .camera-feedback p { display: none; font-size: 11px; line-height: 15px; color: var(--instrument-muted); }
-.camera-feedback button, .camera-feedback a { min-height: var(--touch-min); background: transparent; color: var(--scene-foreground); border-color: var(--scene-line); font-size: 11px; padding-inline: 8px; }
-.depth-adjustment { box-shadow: 0 8px 24px #0004; }
+.camera-feedback button, .camera-feedback a { min-height: var(--touch-min); font-size: 11px; padding-inline: 8px; }
+.camera-feedback a { background: transparent; color: var(--scene-foreground); border-color: var(--scene-line); }
+.camera-feedback button { background: var(--scene-foreground); color: var(--scene-background); border-color: var(--scene-foreground); }
+.camera-feedback button:hover { background: var(--scene-muted); }
+.depth-adjustment { display: flex; flex-direction: column; max-height: min(var(--available-height, calc(var(--available-viewport-height) - 1.5rem)), calc(var(--available-viewport-height) - 1.5rem)); padding: 0; overflow: hidden; box-shadow: 0 8px 24px #0004; }
 .depth-adjustment [data-part='increment-trigger'], .depth-adjustment [data-part='decrement-trigger'] { position: static; min-height: var(--touch-min); min-width: var(--touch-min); }
 .health-recovery-link { display: flex; min-height: var(--touch-min); align-items: center; padding: 0.625rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.8125rem; text-decoration: none; }
 .health-recovery-link:hover { background: var(--accent); }
@@ -134,11 +139,6 @@ header:focus-within { opacity: 1; }
 @media (min-width: 900px) {
   .settings-shell--touch { padding-top: var(--safe-top); padding-left: var(--safe-left); padding-right: var(--safe-right); }
 }
-@media (orientation: landscape) and (max-height: 600px) {
-  .settings-page { padding-top: 1rem; }
-  .settings-page h1 { font-size: 1.5rem; }
-}
-.depth-adjustment { display: flex; flex-direction: column; max-height: min(var(--available-height, calc(var(--available-viewport-height) - 1.5rem)), calc(var(--available-viewport-height) - 1.5rem)); padding: 0; overflow: hidden; }
 .depth-editor-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.875rem; }
 .depth-editor-footer { display: flex; gap: 0.5rem; flex-shrink: 0; padding: 0.625rem 0.875rem; border-top: 1px solid var(--border); background: var(--popover); }
 .depth-editor-footer > button { flex: 1; min-width: 0; min-height: 2.75rem; margin: 0; }
@@ -179,14 +179,9 @@ html[data-native-keyboard] .depth-adjustment {
 .settings-theme-choices { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
 .settings-theme-choices > label { min-height: var(--touch-min); }
 
-.recording-symbol { color: var(--destructive); }
-.mobile-toolbar .recording-action[data-recording='true'] { background: transparent; color: var(--scene-foreground); }
-.mobile-toolbar .recording-action .recording-duration { display: inline; }
-.mobile-toolbar .recording-symbol { color: var(--instrument-critical); }
-.camera-feedback button { background: var(--scene-foreground); color: var(--scene-background); border-color: var(--scene-foreground); }
-.camera-feedback button:hover { background: var(--scene-muted); }
 @media (orientation: landscape) and (max-height: 600px) {
-  .settings-page { --form-spacing: 1rem; --field-spacing: 0.75rem; }
+  .settings-page { --form-spacing: 1rem; --field-spacing: 0.75rem; padding-top: 1rem; }
+  .settings-page h1 { font-size: 1.5rem; }
   .settings-page > div { gap: 1rem; }
   .settings-page h1 + p { margin-top: 0.25rem; line-height: 1.4; }
   .settings-version { padding-block: 0.75rem; gap: 0.5rem; margin-bottom: 1rem; }
