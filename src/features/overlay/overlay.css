@@ -1,3 +1,5 @@
+/* Grid, cells and the layout editor */
+
 .overlay-grid {
   container-type: inline-size;
   position: relative;
@@ -7,7 +9,6 @@
   grid-template-columns: repeat(var(--overlay-columns), minmax(0, 1fr));
   grid-template-rows: repeat(var(--overlay-rows), minmax(0, 1fr));
 }
-
 .overlay-grid[data-guides] {
   /* Every second line is stronger so the fine grid still reads at a glance. */
   background-image:
@@ -22,11 +23,13 @@
     calc(100% / var(--overlay-columns)) calc(100% / var(--overlay-rows));
   box-shadow: inset -1px -1px #ffffff20;
 }
-
 .overlay-cell {
+  position: absolute;
   min-width: 0;
   min-height: 0;
-  position: absolute;
+}
+[data-widget-content] {
+  container-type: inline-size;
 }
 
 .overlay-selection {
@@ -52,111 +55,9 @@
 .overlay-selection:active {
   cursor: grabbing;
 }
-
-/* Reference dimensions are shared with WidgetContent: 12px cells, 4px gutters. */
-.overlay-surface {
-  --overlay-surface-fill: color-mix(in oklab, var(--color-background) 60%, transparent);
-  width: 100%;
-  height: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--overlay-surface-fill);
-  color: var(--color-foreground);
-  backdrop-filter: none;
-  font-size: calc(12px * var(--widget-text-scale, 1));
-  line-height: 1.25;
-}
-.overlay-readings {
-  display: flex;
-  flex-direction: column;
-}
-.overlay-reading,
-.overlay-reading-action {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  min-width: 0;
-  align-items: center;
-}
-.overlay-reading {
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  font-size: calc(12px * var(--widget-text-scale, 1));
-  font-weight: 400;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.overlay-readings > :not(:first-child) {
-  border-top: 1px solid var(--color-border);
-}
-.overlay-reading[data-critical='true'] {
-  color: var(--color-destructive);
-}
-.overlay-reading-action > div:first-child {
-  height: 100%;
-}
-.overlay-reading-action .overlay-reading {
-  height: 100%;
-}
-.overlay-reading-action:hover,
-.overlay-control:hover {
-  background: color-mix(in oklab, var(--color-muted) 25%, transparent);
-}
-.overlay-value {
-  font-family: var(--font-sans);
-  font-size: calc(14px * var(--widget-text-scale, 1));
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.overlay-status {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: 8px;
-}
-.overlay-label {
-  color: var(--color-muted-foreground);
-  font-size: calc(10px * var(--widget-text-scale, 1));
-}
-.overlay-controls {
-  display: flex;
-}
-.overlay-control {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--color-muted-foreground);
-}
-.overlay-control + .overlay-control {
-  border-left: 1px solid var(--color-border);
-}
-.overlay-control[data-pressed] {
-  background: color-mix(in oklab, var(--color-primary) 12%, transparent);
-  color: var(--color-primary);
-}
-
-.overlay-surface.overlay-reading {
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--overlay-surface-fill);
-}
-
 .overlay-editor-widget {
   container-type: size;
 }
-
 .overlay-remove {
   opacity: 0;
   position: absolute;
@@ -179,7 +80,6 @@
   width: 70%;
   height: 70%;
 }
-
 .overlay-remove:hover {
   background: var(--color-destructive);
   color: white;
@@ -188,17 +88,261 @@
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
 }
-
 .overlay-editor-widget:hover .overlay-remove,
 .overlay-editor-widget:focus-within .overlay-remove,
 .overlay-editor-widget[data-selected='true'] .overlay-remove {
   opacity: 1;
 }
 
-/* Gallery cards have a flat background; avoid backdrop layers inside the scrolling list. */
-.overlay-palette .overlay-surface {
-  backdrop-filter: none;
+/* Surfaces and type. Reference dimensions are shared with WidgetContent:
+   12px cells, 4px gutters. */
+
+.overlay-surface {
+  --overlay-surface-fill: color-mix(in oklab, var(--color-background) 60%, transparent);
+  --measurement-scale: var(--widget-text-scale, 1);
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--overlay-surface-fill);
+  color: var(--color-foreground);
+  font-size: calc(12px * var(--widget-text-scale, 1));
+  line-height: 1.25;
 }
+.overlay-value {
+  font-family: var(--font-sans);
+  font-size: calc(14px * var(--widget-text-scale, 1));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.overlay-label {
+  color: var(--color-muted-foreground);
+  font-size: calc(10px * var(--widget-text-scale, 1));
+}
+.overlay-unit {
+  font-family: var(--font-sans);
+  font-size: calc(10px * var(--widget-text-scale, 1));
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--color-muted-foreground);
+}
+
+/* Readings */
+
+.overlay-readings {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.overlay-readings > :not(:first-child) {
+  border-top: 1px solid var(--color-border);
+}
+.overlay-reading,
+.overlay-reading-action {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+}
+.overlay-reading {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: calc(12px * var(--widget-text-scale, 1));
+  font-weight: 400;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.overlay-reading.measurement {
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  align-content: center;
+}
+.overlay-surface.overlay-reading {
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--overlay-surface-fill);
+}
+.overlay-reading[data-critical='true'] {
+  color: var(--color-destructive);
+}
+.overlay-reading.measurement[data-warning='true'] .measurement-value {
+  color: var(--color-warning);
+}
+.overlay-reading-action > div:first-child {
+  height: 100%;
+}
+.overlay-reading-action > button {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  padding-block: 0;
+}
+.overlay-reading-action .measurement {
+  height: auto;
+}
+.overlay-reading-state {
+  flex-shrink: 0;
+}
+
+/* Value hierarchy comes from type, not a different box around every reading. */
+[data-widget-type='currentDepth'] .overlay-reading .overlay-value {
+  font-size: calc(18px * var(--widget-text-scale, 1));
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+[data-widget-type='desiredDepth'] .overlay-reading .overlay-value {
+  font-size: calc(16px * var(--widget-text-scale, 1));
+}
+[data-widget-type^='thrusterRpm'] .overlay-value {
+  color: var(--color-muted-foreground);
+  font-weight: 400;
+}
+
+/* Link status is a compact pill sized to its text, not to its grid cell. */
+.overlay-surface.overlay-connection {
+  width: fit-content;
+  min-width: 0;
+  padding-inline: 10px;
+}
+
+/* Mode toggles: separate touch targets, each with its label and state. */
+
+.overlay-controls {
+  display: flex;
+}
+.overlay-control {
+  flex: 1;
+  flex-direction: row;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-muted-foreground);
+}
+.overlay-controls .overlay-control {
+  border-radius: 3px;
+}
+.overlay-control + .overlay-control {
+  border-left: 1px solid var(--color-border);
+}
+.overlay-reading-action:hover,
+.overlay-control:hover {
+  background: color-mix(in oklab, var(--color-muted) 25%, transparent);
+}
+.overlay-control[data-pressed] {
+  background: color-mix(in oklab, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+}
+.overlay-mode-icon {
+  flex-shrink: 0;
+}
+.overlay-control > .overlay-mode-icon {
+  width: 20px;
+  height: 20px;
+  aspect-ratio: 1;
+}
+.overlay-mode-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.overlay-mode-label {
+  min-width: 0;
+  font-size: 11px;
+  line-height: 13px;
+  white-space: normal;
+  text-align: left;
+}
+.overlay-mode-state {
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+.overlay-mode-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+.overlay-control[data-pressed] .overlay-mode-dot {
+  border-color: #10b981;
+  background: #10b981;
+}
+
+/* Unavailable built-in readings keep their full footprint. */
+
+.legacy-unavailable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  min-width: 0;
+  gap: 4px;
+  padding: 2px 5px;
+}
+.legacy-unavailable > .measurement {
+  width: 100%;
+}
+.legacy-unavailable .overlay-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.legacy-unavailable .overlay-value {
+  flex-shrink: 0;
+  font-size: calc(11px * var(--widget-text-scale, 1));
+  color: var(--color-muted-foreground);
+}
+.legacy-unavailable[data-mode] {
+  flex-direction: row;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 6px;
+}
+.legacy-unavailable[data-mode] .overlay-label {
+  font-size: calc(11px * var(--widget-text-scale, 1));
+  color: inherit;
+}
+.legacy-unavailable[data-mode] > .overlay-mode-icon {
+  width: 20px;
+  height: 20px;
+}
+.legacy-unavailable .overlay-mode-state {
+  font-weight: 400;
+  color: var(--color-muted-foreground);
+}
+.legacy-unavailable[data-mode][data-reading-state='stale'] .overlay-mode-state {
+  color: var(--color-warning);
+}
+/* Guards use actual type size even inside a transformed attitude slot. */
+[data-widget-content] > div:has(> .legacy-unavailable) {
+  width: 100% !important;
+  height: 100% !important;
+  left: 0 !important;
+  top: 0 !important;
+  transform: none !important;
+}
+
+/* Capability and action widgets */
 
 .overlay-capability,
 .overlay-action-widget {
@@ -219,16 +363,11 @@
   flex-shrink: 0;
 }
 .overlay-capability > .overlay-value[data-text='true'] {
-  min-width: 0;
   flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: right;
-}
-.overlay-unit {
-  font-size: calc(10px * var(--widget-text-scale, 1));
-  font-weight: 400;
-  color: var(--color-muted-foreground);
 }
 .overlay-capability[data-display='badge'] {
   border-radius: 999px;
@@ -241,28 +380,8 @@
   gap: 3px 8px;
   padding: 4px 8px;
 }
-.overlay-capability[data-display='bar'] > .overlay-capability-bar,
-.overlay-array-values {
+.overlay-capability[data-display='bar'] > .overlay-capability-bar {
   grid-column: 1 / -1;
-}
-.overlay-array-values {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px 8px;
-}
-.overlay-array-cell {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-}
-.overlay-array-cell .overlay-value {
-  font-size: calc(14px * var(--widget-text-scale, 1));
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.overlay-array-cell .overlay-label {
-  font-size: calc(8px * var(--widget-text-scale, 1));
 }
 .overlay-capability[data-display='verticalBar'] {
   flex-direction: column;
@@ -274,13 +393,30 @@
   max-width: 100%;
 }
 .overlay-capability[data-display='verticalBar'] > .overlay-value {
-  font-size: calc(14px * var(--widget-text-scale, 1));
   max-width: 100%;
   overflow: hidden;
+  font-size: calc(14px * var(--widget-text-scale, 1));
   text-overflow: ellipsis;
 }
-.overlay-reading-state {
-  flex-shrink: 0;
+.overlay-array-values {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px 8px;
+}
+.overlay-array-cell {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.overlay-array-cell .overlay-value {
+  overflow: hidden;
+  font-size: calc(14px * var(--widget-text-scale, 1));
+  text-overflow: ellipsis;
+}
+.overlay-array-cell .overlay-label {
+  font-size: calc(8px * var(--widget-text-scale, 1));
 }
 .overlay-capability-light {
   flex-shrink: 0;
@@ -293,13 +429,16 @@
 .overlay-capability-light[data-warning='warningRed'] {
   color: #ef4444;
 }
+.overlay-capability-light[data-active='false'] {
+  color: var(--color-muted-foreground);
+}
 .overlay-capability-bar {
   display: flex;
   width: 100%;
   height: 8px;
-  background: #80808060;
-  border-radius: 2px;
   overflow: hidden;
+  border-radius: 2px;
+  background: #80808060;
 }
 .overlay-capability-bar > span {
   display: block;
@@ -318,8 +457,8 @@
   width: 100%;
 }
 .overlay-action-widget {
-  cursor: pointer;
   justify-content: center;
+  cursor: pointer;
 }
 .overlay-action-widget[data-running='true'] {
   color: var(--color-primary);
@@ -333,233 +472,8 @@
   cursor: default;
 }
 
-.overlay-capability-light[data-active='false'] {
-  color: var(--color-muted-foreground);
-}
-@media (prefers-reduced-motion: reduce) {
-  .overlay-capability-light {
-    transition: none;
-  }
-}
+/* Attitude */
 
-/* Shared instrument materials, including full-size unavailable states. */
-.camera-instruments {
-  padding: max(0px, calc(var(--safe-top) - var(--camera-top, 0px)))
-    max(0px, calc(var(--safe-right) - var(--camera-right, 0px)))
-    max(0px, calc(var(--safe-bottom) - var(--camera-bottom, 0px)))
-    max(0px, calc(var(--safe-left) - var(--camera-left, 0px)));
-  color: var(--scene-foreground);
-  --muted-foreground: var(--scene-muted);
-  --color-background: var(--scene-background);
-  --color-foreground: var(--scene-foreground);
-  --color-muted-foreground: var(--scene-muted);
-  --color-border: var(--scene-line);
-  --color-muted: var(--scene-surface);
-  --color-primary: var(--scene-foreground);
-  --color-destructive: var(--instrument-critical);
-  --color-warning: var(--instrument-warning);
-}
-.camera-instruments .overlay-surface {
-  --overlay-surface-fill: var(--scene-surface);
-  border-color: transparent;
-  border-radius: 2px;
-  backdrop-filter: none;
-  text-shadow: none;
-}
-/* Target is editable: its pencil and hover state say so; the bank stays one card. */
-.camera-instruments .overlay-controls,
-.camera-instruments .overlay-action-widget,
-.camera-instruments .overlay-capability[data-display='badge'] {
-  border-color: var(--scene-line);
-}
-/* Dark-cockpit modes: the state dot is lit when engaged; nothing else glares. */
-.camera-instruments .overlay-controls .overlay-control {
-  border-radius: 1px;
-}
-.camera-instruments .overlay-controls:has(.overlay-control[data-pressed]) {
-  border-color: var(--scene-muted);
-}
-.camera-instruments .overlay-control[data-pressed] {
-  background: color-mix(in srgb, var(--scene-foreground) 10%, var(--scene-surface));
-  color: var(--scene-foreground);
-  box-shadow: none;
-}
-.camera-instruments .overlay-control:not([data-pressed]) .overlay-mode-state {
-  color: var(--scene-muted);
-}
-.overlay-mode-dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 5px;
-  border: 1px solid currentcolor;
-  border-radius: 50%;
-  vertical-align: 1px;
-}
-.overlay-control[data-pressed] .overlay-mode-dot {
-  border-color: #10b981;
-  background: #10b981;
-}
-.camera-instruments .overlay-label,
-.camera-instruments .overlay-unit {
-  font-size: calc(11px * var(--widget-text-scale, 1));
-}
-.legacy-unavailable {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  overflow: hidden;
-  min-width: 0;
-  gap: 4px;
-  padding: 2px 5px;
-}
-.legacy-unavailable .overlay-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.legacy-unavailable .overlay-value {
-  flex-shrink: 0;
-  font-size: calc(11px * var(--widget-text-scale, 1));
-  color: var(--color-muted-foreground);
-}
-.legacy-unavailable[data-mode] {
-  flex-direction: column;
-  justify-content: center;
-  gap: 1px;
-}
-.legacy-unavailable[data-mode] .overlay-label {
-  font-size: calc(11px * var(--widget-text-scale, 1));
-  color: inherit;
-}
-.overlay-controls .overlay-control {
-  border-radius: 3px;
-}
-.overlay-reading-action > button {
-  height: 100%;
-}
-/* Guards use actual type size even inside a transformed attitude slot. */
-[data-widget-content] > div:has(> .legacy-unavailable) {
-  width: 100% !important;
-  height: 100% !important;
-  left: 0 !important;
-  top: 0 !important;
-  transform: none !important;
-}
-[data-widget-content] {
-  container-type: inline-size;
-}
-@container (max-width: 120px) {
-  .overlay-reading {
-    padding-inline: 2px;
-    gap: 2px;
-  }
-  [data-widget-type^='thrusterRpm'] .overlay-unit {
-    display: none;
-  }
-}
-/* Value hierarchy comes from type, not a different box around every reading. */
-[data-widget-type='currentDepth'] .overlay-reading .overlay-value {
-  font-size: calc(18px * var(--widget-text-scale, 1));
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-[data-widget-type='desiredDepth'] .overlay-reading .overlay-value {
-  font-size: calc(16px * var(--widget-text-scale, 1));
-}
-[data-widget-type^='thrusterRpm'] .overlay-value {
-  color: var(--color-muted-foreground);
-  font-weight: 400;
-}
-.overlay-unit {
-  font-family: var(--font-sans);
-  letter-spacing: 0;
-}
-/* Mode labels remain inside their real, separated touch targets. */
-.overlay-mode-icon {
-  flex-shrink: 0;
-}
-.overlay-control {
-  flex-direction: row;
-  gap: 6px;
-  padding-inline: 6px;
-}
-.overlay-control > .overlay-mode-icon {
-  width: 20px;
-  height: 20px;
-  aspect-ratio: 1;
-}
-.overlay-mode-label {
-  font-size: 11px;
-  line-height: 13px;
-  min-width: 0;
-  white-space: normal;
-  text-align: left;
-}
-
-.camera-instruments .overlay-capability[data-display='badge'] {
-  border-radius: 999px;
-}
-
-/* Shared reading typography is independent of the placement algorithm. */
-.overlay-surface {
-  --measurement-scale: var(--widget-text-scale, 1);
-}
-.overlay-reading.measurement {
-  align-items: baseline;
-  align-content: center;
-  flex-wrap: nowrap;
-}
-.overlay-reading.measurement[data-warning='true'] .measurement-value {
-  color: var(--color-warning);
-}
-.legacy-unavailable > .measurement {
-  width: 100%;
-}
-.overlay-mode-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-}
-.overlay-mode-state {
-  font-size: 12px;
-  line-height: 14px;
-  font-weight: 600;
-  color: var(--color-foreground);
-}
-.legacy-unavailable[data-mode] {
-  flex-direction: row;
-  gap: 6px;
-  padding: 4px 6px;
-}
-.legacy-unavailable[data-mode] > .overlay-mode-icon {
-  width: 20px;
-  height: 20px;
-}
-.legacy-unavailable .overlay-mode-state {
-  font-weight: 400;
-  color: var(--color-muted-foreground);
-}
-.legacy-unavailable[data-mode][data-reading-state='stale'] .overlay-mode-state {
-  color: var(--color-warning);
-}
-@container (max-width: 110px) {
-  .overlay-mode-icon {
-    display: none !important;
-  }
-  .overlay-mode-copy {
-    align-items: center;
-  }
-  .overlay-mode-label {
-    text-align: center;
-  }
-  [data-widget-type^='thrusterRpm'] .measurement-unit {
-    display: none;
-  }
-}
 .attitude-instrument {
   display: flex;
   flex-direction: column;
@@ -568,12 +482,12 @@
 }
 .attitude-diagram {
   flex: 1;
-  min-height: 0;
   width: 100%;
+  min-height: 0;
 }
 .attitude-readings {
-  flex: none;
   display: grid;
+  flex: none;
   grid-template-columns: minmax(0, 1fr);
 }
 .attitude-readings > div {
@@ -595,6 +509,9 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+
+/* Compact widgets */
+
 @container (max-width: 140px) {
   /* At compact sizes the face communicates orientation; the adjacent numeric
      readings carry precise angles. Fine graduations cannot be read at this size. */
@@ -613,25 +530,83 @@
     stroke-width: 1.5px;
   }
 }
+@container (max-width: 120px) {
+  .overlay-reading {
+    gap: 2px;
+    padding-inline: 2px;
+  }
+  [data-widget-type^='thrusterRpm'] .overlay-unit {
+    display: none;
+  }
+}
+@container (max-width: 110px) {
+  .overlay-mode-icon {
+    display: none !important;
+  }
+  .overlay-mode-copy {
+    align-items: center;
+  }
+  .overlay-mode-label {
+    text-align: center;
+  }
+  [data-widget-type^='thrusterRpm'] .measurement-unit {
+    display: none;
+  }
+}
 
-.overlay-readings {
-  justify-content: center;
+/* Camera instruments share the scene's dark-cockpit materials. */
+
+.camera-instruments {
+  --muted-foreground: var(--scene-muted);
+  --color-background: var(--scene-background);
+  --color-foreground: var(--scene-foreground);
+  --color-muted-foreground: var(--scene-muted);
+  --color-border: var(--scene-line);
+  --color-muted: var(--scene-surface);
+  --color-primary: var(--scene-foreground);
+  --color-destructive: var(--instrument-critical);
+  --color-warning: var(--instrument-warning);
+  padding: max(0px, calc(var(--safe-top) - var(--camera-top, 0px)))
+    max(0px, calc(var(--safe-right) - var(--camera-right, 0px)))
+    max(0px, calc(var(--safe-bottom) - var(--camera-bottom, 0px)))
+    max(0px, calc(var(--safe-left) - var(--camera-left, 0px)));
+  color: var(--scene-foreground);
 }
-.overlay-reading.measurement {
-  flex: none;
+.camera-instruments .overlay-surface {
+  --overlay-surface-fill: var(--scene-surface);
+  border-color: transparent;
+  border-radius: 2px;
 }
-.overlay-reading-action .measurement {
-  height: auto;
+.camera-instruments .overlay-controls,
+.camera-instruments .overlay-action-widget {
+  border-color: var(--scene-line);
 }
-.overlay-reading-action > button {
-  display: flex;
-  align-items: center;
-  padding-block: 0;
+.camera-instruments .overlay-capability[data-display='badge'] {
+  border-color: var(--scene-line);
+  border-radius: 999px;
+}
+.camera-instruments .overlay-label,
+.camera-instruments .overlay-unit {
+  font-size: calc(11px * var(--widget-text-scale, 1));
+}
+/* Dark-cockpit modes: the state dot is lit when engaged; nothing else glares. */
+.camera-instruments .overlay-controls .overlay-control {
+  border-radius: 1px;
+}
+.camera-instruments .overlay-controls:has(.overlay-control[data-pressed]) {
+  border-color: var(--scene-muted);
+}
+.camera-instruments .overlay-control[data-pressed] {
+  background: color-mix(in srgb, var(--scene-foreground) 10%, var(--scene-surface));
+  color: var(--scene-foreground);
+  box-shadow: none;
+}
+.camera-instruments .overlay-control:not([data-pressed]) .overlay-mode-state {
+  color: var(--scene-muted);
 }
 
-/* Link status is a compact pill sized to its text, not to its grid cell. */
-.overlay-connection {
-  width: fit-content;
-  min-width: 0;
-  padding-inline: 10px;
+@media (prefers-reduced-motion: reduce) {
+  .overlay-capability-light {
+    transition: none;
+  }
 }
