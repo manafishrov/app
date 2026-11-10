@@ -14,12 +14,9 @@ const VideoFeedback: Component<{ session: VideoSession; preview: boolean }> = (p
     <Show
       when={!props.preview}
       fallback={
-        <div class='absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-white/70'>
-          <div>
-            <p class='sr-only'>{m.overlay_layout_offline()}</p>
-            <p>{m.overlay_layout_offline_hint()}</p>
-          </div>
-        </div>
+        <p class='sr-only' role='status'>
+          {m.overlay_layout_offline()}
+        </p>
       }
     >
       <div class='camera-feedback' role='status'>

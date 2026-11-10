@@ -9,6 +9,7 @@ import { OverlayGrid } from '@/features/overlay/OverlayGrid';
 import { OverlayPreviewProvider } from '@/features/overlay/OverlayPreview';
 import { VideoStream } from '@/features/videoStream';
 import { CameraFrame } from '@/features/videoStream/CameraFrame';
+import { useVideoSession } from '@/features/videoStream/Session';
 import { isMobile } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
 
@@ -40,17 +41,23 @@ const DeselectCanvasButton: Component<{ onSelect: GridCanvasProps['onSelect'] }>
   />
 );
 
-const CanvasFooter: Component<{ onReset: () => void }> = (props) => (
-  <div class='mt-2 flex flex-wrap items-center justify-between gap-2'>
-    <p class='text-xs text-muted-foreground'>
-      {isMobile ? m.overlay_layout_touch_hint() : m.overlay_layout_keyboard_hint()}
-    </p>
-    <Button type='button' variant='outline' size='sm' class='gap-2' onClick={props.onReset}>
-      <RestartAltIcon class='size-4' />
-      {m.overlay_layout_reset()}
-    </Button>
-  </div>
-);
+/* The offline hint sits below the preview so instruments never cover it. */
+const CanvasFooter: Component<{ onReset: () => void }> = (props) => {
+  const session = useVideoSession();
+  const offline = (): boolean => session !== undef && (session.loading() || session.error());
+  return (
+    <div class='mt-2 flex flex-wrap items-center justify-between gap-2'>
+      <p class='text-xs text-muted-foreground'>
+        <Show when={offline()}>{m.overlay_layout_offline_hint()} </Show>
+        {isMobile ? m.overlay_layout_touch_hint() : m.overlay_layout_keyboard_hint()}
+      </p>
+      <Button type='button' variant='outline' size='sm' class='gap-2' onClick={props.onReset}>
+        <RestartAltIcon class='size-4' />
+        {m.overlay_layout_reset()}
+      </Button>
+    </div>
+  );
+};
 
 const GridCanvas: Component<GridCanvasProps> = (props) => {
   const [canvas, setCanvas] = createSignal<HTMLElement>();
