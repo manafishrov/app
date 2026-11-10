@@ -1,6 +1,7 @@
 import type { Component } from 'solid-js';
 
 import { Measurement } from '@manafishrov/ui/measurement';
+import EditIcon from '~icons/material-symbols/edit-outline';
 
 import * as m from '@/paraglide/messages';
 import { rovTelemetryStore } from '@/stores/rovTelemetry';
@@ -28,7 +29,12 @@ export const DepthIndicator: Component<{ target: boolean }> = (props) => {
           <Measurement
             class='overlay-reading'
             emphasis='target'
-            label={m.overlay_depth_target_short()}
+            label={
+              <span class='inline-flex items-center gap-1'>
+                {m.overlay_depth_target_short()}
+                <EditIcon class='size-[1.1em]' aria-hidden='true' />
+              </span>
+            }
             value={rovTelemetryStore.desiredDepth.toFixed(1)}
             unit='m'
           />

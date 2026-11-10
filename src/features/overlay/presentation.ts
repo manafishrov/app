@@ -1,7 +1,7 @@
 /* oxlint-disable unicorn/no-array-sort -- sort only fresh local arrays; support older native WebViews */
 import type { OverlayLayout, OverlayWidget } from '@/stores/overlayTypes';
 
-import { intersects, placeRect, type Rect } from '@/features/cockpit/geometry';
+import { EDGE_INSET, inset, intersects, placeRect, type Rect } from '@/features/cockpit/geometry';
 import { getWidgetSizes, SINGLE_LINE_ROWS } from '@/stores/overlayWidgetSizes';
 
 import {
@@ -33,13 +33,19 @@ const ANCHORS = {
   bottomRight: [1, 1],
 } as const;
 /* oxlint-disable no-magic-numbers, id-length -- physical presentations and coordinate geometry */
+const isDiagram = (widget: OverlayWidget): boolean =>
+  widget.type === 'attitudeScientific' || widget.type === 'attitudeClassic';
 // oxlint-disable-next-line max-statements -- finite supported widget families
 export const minimumPresentation = (widget: OverlayWidget): readonly [number, number] => {
   if (widget.type === 'autoStabilization' || widget.type === 'depthHold') {
     return [96, 46];
   }
+  // The depth bank keeps room for its edit affordance beside the value.
   if (widget.type === 'desiredDepth') {
-    return [100, 46];
+    return [116, 46];
+  }
+  if (widget.type === 'currentDepth' || widget.type === 'batteryLevel') {
+    return [116, 24];
   }
   if (widget.type.startsWith('attitude')) {
     return [112, 112];
@@ -68,7 +74,7 @@ const requestedRect = (
   const [base] = getWidgetSizes(widget);
   const enlarge =
     base !== undef && (widget.type === 'capability' || base.rows === SINGLE_LINE_ROWS);
-  const diagram = widget.type === 'attitudeScientific' || widget.type === 'attitudeClassic';
+  const diagram = isDiagram(widget);
   let widthScale = enlarge ? Math.max(1, widget.columnSpan / base.columns) : 1;
   let heightScale = enlarge ? Math.max(1, widget.rowSpan / base.rows) : 1;
   if (diagram) {
@@ -131,6 +137,33 @@ const alignDepthWidths = (stacks: Item[][]): void => {
       const width = Math.max(...stack.map(({ rect }) => rect.width));
       for (const item of stack) {
         item.rect.width = width;
+      }
+    }
+  }
+};
+type Geometry = { bounds: Rect; reference: Rect };
+/** Space between the safe edge and the image on a stack's saved side, if any. */
+const sideMargin = (stack: Item[], layout: OverlayLayout, geometry: Geometry): number => {
+  const { bounds, reference } = geometry;
+  const side = sideOf(stack, layout.columns);
+  if (!side || atBottom(stack, layout.rows)) {
+    return 0;
+  }
+  return side === 'left'
+    ? reference.x - bounds.x - EDGE_INSET
+    : bounds.x + bounds.width - reference.x - reference.width - EDGE_INSET;
+};
+/** A side diagram that can shrink into the camera's letterbox margin uses it
+ * instead of straddling the image edge. Readings keep their saved text size. */
+const fitSideMargins = (stacks: Item[][], layout: OverlayLayout, geometry: Geometry): void => {
+  for (const stack of stacks.filter((items) => items.every(({ widget }) => isDiagram(widget)))) {
+    const margin = sideMargin(stack, layout, geometry);
+    const width = Math.max(...stack.map(({ rect }) => rect.width));
+    const minimum = Math.max(...stack.map(({ widget }) => minimumPresentation(widget)[0]));
+    if (width > margin && minimum <= margin) {
+      // Only narrow: the diagram scales to fit and the readings keep its full height.
+      for (const { rect } of stack) {
+        rect.width = margin;
       }
     }
   }
@@ -213,14 +246,12 @@ const fallbackPlacement = (
   return fallback;
 };
 
-/** Rendering only: persisted grid positions, footprints and IDs are never rewritten. */
-export const presentWidgets = (
+const compose = (
   layout: OverlayLayout,
-  bounds: Rect,
-  options: { obstacles?: readonly Rect[]; reference?: Rect } = {},
+  geometry: Geometry,
+  obstacles: readonly Rect[],
 ): Map<string, Rect> => {
-  const reference = options.reference ?? bounds;
-  const obstacles = options.obstacles ?? [];
+  const { bounds, reference } = geometry;
   const stacks = stacksFor(
     layout.widgets.map((widget) => ({
       widget,
@@ -228,6 +259,7 @@ export const presentWidgets = (
     })),
   );
   alignDepthWidths(stacks);
+  fitSideMargins(stacks, layout, geometry);
   const edgeFirst = placeStacks(orderStacks([...stacks], layout.rows), bounds, {
     obstacles,
     reference,
@@ -243,5 +275,22 @@ export const presentWidgets = (
   return collisionCount(fallback, obstacles) < collisionCount(edgeFirst, obstacles)
     ? fallback
     : edgeFirst;
+};
+
+/** Rendering only: persisted grid positions, footprints and IDs are never rewritten. */
+export const presentWidgets = (
+  layout: OverlayLayout,
+  scene: Rect,
+  options: { obstacles?: readonly Rect[]; reference?: Rect } = {},
+): Map<string, Rect> => {
+  const reference = options.reference ?? scene;
+  const obstacles = options.obstacles ?? [];
+  const inner = compose(layout, { bounds: inset(scene, EDGE_INSET), reference }, obstacles);
+  if (collisionCount(inner, obstacles) === 0) {
+    return inner;
+  }
+  // A crowded scene may need the edge margin to keep instruments apart.
+  const edge = compose(layout, { bounds: scene, reference }, obstacles);
+  return collisionCount(edge, obstacles) < collisionCount(inner, obstacles) ? edge : inner;
 };
 /* oxlint-enable no-magic-numbers, id-length */

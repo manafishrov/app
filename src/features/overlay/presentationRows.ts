@@ -25,7 +25,7 @@ const rowCandidates = (
   const completePortraitRow = portrait && columns === bottom.length;
   let baseline = completePortraitRow
     ? scene.reference.y + scene.reference.height + 16 + totalHeight
-    : bounds.y + bounds.height - 4;
+    : bounds.y + bounds.height;
   const candidates: { group: Group; rect: Rect }[] = [];
   const right = Math.min(
     scene.reference.x + scene.reference.width - 2,

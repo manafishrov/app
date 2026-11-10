@@ -59,6 +59,7 @@ const StabilizationToggle: Component<StabilizationToggleProps> = (props) => (
           <span class='overlay-mode-copy' aria-hidden='true'>
             <span class='overlay-mode-label'>{props.shortLabel}</span>
             <span class='overlay-mode-state'>
+              <span class='overlay-mode-dot' />
               {props.active ? m.overlay_mode_on() : m.overlay_mode_off()}
             </span>
           </span>

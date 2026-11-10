@@ -47,7 +47,7 @@ it('keeps 2D attitude at its saved reference size and its group on the bottom ed
     }
     expect(diagram.width).toBe(164);
     expect(diagram.height).toBe(164);
-    expect(diagram.y + diagram.height).toBe(896);
+    expect(diagram.y + diagram.height).toBe(892);
     expect(work.y + work.height + 4).toBe(diagram.y);
     expect(JSON.stringify(layout)).toBe(saved);
     const larger = { ...attitude, row: 29, rowSpan: 20, columnSpan: 20 };
@@ -222,4 +222,19 @@ it('keeps RPM reference sizing consistent across desktop camera aspects and save
     expect(large.width).toBeCloseTo(185.6);
     expect(large.height).toBe(48);
   }
+});
+
+it('narrows a side attitude into the desktop letterbox instead of straddling the image edge', () => {
+  const layout = createPilotingOverlayLayout('Piloting');
+  const saved = JSON.stringify(layout);
+  const scene = { x: 0, y: 0, width: 1440, height: 872 };
+  const reference = { x: 138.66, y: 0, width: 1162.67, height: 872 };
+  const attitude = presentWidgets(layout, scene, { reference }).get('attitude');
+  if (!attitude) {
+    throw new Error('Missing attitude');
+  }
+  expect(attitude.x).toBeGreaterThanOrEqual(reference.x + reference.width + 8);
+  expect(attitude.x + attitude.width).toBeCloseTo(1432);
+  expect(attitude.height).toBe(164);
+  expect(JSON.stringify(layout)).toBe(saved);
 });

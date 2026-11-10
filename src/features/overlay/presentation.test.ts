@@ -76,7 +76,7 @@ it('uses available letterbox space without changing a saved custom widget or its
   const saved = JSON.stringify(layout);
   const result = presentWidgets(layout, { x: 0, y: 0, width: 320, height: 240 });
   expect([...result.keys()]).toEqual(['custom-target']);
-  expect(result.get('custom-target')).toMatchObject({ width: 100, height: 46 });
+  expect(result.get('custom-target')).toMatchObject({ width: 116, height: 46 });
   expect(JSON.stringify(layout)).toBe(saved);
 });
 it('places a control beside occupied readings and never manufactures a smaller hit area', () => {
@@ -133,7 +133,7 @@ it('enlarges supported reading sizes on phones without changing saved configurat
       }
       return rect;
     });
-    expect(rectangles.map((rect) => rect.width)).toEqual([100, 130, 160]);
+    expect(rectangles.map((rect) => Math.round(rect.width))).toEqual([116, 151, 186]);
     expect(rectangles.map((rect) => rect.height)).toEqual([24, 36, 48]);
   }
 });
@@ -161,7 +161,7 @@ it('clamps an enlarged capability to the available scene without changing its sa
   if (!rect) {
     throw new Error('Missing capability presentation');
   }
-  expect(rect.width).toBe(320);
+  expect(rect.width).toBe(304);
   expect(rect.height).toBeCloseTo((68 * 10) / 6);
   expect(JSON.stringify(layout)).toBe(saved);
 });

@@ -366,19 +366,39 @@
   backdrop-filter: none;
   text-shadow: none;
 }
+/* Target is editable: its pencil and hover state say so; the bank stays one card. */
 .camera-instruments .overlay-controls,
-.camera-instruments [data-widget-type='desiredDepth'] .overlay-surface,
 .camera-instruments .overlay-action-widget,
 .camera-instruments .overlay-capability[data-display='badge'] {
   border-color: var(--scene-line);
+}
+/* Dark-cockpit modes: the state dot is lit when engaged; nothing else glares. */
+.camera-instruments .overlay-controls .overlay-control {
+  border-radius: 1px;
 }
 .camera-instruments .overlay-controls:has(.overlay-control[data-pressed]) {
   border-color: var(--scene-muted);
 }
 .camera-instruments .overlay-control[data-pressed] {
-  background: color-mix(in srgb, var(--scene-foreground) 12%, var(--scene-surface));
+  background: color-mix(in srgb, var(--scene-foreground) 10%, var(--scene-surface));
   color: var(--scene-foreground);
   box-shadow: none;
+}
+.camera-instruments .overlay-control:not([data-pressed]) .overlay-mode-state {
+  color: var(--scene-muted);
+}
+.overlay-mode-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+.overlay-control[data-pressed] .overlay-mode-dot {
+  border-color: #10b981;
+  background: #10b981;
 }
 .camera-instruments .overlay-label,
 .camera-instruments .overlay-unit {
@@ -554,8 +574,7 @@
 .attitude-readings {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .attitude-readings > div {
   display: flex;
@@ -577,9 +596,6 @@
   font-variant-numeric: tabular-nums;
 }
 @container (max-width: 140px) {
-  .attitude-readings {
-    grid-template-columns: minmax(0, 1fr);
-  }
   /* At compact sizes the face communicates orientation; the adjacent numeric
      readings carry precise angles. Fine graduations cannot be read at this size. */
   .attitude-diagram text,
@@ -633,4 +649,11 @@
   height: calc(100% + var(--reading-bank-gap, 0px));
   width: var(--reading-bank-right, 0px);
   background: var(--scene-surface);
+}
+
+/* Link status is a compact pill sized to its text, not to its grid cell. */
+.overlay-connection {
+  width: fit-content;
+  min-width: 0;
+  padding-inline: 10px;
 }

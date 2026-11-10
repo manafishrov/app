@@ -69,14 +69,12 @@ const referenceReadings = (stack: Item[]): Item[] =>
 const freeHeight = (group: Group, bounds: Rect, scene: Scene): { top: number; height: number } => {
   const { items, rect } = group;
   const x =
-    sideOf(items, scene.columns) === 'left'
-      ? bounds.x + 4
-      : bounds.x + bounds.width - rect.width - 4;
+    sideOf(items, scene.columns) === 'left' ? bounds.x : bounds.x + bounds.width - rect.width;
   const sideObstacles = scene.obstacles.filter(
     (other) => other.x < x + rect.width && other.x + other.width > x,
   );
   const top = Math.max(
-    bounds.y + 4,
+    bounds.y,
     ...sideObstacles
       .filter((other) => other.y < bounds.y + bounds.height / 2)
       .map((other) => other.y + other.height + 8),
@@ -101,7 +99,7 @@ export const groupFor = (stack: Item[], bounds: Rect, scene: Scene): Group => {
     // A reference-sized instrument can shrink within its bottom-anchored cell.
     // Keep its contiguous group against that bottom edge instead of leaving a gap.
     const bottom = Math.max(...items.map((item) => item.rect.y + item.rect.height));
-    rect.y = Math.max(rect.y, Math.min(bottom, bounds.y + bounds.height - 4) - rect.height);
+    rect.y = Math.max(rect.y, Math.min(bottom, bounds.y + bounds.height) - rect.height);
   }
   if (!isRpm(items) || !side) {
     return { items, rect, columns: 1 };
@@ -115,7 +113,7 @@ export const groupFor = (stack: Item[], bounds: Rect, scene: Scene): Group => {
     columns: fold ? 2 : 1,
     rect: fold
       ? {
-          x: side === 'left' ? bounds.x + 4 : bounds.x + bounds.width - width * 2 - 8,
+          x: side === 'left' ? bounds.x : bounds.x + bounds.width - width * 2 - 4,
           y: space.top,
           width: width * 2 + 4,
           height: Math.ceil(items.length / 2) * (height + 4) - 4,
@@ -185,7 +183,7 @@ export const preferredPlacement = (
   if (side && !atBottom(items, scene.rows)) {
     const wanted = {
       ...rect,
-      x: side === 'left' ? bounds.x + 4 : bounds.x + bounds.width - rect.width - 4,
+      x: side === 'left' ? bounds.x : bounds.x + bounds.width - rect.width,
     };
     const placed = placeRect(wanted, bounds, occupied);
     if (fits(placed, bounds, occupied)) {

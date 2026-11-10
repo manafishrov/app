@@ -2,6 +2,14 @@
 /* oxlint-disable id-length -- conventional rectangle coordinates */
 export type Rect = { x: number; y: number; width: number; height: number };
 export const CLEARANCE = 4;
+/** Every floating element keeps this distance from the safe scene edge. Mirrors --cockpit-gap. */
+export const EDGE_INSET = 8;
+export const inset = (rect: Rect, amount: number): Rect => ({
+  x: rect.x + amount,
+  y: rect.y + amount,
+  width: Math.max(0, rect.width - amount - amount),
+  height: Math.max(0, rect.height - amount - amount),
+});
 const OVERLAP_WEIGHT = 1_000_000;
 const SQUARED = 2;
 export const intersects = (first: Rect, second: Rect, gap = CLEARANCE): boolean =>

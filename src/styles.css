@@ -32,7 +32,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .cockpit-scene { position: absolute; inset: 0; display: grid; place-items: center; container-type: size; }
 .cockpit-camera { overflow: visible; width: min(100cqw, calc(100cqh * var(--camera-aspect))); height: min(100cqh, calc(100cqw / var(--camera-aspect))); background: var(--scene-background); }
 /* One compact toolbar; telemetry and modes belong to the saved viewfinder layout. */
-.cockpit-toolbar { position: absolute; top: max(var(--cockpit-gap), var(--safe-top)); right: max(var(--cockpit-gap), var(--safe-right)); z-index: 45; display: flex; align-items: start; gap: var(--cockpit-gap); pointer-events: none; }
+.cockpit-toolbar { position: absolute; top: calc(var(--safe-top) + var(--cockpit-gap)); right: calc(var(--safe-right) + var(--cockpit-gap)); z-index: 45; display: flex; align-items: start; gap: var(--cockpit-gap); pointer-events: none; }
 .cockpit-toolbar > * { pointer-events: auto; }
 .cockpit-surface { color: var(--scene-foreground); background: var(--scene-surface); border-radius: 4px; }
 .scene-tools { margin-left: auto; }
@@ -53,9 +53,9 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .mobile-toolbar .recording-action[data-recording='true'] { background: var(--destructive); color: var(--destructive-foreground); }
 .touch-controls { padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); --stick-size: clamp(4rem, 20vmin, 7rem); position: absolute; inset: 0; z-index: 40; pointer-events: none; color: var(--scene-foreground); --color-border: var(--scene-line); --color-foreground: var(--scene-foreground); }
 /* Thumb positions are stable. Widgets and recovery fit around these bounds. */
-.touch-cluster { position: absolute; bottom: max(4px, var(--safe-bottom)); display: flex; gap: 8px; align-items: end; }
-.touch-cluster--move { left: max(4px, var(--safe-left)); }
-.touch-cluster--turn { right: max(4px, var(--safe-right)); flex-direction: column; align-items: center; }
+.touch-cluster { position: absolute; bottom: calc(var(--safe-bottom) + var(--cockpit-gap)); display: flex; gap: 8px; align-items: end; }
+.touch-cluster--move { left: calc(var(--safe-left) + var(--cockpit-gap)); }
+.touch-cluster--turn { right: calc(var(--safe-right) + var(--cockpit-gap)); flex-direction: column; align-items: center; }
 .touch-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .touch-axis-label { font-size: 11px; line-height: 16px; color: var(--scene-muted); padding-inline: 4px; text-shadow: var(--scene-text-shadow); white-space: nowrap; }
 .touch-label-long { display: none; }
