@@ -30,7 +30,7 @@ const isDiagram = (widget: OverlayWidget): boolean =>
 // oxlint-disable-next-line max-statements -- finite supported widget families
 export const minimumPresentation = (widget: OverlayWidget): readonly [number, number] => {
   if (widget.type === 'autoStabilization' || widget.type === 'depthHold') {
-    return [104, CONTROL_HEIGHT];
+    return [128, CONTROL_HEIGHT];
   }
   // The depth bank keeps room for its edit affordance beside the value.
   if (widget.type === 'desiredDepth') {

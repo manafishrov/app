@@ -119,20 +119,55 @@ const adjustDesiredDepthDraft = (delta: number): void => {
   const next = Math.max(0, current + delta);
   setDesiredDepthDraft(formatDepth(next));
 };
-/** Sends the drafted target, then engages depth hold at it. */
-const holdAtDraftDepth = (): Promise<void> =>
-  syncDesiredDepthDraft().then(() => {
-    if (desiredDepthPopupStore.error !== null || rovStatusStore.depthHold) {
-      return;
-    }
-    return setDepthHold(true).catch(() => {
-      setDesiredDepthPopupStore('error', m.cockpit_depth_hold_failed());
+/** Sends the drafted target, even if it matches the one the editor opened on,
+ * then engages depth hold at it. Resolves true only if both were confirmed for
+ * this editing session, so an older request can neither engage hold nor close a
+ * newer editor. */
+const holdAtDraftDepth = (): Promise<boolean> => {
+  const depth = parseDesiredDepthDraft();
+  if (Number.isNaN(depth)) {
+    setDesiredDepthPopupStore('error', m.cockpit_depth_hold_invalid());
+    return Promise.resolve(false);
+  }
+  const current = session;
+  const isCurrent = (): boolean => session === current;
+  clearPendingDesiredDepthSync();
+  setDesiredDepthPopupStore({ pending: true, error: null });
+  const prior = inFlight ? inFlight.promise : Promise.resolve();
+  return prior
+    .then(() => (isCurrent() ? setDesiredDepth(depth) : Promise.reject(new Error('stale'))))
+    .then(() => {
+      if (isCurrent()) {
+        setDesiredDepthPopupStore('lastSentDepth', depth);
+        return setDepthHold(true);
+      }
+      throw new Error('stale');
+    })
+    .then(() => isCurrent())
+    .catch(() => {
+      if (isCurrent()) {
+        setDesiredDepthPopupStore('error', m.cockpit_depth_hold_failed());
+      }
+      return false;
+    })
+    .finally(() => {
+      if (isCurrent()) {
+        setDesiredDepthPopupStore('pending', false);
+      }
     });
-  });
-const releaseDepthHold = (): Promise<void> =>
-  setDepthHold(false).catch(() => {
-    setDesiredDepthPopupStore('error', m.cockpit_depth_hold_release_failed());
-  });
+};
+const releaseDepthHold = (): Promise<boolean> => {
+  const current = session;
+  setDesiredDepthPopupStore('error', null);
+  return setDepthHold(false)
+    .then(() => session === current)
+    .catch(() => {
+      if (session === current) {
+        setDesiredDepthPopupStore('error', m.cockpit_depth_hold_release_failed());
+      }
+      return false;
+    });
+};
 /** Opens on the held target, or on the current depth when nothing is held. */
 const openDesiredDepthPopup = (
   initialDepth = rovStatusStore.depthHold

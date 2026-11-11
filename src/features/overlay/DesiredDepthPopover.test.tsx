@@ -3,8 +3,14 @@ import { createSignal, Show } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { closeDesiredDepthPopup, openDesiredDepthPopup } from '@/stores/desiredDepthPopup';
+import {
+  closeDesiredDepthPopup,
+  desiredDepthPopupStore,
+  openDesiredDepthPopup,
+} from '@/stores/desiredDepthPopup';
 import { isInputSuppressed } from '@/stores/inputState';
+import { setDepthHoldOptimistic } from '@/stores/rovStatus';
+import { setDesiredDepth } from '@/tauri/desiredDepth';
 
 import { DesiredDepthPopover } from './DesiredDepthPopover';
 
@@ -24,6 +30,9 @@ beforeEach(() => {
   document.body.append(host);
 });
 afterEach(() => {
+  setDepthHoldOptimistic(false);
+  vi.mocked(setDesiredDepth).mockReset().mockResolvedValue();
+  hold.set.mockReset();
   cleanup();
   closeDesiredDepthPopup().catch(vi.fn());
   host.replaceChildren();
@@ -89,6 +98,27 @@ const trigger = (): HTMLButtonElement => {
   }
   return element;
 };
+const SETTLE_MS = 50;
+const HOLD_ATTEMPTS = 2;
+const openEditor = (): Promise<void> => {
+  cleanup = render(() => <DesiredDepthPopover>Target</DesiredDepthPopover>, host);
+  trigger().click();
+  return vi.waitFor(() => {
+    expect(document.activeElement).toBe(input());
+  });
+};
+const primary = (): HTMLButtonElement => {
+  const element = document.querySelector<HTMLButtonElement>('.depth-editor-primary');
+  if (!element) {
+    throw new Error('Primary action missing');
+  }
+  return element;
+};
+const alertText = (): string | null => {
+  const alert = document.querySelector('.depth-adjustment [role="alert"]');
+  return alert ? alert.textContent : null;
+};
+
 it('dismisses Escape from Done and restores trigger focus', () => {
   cleanup = render(() => <DesiredDepthPopover>Target</DesiredDepthPopover>, host);
   trigger().click();
@@ -147,11 +177,7 @@ it.each(['Enter', 'the primary button'])('returns focus to the target after %s',
       if (action === 'Enter') {
         input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       } else {
-        const primary = document.querySelector<HTMLButtonElement>('.depth-editor-primary');
-        if (!primary) {
-          throw new Error('Primary action missing');
-        }
-        primary.click();
+        primary().click();
       }
       return vi.waitFor(() => {
         expect(isInputSuppressed()).toBe(false);
@@ -160,23 +186,108 @@ it.each(['Enter', 'the primary button'])('returns focus to the target after %s',
     });
 });
 
-it('holds at the drafted depth when depth hold is off', () => {
-  cleanup = render(() => <DesiredDepthPopover>Target</DesiredDepthPopover>, host);
-  trigger().click();
-  return vi
-    .waitFor(() => {
-      expect(document.activeElement).toBe(input());
+it('holds at the drafted depth when depth hold is off', () =>
+  openEditor().then(() => {
+    expect(primary().textContent).toBe('Hold at 0.0 m');
+    primary().click();
+    return vi.waitFor(() => {
+      // The target is sent even though it is the value the editor opened on.
+      expect(setDesiredDepth).toHaveBeenCalledWith(0);
+      expect(hold.set).toHaveBeenCalledWith(true);
+      expect(isInputSuppressed()).toBe(false);
+    });
+  }));
+
+it('rejects an empty draft instead of holding at an older target', () =>
+  openEditor()
+    .then(() => {
+      input().value = '';
+      input().dispatchEvent(new Event('input', { bubbles: true }));
+      return vi.waitFor(() => {
+        expect(desiredDepthPopupStore.draftDepth).toBe('');
+      });
     })
     .then(() => {
-      const primary = document.querySelector<HTMLButtonElement>('.depth-editor-primary');
-      if (!primary) {
-        throw new Error('Primary action missing');
-      }
-      expect(primary.textContent).toBe('Hold at 0.0 m');
-      primary.click();
+      input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       return vi.waitFor(() => {
-        expect(hold.set).toHaveBeenCalledWith(true);
+        expect(alertText()).toBe('Enter a depth of 0 m or more.');
+        expect(hold.set).not.toHaveBeenCalled();
+      });
+    }));
+
+it('retries a failed hold from the same button', () => {
+  hold.set.mockRejectedValueOnce(new Error('offline'));
+  return openEditor()
+    .then(() => {
+      primary().click();
+      return vi.waitFor(() => {
+        expect(alertText()).toContain("Couldn't turn on depth hold");
+      });
+    })
+    .then(() => {
+      primary().click();
+      return vi.waitFor(() => {
+        expect(hold.set).toHaveBeenCalledTimes(HOLD_ATTEMPTS);
         expect(isInputSuppressed()).toBe(false);
       });
     });
+});
+
+it('never lets an older editing session engage hold or close a newer editor', () => {
+  const requests: ((error: Error) => void)[] = [];
+  vi.mocked(setDesiredDepth).mockImplementationOnce(
+    () =>
+      new Promise<void>((_resolve, reject) => {
+        requests.push(reject);
+      }),
+  );
+  return openEditor()
+    .then(() => {
+      primary().click();
+      return closeDesiredDepthPopup();
+    })
+    .then(() => {
+      trigger().click();
+      return vi.waitFor(() => {
+        expect(document.activeElement).toBe(input());
+      });
+    })
+    .then(() => {
+      const [failTarget] = requests;
+      if (!failTarget) {
+        throw new Error('Target request missing');
+      }
+      failTarget(new Error('lost'));
+      return new Promise((resolve) => {
+        setTimeout(resolve, SETTLE_MS);
+      });
+    })
+    .then(() => {
+      expect(hold.set).not.toHaveBeenCalled();
+      expect(document.querySelectorAll('.depth-adjustment input')).toHaveLength(1);
+    });
+});
+
+it('lets Enter on Release release instead of confirming', () => {
+  setDepthHoldOptimistic(true);
+  return openEditor().then(() => {
+    const release = [
+      ...document.querySelectorAll<HTMLButtonElement>('.depth-editor-footer button'),
+    ].find((button) => button.textContent === 'Release');
+    if (!release) {
+      throw new Error('Release missing');
+    }
+    release.focus();
+    release.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    return new Promise((resolve) => {
+      setTimeout(resolve, SETTLE_MS);
+    }).then(() => {
+      // Enter belongs to the focused button, not to Done.
+      expect(document.querySelectorAll('.depth-adjustment input')).toHaveLength(1);
+      release.click();
+      return vi.waitFor(() => {
+        expect(hold.set).toHaveBeenCalledWith(false);
+      });
+    });
+  });
 });

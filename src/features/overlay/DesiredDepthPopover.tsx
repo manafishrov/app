@@ -54,8 +54,8 @@ const applyAndClose = (): void => {
     })
     .catch(logError);
 };
-const closeUnlessFailed = (): void => {
-  if (desiredDepthPopupStore.error === null) {
+const closeIfDone = (done: boolean): void => {
+  if (done) {
     close();
   }
 };
@@ -65,7 +65,7 @@ const confirm = (): void => {
     applyAndClose();
     return;
   }
-  holdAtDraftDepth().then(closeUnlessFailed).catch(logError);
+  holdAtDraftDepth().then(closeIfDone).catch(logError);
 };
 const DepthInput = (props: { setInput: (input: HTMLInputElement) => void }): JSXElement => (
   <NumberInput
@@ -86,6 +86,13 @@ const DepthInput = (props: { setInput: (input: HTMLInputElement) => void }): JSX
         ref={props.setInput}
         onFocus={(event) => {
           event.currentTarget.select();
+        }}
+        onKeyDown={(event) => {
+          // Only from the field: buttons keep their own Enter activation.
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            confirm();
+          }
         }}
       />
       <NumberInputIncrementTrigger aria-label={m.cockpit_increase_depth()}>
@@ -120,7 +127,7 @@ const HoldActions = (): JSXElement => (
       <Button
         variant='ghost'
         onClick={() => {
-          releaseDepthHold().then(closeUnlessFailed).catch(logError);
+          releaseDepthHold().then(closeIfDone).catch(logError);
         }}
       >
         {m.cockpit_depth_hold_release()}
@@ -151,7 +158,8 @@ const DepthEditor = (props: { setInput: (input: HTMLInputElement) => void }): JS
     <DepthInput setInput={props.setInput} />
     <DepthFeedback />
     <div class='depth-editor-footer'>
-      <Show when={desiredDepthPopupStore.error}>
+      {/* A failed hold is retried by its own button; this retries a live target edit. */}
+      <Show when={desiredDepthPopupStore.error !== null && rovStatusStore.depthHold}>
         <Button
           variant='ghost'
           onClick={() => {
@@ -173,15 +181,7 @@ const DepthPanel = (props: {
   <Show when={props.open}>
     <Portal>
       <PopoverPositioner class='depth-positioner'>
-        <PopoverContent
-          class='depth-adjustment w-60 max-w-[calc(100vw-1.5rem)]'
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              confirm();
-            }
-          }}
-        >
+        <PopoverContent class='depth-adjustment w-60 max-w-[calc(100vw-1.5rem)]'>
           <DepthEditor setInput={props.setInput} />
         </PopoverContent>
       </PopoverPositioner>
@@ -191,6 +191,8 @@ const DepthPanel = (props: {
 
 type DesiredDepthPopoverProps = {
   children: JSXElement;
+  /** Accessible name for the trigger; defaults to the target depth label. */
+  label?: string;
   class?: string;
   disabled?: boolean;
   defaultAnchor?: boolean;
@@ -249,7 +251,7 @@ export const DesiredDepthPopover = (props: DesiredDepthPopoverProps): JSXElement
               ref={setTrigger}
               type='button'
               disabled={props.disabled}
-              aria-label={m.overlay_desired_depth_label()}
+              aria-label={props.label ?? m.overlay_desired_depth_label()}
               class='w-full cursor-pointer text-left disabled:cursor-default disabled:opacity-60'
             >
               {props.children}

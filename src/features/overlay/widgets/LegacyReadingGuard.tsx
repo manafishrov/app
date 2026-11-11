@@ -80,7 +80,7 @@ export const useLegacyReadingState = (type: OverlayWidgetType): (() => ReadingSt
       : (readings.map((reading) => reading.state()).find((state) => state !== 'ready') ?? 'ready');
 };
 
-const compactStateLabel = (state: ReadingState): string => {
+export const compactStateLabel = (state: ReadingState): string => {
   if (state === 'unavailable') {
     return m.overlay_state_unavailable_short();
   }

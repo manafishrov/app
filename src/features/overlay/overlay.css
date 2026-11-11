@@ -231,6 +231,12 @@
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
+.depth-instrument:not([data-reading-state='ready']) .depth-instrument-value {
+  color: var(--color-muted-foreground);
+}
+.depth-instrument[data-reading-state='stale'] .depth-instrument-value {
+  color: var(--color-warning);
+}
 .depth-instrument-value > .overlay-unit {
   margin-left: 3px;
   font-size: calc(13px * var(--widget-text-scale, 1));
