@@ -31,6 +31,7 @@ const safeBounds = (root: HTMLElement, origin: DOMRect): Rect => {
   };
 };
 
+/** The recovery message takes the centre first; instruments then move around it. */
 const placeFeedback = (feedback: HTMLElement, bounds: Rect, occupied: Rect[]): void => {
   feedback.style.width = 'max-content';
   feedback.style.maxWidth = `${bounds.width}px`;
@@ -45,8 +46,12 @@ const placeFeedback = (feedback: HTMLElement, bounds: Rect, occupied: Rect[]): v
     bounds,
     occupied,
   );
+  const moved = feedback.style.left !== `${rect.x}px` || feedback.style.top !== `${rect.y}px`;
   writeRect(feedback, rect);
   feedback.dataset['spaceConstrained'] = String(occupied.some((other) => intersects(rect, other)));
+  if (moved) {
+    globalThis.dispatchEvent(new Event('cockpit-geometry-change'));
+  }
 };
 
 // oxlint-disable-next-line max-statements -- collect actual geometry and place existing surfaces
@@ -56,8 +61,8 @@ const measureScene = (root: HTMLElement): void => {
   }
   const origin = root.getBoundingClientRect();
   const bounds = safeBounds(root, origin);
-  const occupied = [...root.querySelectorAll('.overlay-cell,.cockpit-toolbar,.touch-cluster')].map(
-    (element) => rectOf(element, origin),
+  const occupied = [...root.querySelectorAll('.cockpit-toolbar,.touch-cluster')].map((element) =>
+    rectOf(element, origin),
   );
   const feedback = root.querySelector<HTMLElement>('.camera-feedback');
   if (feedback) {

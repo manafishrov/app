@@ -58,6 +58,7 @@ const ActualSize: Component<{ widget: OverlayWidget; children: JSXElement }> = (
     <div ref={setFrame} class='flex h-full items-center justify-center'>
       <div
         class='shrink-0'
+        data-widget-type={props.widget.type}
         style={{
           width: `${size().width}px`,
           height: `${size().height}px`,

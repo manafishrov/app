@@ -236,11 +236,29 @@ it('fits a stack into a corner exactly one gutter from a fractionally placed nei
       ],
     },
   );
-  // Depth sits at a quarter pixel; the temperatures still take the corner beside it.
+  // Depth is saved at a quarter pixel; power still takes its corner one gutter beside it.
   expect(rectOf(placements, 'depth')).toMatchObject({ x: 276, y: 318 });
-  expect(rectOf(placements, 'water-temperature')).toMatchObject({ x: 396, y: 330 });
+  expect(rectOf(placements, 'current-draw')).toMatchObject({ x: 396, y: 330 });
   for (const rect of placements.values()) {
     expect(Number.isInteger(rect.x) && Number.isInteger(rect.y)).toBe(true);
   }
 });
+
+it('keeps a widget free at its saved place there while a conflicting one moves', () => {
+  const layout = createDefaultOverlayLayout('Full');
+  // A recovery message in the middle of a portrait image displaces the mode buttons.
+  const message = { x: 129, y: 380, width: 132, height: 80 };
+  const placements = presentWidgets(layout, PORTRAIT, {
+    reference: PORTRAIT_CAMERA,
+    obstacles: [...PORTRAIT_CONTROLS, message],
+  });
+  expect(rectOf(placements, 'connection-status')).toMatchObject({
+    x: 8,
+    y: Math.ceil(PORTRAIT_CAMERA.y) + 8,
+  });
+  for (const rect of placements.values()) {
+    expect(intersects(rect, message, 0)).toBe(false);
+  }
+});
+
 /* oxlint-enable no-magic-numbers, id-length */

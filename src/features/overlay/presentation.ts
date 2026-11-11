@@ -1,7 +1,16 @@
 /* oxlint-disable no-magic-numbers, id-length, unicorn/no-array-sort -- physical sizes and rectangle geometry; sort fresh arrays for older native WebViews */
 import type { OverlayLayout, OverlayWidget } from '@/stores/overlayTypes';
 
-import { EDGE_INSET, inset, intersects, placeRect, type Rect } from '@/features/cockpit/geometry';
+import {
+  clampInto,
+  visiblePart,
+  EDGE_INSET,
+  inset,
+  intersects,
+  outward,
+  placeRect,
+  type Rect,
+} from '@/features/cockpit/geometry';
 import { isMobile } from '@/lib/platform';
 import { getWidgetSizes, SINGLE_LINE_ROWS } from '@/stores/overlayWidgetSizes';
 
@@ -219,17 +228,21 @@ const problems = (rects: readonly Rect[], obstacles: readonly Rect[], scene: Rec
     0,
   );
 
-/** A placed stack hands each widget its own row, in saved order, at the stack width. */
-const unstack = ({ stack, rect }: Placement, placements: Map<string, Rect>): void => {
-  let top = rect.y;
-  for (const { widget, height } of stack) {
-    placements.set(widget.id, { x: rect.x, y: top, width: rect.width, height });
+/** A placed stack occupies its rectangle and hands each widget its own row, in
+ * saved order, at the stack width. */
+const claim = (placement: Placement, occupied: Rect[], placements: Map<string, Rect>): void => {
+  occupied.push(placement.rect);
+  let top = placement.rect.y;
+  for (const { widget, height } of placement.stack) {
+    placements.set(widget.id, { ...placement.rect, y: top, height });
     top += height + WIDGET_GUTTER;
   }
 };
 
 const area = (stack: readonly Item[]): number => extent(stack).width * extent(stack).height;
 
+/** Larger stacks claim their space first. Stacks free where they are saved stay
+ * there in a first pass, so only those in conflict move, around all of them. */
 const compose = (
   layout: OverlayLayout,
   scene: Omit<Scene, 'occupied'>,
@@ -237,38 +250,27 @@ const compose = (
 ): Map<string, Rect> => {
   const occupied = [...obstacles];
   const placements = new Map<string, Rect>();
-  // Larger stacks claim their space first; small ones fit around them.
   const cell = {
     width: scene.camera.width / layout.columns,
     height: scene.camera.height / layout.rows,
   };
-  for (const stack of stacksOf(layout.widgets, cell).sort((a, b) => area(b) - area(a))) {
-    const placement = placeStack(stack, layout, { ...scene, occupied });
-    occupied.push(placement.rect);
-    unstack(placement, placements);
+  const { bounds } = scene;
+  const moved = stacksOf(layout.widgets, cell)
+    .sort((a, b) => area(b) - area(a))
+    .filter((stack) => {
+      const rect = clampInto(savedRect(stack, layout, scene.camera), bounds);
+      const pinned = rect.width <= bounds.width && rect.height <= bounds.height;
+      if (pinned && isFree(rect, occupied)) {
+        claim({ stack, rect }, occupied, placements);
+        return false;
+      }
+      return true;
+    });
+  for (const stack of moved) {
+    claim(placeStack(stack, layout, { ...scene, occupied }), occupied, placements);
   }
   return placements;
 };
-
-/** The part of the camera image inside the safe scene, in whole pixels. */
-const visibleImage = (scene: Rect, camera: Rect): Rect => {
-  const x = Math.ceil(Math.max(scene.x, camera.x));
-  const y = Math.ceil(Math.max(scene.y, camera.y));
-  return {
-    x,
-    y,
-    width: Math.max(0, Math.floor(Math.min(scene.x + scene.width, camera.x + camera.width)) - x),
-    height: Math.max(0, Math.floor(Math.min(scene.y + scene.height, camera.y + camera.height)) - y),
-  };
-};
-
-/** Whole pixels keep instruments crisp and let neighbours sit exactly one gutter apart. */
-const outward = (rect: Rect): Rect => ({
-  x: Math.floor(rect.x),
-  y: Math.floor(rect.y),
-  width: Math.ceil(rect.x + rect.width) - Math.floor(rect.x),
-  height: Math.ceil(rect.y + rect.height) - Math.floor(rect.y),
-});
 
 /** Rendering only: saved positions, footprints and identities are never rewritten.
  * Widgets stay on the visible image, where the layout editor shows them, unless
@@ -280,7 +282,7 @@ export const presentWidgets = (
   options: { obstacles?: readonly Rect[]; reference?: Rect } = {},
 ): Map<string, Rect> => {
   const camera = options.reference ?? scene;
-  const image = visibleImage(scene, camera);
+  const image = visiblePart(scene, camera);
   const obstacles = (options.obstacles ?? []).map((obstacle) => outward(obstacle));
   const inner = compose(
     layout,

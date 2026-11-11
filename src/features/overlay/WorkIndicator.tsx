@@ -22,13 +22,9 @@ const WorkIndicator: Component = () => {
     >
       <span class='overlay-label'>{m.overlay_work_short()}</span>
       <span class='overlay-value'>{percentage().toFixed(0)}%</span>
-      <span
-        class='pointer-events-none absolute bottom-0 left-0 h-0.5'
-        style={{
-          width: `${percentage()}%`,
-          'background-color': 'currentColor',
-        }}
-      />
+      <span class='overlay-work-track' aria-hidden='true'>
+        <span style={{ width: `${percentage()}%` }} />
+      </span>
     </div>
   );
 };

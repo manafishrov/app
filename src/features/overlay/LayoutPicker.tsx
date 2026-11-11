@@ -41,7 +41,10 @@ export const LayoutPicker: Component<LayoutPickerProps> = (props) => {
 
   return (
     <RadioGroup
-      class='layout-picker gap-1'
+      class={cn(
+        'layout-picker gap-1',
+        props.inline === true && 'flex flex-wrap items-center gap-x-6 gap-y-1',
+      )}
       value={activeId()}
       readOnly={isSwitchingLayout()}
       aria-busy={isSwitchingLayout()}
@@ -61,7 +64,7 @@ export const LayoutPicker: Component<LayoutPickerProps> = (props) => {
       <div class={cn('flex min-w-0', props.inline === true ? 'flex-wrap gap-x-6' : 'flex-col')}>
         <For each={choices()}>
           {(layout) => (
-            <RadioGroupItem value={layout.id} class='min-h-11 min-w-0 cursor-pointer'>
+            <RadioGroupItem value={layout.id} class='min-h-(--hit) min-w-0 cursor-pointer'>
               <RadioGroupItemControl />
               <RadioGroupItemText class='line-clamp-2 min-w-0 break-words' title={layout.name}>
                 {layout.name === '' ? m.overlay_layout_untitled() : layout.name}

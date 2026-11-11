@@ -10,6 +10,30 @@ export const inset = (rect: Rect, amount: number): Rect => ({
   width: Math.max(0, rect.width - amount - amount),
   height: Math.max(0, rect.height - amount - amount),
 });
+/** Whole pixels, grown to cover the original. */
+export const outward = (rect: Rect): Rect => ({
+  x: Math.floor(rect.x),
+  y: Math.floor(rect.y),
+  width: Math.ceil(rect.x + rect.width) - Math.floor(rect.x),
+  height: Math.ceil(rect.y + rect.height) - Math.floor(rect.y),
+});
+/** The part of `rect` inside `bounds`, in whole pixels. */
+export const visiblePart = (bounds: Rect, rect: Rect): Rect => {
+  const x = Math.ceil(Math.max(bounds.x, rect.x));
+  const y = Math.ceil(Math.max(bounds.y, rect.y));
+  return {
+    x,
+    y,
+    width: Math.max(0, Math.floor(Math.min(bounds.x + bounds.width, rect.x + rect.width)) - x),
+    height: Math.max(0, Math.floor(Math.min(bounds.y + bounds.height, rect.y + rect.height)) - y),
+  };
+};
+/** Moved the least distance to lie inside `bounds`, where it fits. */
+export const clampInto = (rect: Rect, bounds: Rect): Rect => ({
+  ...rect,
+  x: Math.max(bounds.x, Math.min(rect.x, bounds.x + bounds.width - rect.width)),
+  y: Math.max(bounds.y, Math.min(rect.y, bounds.y + bounds.height - rect.height)),
+});
 const OVERLAP_WEIGHT = 1_000_000;
 const SQUARED = 2;
 export const intersects = (first: Rect, second: Rect, gap = CLEARANCE): boolean =>

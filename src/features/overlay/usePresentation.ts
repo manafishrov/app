@@ -11,7 +11,9 @@ const measurementFor = (
 ): { width: number; height: number; obstacles: Rect[]; bounds: Rect } => {
   const rect = element.getBoundingClientRect();
   const cockpit = element.closest('.cockpit');
-  const controls = cockpit ? [...cockpit.querySelectorAll('.cockpit-toolbar,.touch-cluster')] : [];
+  const controls = cockpit
+    ? [...cockpit.querySelectorAll('.cockpit-toolbar,.touch-cluster,.camera-feedback')]
+    : [];
   const insets = cockpit ? getComputedStyle(cockpit) : null;
   const safe = (side: 'paddingLeft' | 'paddingRight' | 'paddingTop' | 'paddingBottom'): number =>
     insets ? Number(insets[side].replace('px', '')) : 0;

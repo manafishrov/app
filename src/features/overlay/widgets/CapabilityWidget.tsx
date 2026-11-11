@@ -103,7 +103,9 @@ const ReadingValue: Component<ValueProps> = (props) => {
       <span class='overlay-value' data-text={typeof props.value === 'string'}>
         {formatReading(props.value)}
         <Show when={typeof props.value === 'number'}>
-          <span class='overlay-unit'>{formatUnit(props.unit)}</span>
+          <span class='overlay-unit' data-tight={formatUnit(props.unit) === '°'}>
+            {formatUnit(props.unit)}
+          </span>
         </Show>
       </span>
       <ReadingBar {...props} />

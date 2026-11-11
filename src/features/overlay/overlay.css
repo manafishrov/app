@@ -120,6 +120,13 @@
   color: var(--color-muted-foreground);
   font-size: calc(10px * var(--widget-text-scale, 1));
 }
+.overlay-value > .overlay-unit {
+  margin-left: 0.15em;
+}
+/* An angle's degree sign belongs to its number. */
+.overlay-value > .overlay-unit[data-tight='true'] {
+  margin-left: 0;
+}
 .overlay-unit {
   font-family: var(--font-sans);
   font-size: calc(10px * var(--widget-text-scale, 1));
@@ -202,10 +209,6 @@
 [data-widget-type='desiredDepth'] .overlay-reading .overlay-value {
   font-size: calc(16px * var(--widget-text-scale, 1));
 }
-[data-widget-type^='thrusterRpm'] .overlay-value {
-  color: var(--color-muted-foreground);
-  font-weight: 400;
-}
 
 /* Depth is the one large reading; what depth hold is doing sits beneath it. */
 .depth-instrument-action {
@@ -271,6 +274,28 @@
   justify-content: flex-start;
   gap: 4px;
   padding-inline: 10px;
+}
+/* The widget gallery centres a pill in its preview. */
+[data-widget-preview] .overlay-surface {
+  margin-inline: auto;
+}
+
+/* Work fills a thin track along the bottom of its reading. */
+.overlay-work-track {
+  position: absolute;
+  right: 8px;
+  bottom: 3px;
+  left: 8px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--color-border);
+  pointer-events: none;
+}
+.overlay-work-track > span {
+  display: block;
+  height: 100%;
+  background: currentcolor;
 }
 
 /* Mode toggles are one-line chips: a lit lamp and a bright label when engaged. */
@@ -598,9 +623,6 @@
 /* Dark-cockpit modes: the state dot is lit when engaged; nothing else glares. */
 .instrument-material .overlay-controls .overlay-control {
   border-radius: 1px;
-}
-.instrument-material .overlay-controls:has(.overlay-control[data-pressed]) {
-  border-color: var(--scene-muted);
 }
 .instrument-material .overlay-control[data-pressed] {
   background: color-mix(in srgb, var(--scene-foreground) 10%, var(--scene-surface));
