@@ -111,10 +111,12 @@ it('keeps desktop instruments on the image where the editor shows them', () => {
     expect(onImage(rect, DESKTOP_CAMERA), id).toBe(true);
   }
   // Saved in the top-left corner: the image's corner, inside the edge margin.
-  expect(rectOf(placements, 'connection-status').x).toBeCloseTo(DESKTOP_CAMERA.x + 8);
+  expect(rectOf(placements, 'connection-status').x).toBe(Math.ceil(DESKTOP_CAMERA.x) + 8);
   expect(rectOf(placements, 'connection-status').y).toBe(8);
   // The diagram fills its saved 14 by 14 cells, as in the editor.
-  const side = Math.min((14 * DESKTOP_CAMERA.width) / 64, (14 * DESKTOP_CAMERA.height) / 48) - 4;
+  const side = Math.floor(
+    Math.min((14 * DESKTOP_CAMERA.width) / 64, (14 * DESKTOP_CAMERA.height) / 48) - 4,
+  );
   expect(rectOf(placements, 'attitude')).toMatchObject({ width: side, height: side });
   expect(JSON.stringify(layout)).toBe(saved);
 });
@@ -158,8 +160,8 @@ it('leaves an interior widget where the editor shows it', () => {
     widgets: [{ ...base, id: 'custom', column: 30, row: 20, anchor: 'topLeft' }],
   };
   const rect = rectOf(presentWidgets(custom, PORTRAIT, { reference: PORTRAIT_CAMERA }), 'custom');
-  expect(rect.x).toBeCloseTo((29 * 390) / 64);
-  expect(rect.y).toBeCloseTo(276 + (19 * 292.5) / 48);
+  expect(rect.x).toBe(Math.round((29 * 390) / 64));
+  expect(rect.y).toBe(Math.round(276 + (19 * 292.5) / 48));
 });
 
 it('places everything inside the editor preview, where the scene is the image', () => {
@@ -219,5 +221,26 @@ it('overflows a stack taller than a short wide-camera image instead of clipping 
     obstacles: PORTRAIT_CONTROLS,
   });
   expect(strayRects(placements, PORTRAIT)).toEqual([]);
+});
+
+it('fits a stack into a corner exactly one gutter from a fractionally placed neighbour', () => {
+  const placements = presentWidgets(
+    createDefaultOverlayLayout('Full'),
+    { x: -162, y: 0, width: 844, height: 390 },
+    {
+      reference: { x: 0, y: 0, width: 520, height: 390 },
+      obstacles: [
+        { x: 498, y: 8, width: 176, height: 44 },
+        { x: -154, y: 266, width: 130, height: 116 },
+        { x: 596, y: 212, width: 78, height: 170 },
+      ],
+    },
+  );
+  // Depth sits at a quarter pixel; the temperatures still take the corner beside it.
+  expect(rectOf(placements, 'depth')).toMatchObject({ x: 276, y: 318 });
+  expect(rectOf(placements, 'water-temperature')).toMatchObject({ x: 396, y: 330 });
+  for (const rect of placements.values()) {
+    expect(Number.isInteger(rect.x) && Number.isInteger(rect.y)).toBe(true);
+  }
 });
 /* oxlint-enable no-magic-numbers, id-length */

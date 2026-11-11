@@ -75,6 +75,7 @@ const BatteryIndicator: Component<{ current: boolean }> = (props) => {
           class='overlay-reading'
           label={<BoltIcon class='size-[1.2em]' />}
           value={formatCurrentDraw(rovStatusStore.currentDraw)}
+          unit='A'
         />
       </Show>
     </div>

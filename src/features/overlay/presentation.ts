@@ -93,7 +93,7 @@ const itemOf = (widget: OverlayWidget, cell: Size): Item => {
   const [minimum] = minimumPresentation(widget);
   const fitted =
     Math.min(widget.columnSpan * cell.width, widget.rowSpan * cell.height) - WIDGET_GUTTER;
-  const side = Math.max(minimum, fitted);
+  const side = Math.max(minimum, Math.floor(fitted));
   return { widget, width: side, height: side };
 };
 
@@ -144,8 +144,8 @@ const savedRect = (stack: readonly Item[], layout: OverlayLayout, camera: Rect):
   const cells = savedCells(stack, layout, camera);
   const [horizontal, vertical] = stack[0] ? ANCHORS[stack[0].widget.anchor] : [0, 0];
   return {
-    x: cells.x + (cells.width - size.width) * horizontal,
-    y: cells.y + (cells.height - size.height) * vertical,
+    x: Math.round(cells.x + (cells.width - size.width) * horizontal),
+    y: Math.round(cells.y + (cells.height - size.height) * vertical),
     ...size,
   };
 };
@@ -250,17 +250,25 @@ const compose = (
   return placements;
 };
 
-/** The part of the camera image inside the safe scene. */
+/** The part of the camera image inside the safe scene, in whole pixels. */
 const visibleImage = (scene: Rect, camera: Rect): Rect => {
-  const x = Math.max(scene.x, camera.x);
-  const y = Math.max(scene.y, camera.y);
+  const x = Math.ceil(Math.max(scene.x, camera.x));
+  const y = Math.ceil(Math.max(scene.y, camera.y));
   return {
     x,
     y,
-    width: Math.max(0, Math.min(scene.x + scene.width, camera.x + camera.width) - x),
-    height: Math.max(0, Math.min(scene.y + scene.height, camera.y + camera.height) - y),
+    width: Math.max(0, Math.floor(Math.min(scene.x + scene.width, camera.x + camera.width)) - x),
+    height: Math.max(0, Math.floor(Math.min(scene.y + scene.height, camera.y + camera.height)) - y),
   };
 };
+
+/** Whole pixels keep instruments crisp and let neighbours sit exactly one gutter apart. */
+const outward = (rect: Rect): Rect => ({
+  x: Math.floor(rect.x),
+  y: Math.floor(rect.y),
+  width: Math.ceil(rect.x + rect.width) - Math.floor(rect.x),
+  height: Math.ceil(rect.y + rect.height) - Math.floor(rect.y),
+});
 
 /** Rendering only: saved positions, footprints and identities are never rewritten.
  * Widgets stay on the visible image, where the layout editor shows them, unless
@@ -273,7 +281,7 @@ export const presentWidgets = (
 ): Map<string, Rect> => {
   const camera = options.reference ?? scene;
   const image = visibleImage(scene, camera);
-  const obstacles = options.obstacles ?? [];
+  const obstacles = (options.obstacles ?? []).map((obstacle) => outward(obstacle));
   const inner = compose(
     layout,
     { bounds: inset(image, EDGE_INSET), outer: inset(scene, EDGE_INSET), camera },

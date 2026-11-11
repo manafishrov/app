@@ -256,16 +256,18 @@
 .depth-instrument-action > button:hover .depth-instrument {
   background: color-mix(in srgb, var(--color-foreground) 8%, var(--overlay-surface-fill));
 }
-/* Link and battery are compact pills sized to their text, not to their cells. */
+/* Link and power are compact pills sized to their text, not to their cells. */
 .overlay-surface.overlay-connection,
-[data-widget-type='batteryLevel'] .overlay-surface {
+[data-widget-type='batteryLevel'] .overlay-surface,
+[data-widget-type='currentDraw'] .overlay-surface {
   width: fit-content;
   min-width: 0;
 }
 .overlay-surface.overlay-connection {
   padding-inline: 10px;
 }
-[data-widget-type='batteryLevel'] .overlay-reading {
+[data-widget-type='batteryLevel'] .overlay-reading,
+[data-widget-type='currentDraw'] .overlay-reading {
   justify-content: flex-start;
   gap: 4px;
   padding-inline: 10px;
@@ -360,17 +362,35 @@
   font-size: calc(11px * var(--widget-text-scale, 1));
   color: var(--color-muted-foreground);
 }
-.legacy-unavailable[data-mode] {
+.legacy-unavailable[data-kind='mode'] {
   justify-content: flex-start;
   gap: 7px;
   padding: 0 10px;
   font-size: 12px;
 }
-.legacy-unavailable[data-mode] .overlay-label {
+.legacy-unavailable[data-kind='mode'] .overlay-label {
   font-size: 12px;
   color: var(--color-muted-foreground);
 }
-.legacy-unavailable[data-mode][data-reading-state='stale'] .overlay-mode-state {
+.legacy-unavailable[data-kind='mode'][data-reading-state='stale'] .overlay-mode-state {
+  color: var(--color-warning);
+}
+.legacy-unavailable[data-kind='diagram'] {
+  position: relative;
+  display: block;
+  padding: 6px 8px;
+}
+.legacy-dial {
+  position: absolute;
+  inset: 14%;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--color-border);
+  border-radius: 50%;
+  color: var(--color-muted-foreground);
+  font-size: calc(12px * var(--widget-text-scale, 1));
+}
+.legacy-unavailable[data-kind='diagram'][data-reading-state='stale'] .legacy-dial {
   color: var(--color-warning);
 }
 /* Guards use actual type size even inside a transformed attitude slot. */

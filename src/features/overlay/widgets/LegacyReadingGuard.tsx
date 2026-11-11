@@ -15,7 +15,6 @@ import {
   type ReadingState,
 } from './readingFreshness';
 
-const [undef] = [] as undefined[];
 const ATTITUDE = [
   'pitch',
   'roll',
@@ -85,6 +84,14 @@ export const useLegacyReadingState = (type: OverlayWidgetType): (() => ReadingSt
       : (readings.map((reading) => reading.state()).find((state) => state !== 'ready') ?? 'ready');
 };
 
+type FallbackKind = 'mode' | 'diagram' | 'reading';
+const fallbackKind = (type: OverlayWidgetType): FallbackKind => {
+  if (type === 'autoStabilization' || type === 'depthHold') {
+    return 'mode';
+  }
+  return type.startsWith('attitude') ? 'diagram' : 'reading';
+};
+
 /** Gate legacy projected values at their shared render boundary, including attitude canvases. */
 export const LegacyReadingGuard: Component<{
   type: OverlayWidgetType;
@@ -92,6 +99,7 @@ export const LegacyReadingGuard: Component<{
   children: JSXElement;
 }> = (props) => {
   const state = useLegacyReadingState(props.type);
+  const kind = (): FallbackKind => fallbackKind(props.type);
   return (
     <Show
       when={state() === 'ready'}
@@ -100,11 +108,10 @@ export const LegacyReadingGuard: Component<{
           class='overlay-surface legacy-unavailable'
           role='img'
           data-reading-state={state()}
-          data-mode={props.type === 'autoStabilization' || props.type === 'depthHold' ? '' : undef}
+          data-kind={kind()}
           aria-label={`${props.label}: ${readingStateLabel(state())}`}
         >
-          <Show
-            when={props.type === 'autoStabilization' || props.type === 'depthHold'}
+          <Switch
             fallback={
               <Measurement
                 label={compactLabel(props.type, props.label)}
@@ -113,10 +120,19 @@ export const LegacyReadingGuard: Component<{
               />
             }
           >
-            <span class='overlay-lamp' aria-hidden='true' />
-            <span class='overlay-mode-label'>{compactLabel(props.type, props.label)}</span>
-            <span class='overlay-mode-state'>{compactStateLabel(state())}</span>
-          </Show>
+            <Match when={kind() === 'mode'}>
+              <span class='overlay-lamp' aria-hidden='true' />
+              <span class='overlay-mode-label'>{compactLabel(props.type, props.label)}</span>
+              <span class='overlay-mode-state'>{compactStateLabel(state())}</span>
+            </Match>
+            {/* An empty dial keeps the instrument recognisable without implying a level attitude. */}
+            <Match when={kind() === 'diagram'}>
+              <span class='overlay-label'>{compactLabel(props.type, props.label)}</span>
+              <span class='legacy-dial' aria-hidden='true'>
+                {compactStateLabel(state())}
+              </span>
+            </Match>
+          </Switch>
         </div>
       }
     >
