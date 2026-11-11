@@ -22,6 +22,8 @@ import * as m from '@/paraglide/messages';
 import { configStore } from '@/stores/config';
 import {
   closeDesiredDepthPopup,
+  holdAtDraftDepth,
+  releaseDepthHold,
   clearPendingDesiredDepthSync,
   desiredDepthPopupStore,
   openDesiredDepthPopup,
@@ -29,8 +31,10 @@ import {
   setDesiredDepthDraft,
   syncDesiredDepthDraft,
 } from '@/stores/desiredDepthPopup';
-import { rovTelemetryStore } from '@/stores/rovTelemetry';
+import { rovStatusStore } from '@/stores/rovStatus';
 import { playConfirmHaptic } from '@/tauri/gamepad';
+
+const [undef] = [] as undefined[];
 
 const close = (): void => {
   closeDesiredDepthPopup().catch(logError);
@@ -50,6 +54,19 @@ const applyAndClose = (): void => {
     })
     .catch(logError);
 };
+const closeUnlessFailed = (): void => {
+  if (desiredDepthPopupStore.error === null) {
+    close();
+  }
+};
+/** Enter and the primary button do the same thing: confirm a held target, or hold. */
+const confirm = (): void => {
+  if (rovStatusStore.depthHold) {
+    applyAndClose();
+    return;
+  }
+  holdAtDraftDepth().then(closeUnlessFailed).catch(logError);
+};
 const DepthInput = (props: { setInput: (input: HTMLInputElement) => void }): JSXElement => (
   <NumberInput
     value={desiredDepthPopupStore.draftDepth}
@@ -61,11 +78,8 @@ const DepthInput = (props: { setInput: (input: HTMLInputElement) => void }): JSX
     formatOptions={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
   >
     <NumberInputLabel class='sr-only'>{m.overlay_desired_depth_label()}</NumberInputLabel>
-    <NumberInputControl class='h-11'>
-      <NumberInputDecrementTrigger
-        class='min-h-11 min-w-11'
-        aria-label={m.cockpit_decrease_depth()}
-      >
+    <NumberInputControl class='depth-editor-input'>
+      <NumberInputDecrementTrigger aria-label={m.cockpit_decrease_depth()}>
         −
       </NumberInputDecrementTrigger>
       <NumberInputInput
@@ -74,10 +88,7 @@ const DepthInput = (props: { setInput: (input: HTMLInputElement) => void }): JSX
           event.currentTarget.select();
         }}
       />
-      <NumberInputIncrementTrigger
-        class='min-h-11 min-w-11'
-        aria-label={m.cockpit_increase_depth()}
-      >
+      <NumberInputIncrementTrigger aria-label={m.cockpit_increase_depth()}>
         +
       </NumberInputIncrementTrigger>
     </NumberInputControl>
@@ -103,21 +114,46 @@ const DepthFeedback = (): JSXElement => (
   </>
 );
 
+const HoldActions = (): JSXElement => (
+  <>
+    <Show when={rovStatusStore.depthHold}>
+      <Button
+        variant='ghost'
+        onClick={() => {
+          releaseDepthHold().then(closeUnlessFailed).catch(logError);
+        }}
+      >
+        {m.cockpit_depth_hold_release()}
+      </Button>
+    </Show>
+    <Button
+      class='depth-editor-primary'
+      disabled={desiredDepthPopupStore.pending}
+      onClick={confirm}
+    >
+      {rovStatusStore.depthHold
+        ? m.cockpit_done()
+        : m.cockpit_depth_hold_here({ depth: desiredDepthPopupStore.draftDepth })}
+    </Button>
+  </>
+);
+
+/** One compact sheet: whether depth is held, the target, and the next action. */
 const DepthEditor = (props: { setInput: (input: HTMLInputElement) => void }): JSXElement => (
   <>
-    <div class='depth-editor-scroll'>
-      <PopoverTitle class='mb-3 text-sm font-semibold'>
-        {m.overlay_desired_depth_label()}
-      </PopoverTitle>
-      <DepthInput setInput={props.setInput} />
-      <p class='mt-2 text-xs text-muted-foreground'>{m.cockpit_depth_live_adjustment()}</p>
-      <DepthFeedback />
+    <div class='depth-editor-header'>
+      <PopoverTitle class='text-sm font-semibold'>{m.cockpit_depth_hold_title()}</PopoverTitle>
+      <span class='depth-editor-state' data-holding={rovStatusStore.depthHold}>
+        <span class='overlay-mode-dot' aria-hidden='true' />
+        {rovStatusStore.depthHold ? m.cockpit_depth_hold_holding() : m.overlay_mode_off()}
+      </span>
     </div>
+    <DepthInput setInput={props.setInput} />
+    <DepthFeedback />
     <div class='depth-editor-footer'>
       <Show when={desiredDepthPopupStore.error}>
         <Button
-          variant='outline'
-          class='min-h-11'
+          variant='ghost'
           onClick={() => {
             syncDesiredDepthDraft().catch(logError);
           }}
@@ -125,9 +161,7 @@ const DepthEditor = (props: { setInput: (input: HTMLInputElement) => void }): JS
           {m.cockpit_depth_retry()}
         </Button>
       </Show>
-      <Button class='min-h-11' disabled={desiredDepthPopupStore.pending} onClick={applyAndClose}>
-        {m.cockpit_done()}
-      </Button>
+      <HoldActions />
     </div>
   </>
 );
@@ -140,11 +174,11 @@ const DepthPanel = (props: {
     <Portal>
       <PopoverPositioner class='depth-positioner'>
         <PopoverContent
-          class='depth-adjustment w-72 max-w-[calc(100vw-1.5rem)]'
+          class='depth-adjustment w-60 max-w-[calc(100vw-1.5rem)]'
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               event.preventDefault();
-              applyAndClose();
+              confirm();
             }
           }}
         >
@@ -204,7 +238,7 @@ export const DesiredDepthPopover = (props: DesiredDepthPopoverProps): JSXElement
           return;
         }
         playConfirmHaptic(configStore.selectedGamepadId);
-        openDesiredDepthPopup(rovTelemetryStore.desiredDepth, anchorId);
+        openDesiredDepthPopup(undef, anchorId);
       }}
     >
       <div class={`pointer-events-auto relative inline-flex ${props.class ?? ''}`}>

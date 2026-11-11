@@ -18,7 +18,6 @@ import {
   openDesiredDepthPopup,
 } from '@/stores/desiredDepthPopup';
 import { isInputSuppressed } from '@/stores/inputState';
-import { rovTelemetryStore } from '@/stores/rovTelemetry';
 import { playConfirmHaptic } from '@/tauri/gamepad';
 import { toggleAutoStabilization, toggleDepthHold } from '@/tauri/stabilization';
 type ToggleState = {
@@ -126,7 +125,7 @@ const handleDesiredDepthEntryToggle = (ctx: ToggleContext): void => {
         return closeDesiredDepthPopup();
       }
       playConfirmHaptic(ctx.config.selectedGamepadId);
-      openDesiredDepthPopup(rovTelemetryStore.desiredDepth);
+      openDesiredDepthPopup();
       return Promise.resolve();
     },
   });

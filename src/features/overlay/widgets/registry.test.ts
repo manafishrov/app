@@ -59,18 +59,16 @@ const placements = (layout: OverlayLayout): Placement[] =>
 /* oxlint-disable no-magic-numbers -- grid coordinates are the data itself */
 // Mirrors `assert_default_overlay_layouts` in `src-tauri/src/models/config.rs`.
 const RUST_PILOTING: Placement[] = [
-  ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topRight'],
-  ['recording', 'recording', [9, 1, 8, 2], 'topRight'],
+  ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topLeft'],
+  ['battery', 'batteryLevel', [1, 3, 10, 2], 'topLeft'],
+  ['recording', 'recording', [11, 1, 8, 2], 'topLeft'],
   ['stabilization', 'autoStabilization', [1, 22, 3, 3], 'left'],
-  ['depth-hold', 'depthHold', [1, 25, 3, 3], 'left'],
   ['attitude', 'attitudeScientific', [51, 5, 14, 14], 'topRight'],
-  ['target-depth', 'desiredDepth', [55, 43, 10, 2], 'right'],
-  ['depth', 'currentDepth', [55, 45, 10, 2], 'right'],
-  ['battery', 'batteryLevel', [55, 47, 10, 2], 'right'],
+  ['depth', 'currentDepth', [55, 47, 10, 2], 'bottomRight'],
 ];
 const RUST_FULL: Placement[] = [
-  ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topRight'],
-  ['recording', 'recording', [9, 1, 8, 2], 'topRight'],
+  ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topLeft'],
+  ['recording', 'recording', [9, 1, 8, 2], 'topLeft'],
   ['stabilization', 'autoStabilization', [1, 22, 3, 3], 'left'],
   ['depth-hold', 'depthHold', [1, 25, 3, 3], 'left'],
   ['attitude', 'attitudeScientific', [1, 35, 14, 14], 'bottomLeft'],
@@ -82,8 +80,7 @@ const RUST_FULL: Placement[] = [
   ['thruster-rpm-6', 'thrusterRpm6', [55, 27, 10, 2], 'bottomRight'],
   ['thruster-rpm-7', 'thrusterRpm7', [55, 29, 10, 2], 'bottomRight'],
   ['thruster-rpm-8', 'thrusterRpm8', [55, 31, 10, 2], 'bottomRight'],
-  ['depth', 'currentDepth', [35, 47, 10, 2], 'topLeft'],
-  ['target-depth', 'desiredDepth', [35, 45, 10, 2], 'topLeft'],
+  ['depth', 'currentDepth', [35, 47, 10, 2], 'bottomLeft'],
   ['water-temperature', 'waterTemperature', [45, 45, 10, 2], 'right'],
   ['electronics-temperature', 'electronicsTemperature', [45, 47, 10, 2], 'right'],
   ['current-draw', 'currentDraw', [55, 45, 10, 2], 'right'],
@@ -117,13 +114,11 @@ describe('factory overlay layouts', () => {
   it('gives Piloting only the at-a-glance instruments', () => {
     expect(createPilotingOverlayLayout('Piloting').widgets.map((widget) => widget.type)).toEqual([
       OverlayWidgetType.connectionStatus,
+      OverlayWidgetType.batteryLevel,
       OverlayWidgetType.recording,
       OverlayWidgetType.autoStabilization,
-      OverlayWidgetType.depthHold,
       OverlayWidgetType.attitudeScientific,
-      OverlayWidgetType.desiredDepth,
       OverlayWidgetType.currentDepth,
-      OverlayWidgetType.batteryLevel,
     ]);
   });
 });

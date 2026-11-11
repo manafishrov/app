@@ -10,6 +10,7 @@ import {
 } from '@manafishrov/ui/popover';
 import { Link } from '@tanstack/solid-router';
 import { Portal } from 'solid-js/web';
+import LayersIcon from '~icons/material-symbols/layers-outline';
 
 import { MessageHistory } from '@/features/feedback/MessageHistory';
 import { LayoutPicker } from '@/features/overlay/LayoutPicker';
@@ -67,21 +68,21 @@ const CompactSceneMenu: Component<SceneToolsProps> = (props) => {
           <Button
             {...trigger()}
             variant='ghost'
-            class='cockpit-surface min-h-11'
+            size='icon'
+            class='scene-tools-trigger cockpit-surface'
             aria-label={m.cockpit_view_options()}
+            title={m.cockpit_view_options()}
           >
-            {m.cockpit_view()} <span aria-hidden='true'>⌄</span>
+            <LayersIcon aria-hidden='true' />
           </Button>
         )}
       />
       <Portal>
         <PopoverPositioner>
-          <PopoverContent class='scene-options w-60 max-w-[calc(100vw-1.5rem)]'>
-            <PopoverTitle class='mb-3 text-sm font-semibold'>
-              {m.cockpit_view_options()}
-            </PopoverTitle>
+          <PopoverContent class='scene-options w-56 max-w-[calc(100vw-1.5rem)]'>
+            <PopoverTitle class='sr-only'>{m.cockpit_view_options()}</PopoverTitle>
             <SceneLayoutPicker details={props.details} toggle={props.toggle} />
-            <div class='scene-options-actions mt-3 flex flex-col gap-2 border-t border-border pt-3'>
+            <div class='scene-options-actions'>
               <MessageHistory compact />
               <Show when={!isMobile}>
                 <KeyboardReference />

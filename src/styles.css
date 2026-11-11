@@ -11,6 +11,8 @@
   --scene-text-shadow: 0 1px 2px #000b;
   --cockpit-gap: 0.5rem;
   --touch-min: 2.75rem;
+  /* Compact hit size for a mouse; touch keeps the 44px minimum. */
+  --hit: 2rem;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -18,6 +20,7 @@
   --available-viewport-height: min(var(--visual-viewport-height, 100dvh), calc(100dvh - var(--keyboard-height, 0px)));
 }
 
+@media (pointer: coarse) { :root { --hit: var(--touch-min); } }
 html { touch-action: pan-x pan-y; }
 body { font-family: var(--font-sans); }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
@@ -36,9 +39,14 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .cockpit-toolbar > * { pointer-events: auto; }
 .cockpit-surface { --primary: var(--scene-foreground); --primary-foreground: var(--scene-background); --foreground: var(--scene-foreground); --warning: var(--instrument-warning); --muted: var(--instrument); color: var(--scene-foreground); background: var(--scene-surface); border-radius: 4px; }
 .scene-tools { margin-left: auto; }
-.scene-tools button { min-height: var(--touch-min); }
-.scene-options { max-height: min(var(--available-height, calc(var(--available-viewport-height) - 1rem)), calc(var(--available-viewport-height) - 1rem)); overflow-y: auto; overscroll-behavior: contain; }
-.scene-options-actions button, .scene-options-actions a { min-height: var(--touch-min); }
+.scene-tools-trigger { width: var(--hit); height: var(--hit); }
+.scene-tools-trigger svg { width: 1.125rem; height: 1.125rem; }
+/* Menus are lists: left-aligned rows at the pointer's hit size, grouped by hairlines. */
+.scene-options { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.375rem; max-height: min(var(--available-height, calc(var(--available-viewport-height) - 1rem)), calc(var(--available-viewport-height) - 1rem)); overflow-y: auto; overscroll-behavior: contain; }
+.scene-options .layout-picker { padding: 0.25rem 0.375rem; }
+.scene-options .layout-picker [data-part='item'] { min-height: var(--hit); }
+.scene-options-actions { display: flex; flex-direction: column; margin-top: 0.125rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
+.scene-options-actions button, .scene-options-actions a { justify-content: flex-start; width: 100%; min-height: var(--hit); padding-inline: 0.5rem; font-weight: 400; }
 .mobile-toolbar { display: flex; align-items: center; }
 .header-action { transition-property: background-color, border-color, box-shadow; width: auto; gap: 0.375rem; padding-inline: 0.5rem; border-color: transparent; background: transparent; }
 .header-action span { font-size: 0.6875rem; }
@@ -46,9 +54,13 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .health-action[data-health='attention'], .health-action[data-health='stale'], .health-action[data-health='unavailable'] { color: var(--warning); border-color: var(--warning); }
 .health-action[data-health='checking'] { color: var(--muted-foreground); }
 .mobile-toolbar > div { gap: 0; }
-.mobile-toolbar .header-action { width: 56px; height: var(--touch-min); flex-direction: column; justify-content: center; gap: 2px; padding: 0; border: 0; background: transparent; }
-.mobile-toolbar .header-action > span { font-size: 11px; line-height: 14px; }
-.mobile-toolbar .header-action > [role='status'] { display: inline-flex; }
+.mobile-toolbar .header-action { width: var(--touch-min); height: var(--touch-min); justify-content: center; gap: 0.375rem; padding: 0; border: 0; background: transparent; }
+/* Icons carry the toolbar on touch; every action keeps its accessible name. */
+.mobile-toolbar .header-action > span:not(.recording-duration, [role='status']) { display: none; }
+.mobile-toolbar .recording-action[data-recording='true'] { width: auto; padding-inline: 0.75rem; }
+/* On touch the actions and View share one surface. */
+.cockpit--touch .cockpit-toolbar { gap: 0; border-radius: 6px; background: var(--scene-surface); }
+.cockpit--touch .cockpit-toolbar .cockpit-surface { background: transparent; }
 .mobile-toolbar .header-action svg { width: 1.125rem; height: 1.125rem; }
 .recording-symbol { color: var(--destructive); }
 .mobile-toolbar .recording-action[data-recording='true'] { background: transparent; color: var(--scene-foreground); }
@@ -81,9 +93,17 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .camera-feedback a { background: transparent; color: var(--scene-foreground); border-color: var(--scene-line); }
 .camera-feedback button { background: var(--scene-foreground); color: var(--scene-background); border-color: var(--scene-foreground); }
 .camera-feedback button:hover { background: var(--scene-muted); }
-.depth-adjustment { display: flex; flex-direction: column; max-height: min(var(--available-height, calc(var(--available-viewport-height) - 1.5rem)), calc(var(--available-viewport-height) - 1.5rem)); padding: 0; overflow: hidden; box-shadow: 0 8px 24px #0004; }
-.depth-adjustment [data-part='increment-trigger'], .depth-adjustment [data-part='decrement-trigger'] { position: static; min-height: var(--touch-min); min-width: var(--touch-min); }
-.health-recovery-link { display: flex; min-height: var(--touch-min); align-items: center; padding: 0.625rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.8125rem; text-decoration: none; }
+.depth-adjustment { display: flex; flex-direction: column; gap: 0.625rem; max-height: min(var(--available-height, calc(var(--available-viewport-height) - 1.5rem)), calc(var(--available-viewport-height) - 1.5rem)); padding: 0.75rem; overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 8px 24px #0004; }
+.depth-editor-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.depth-editor-state { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: var(--muted-foreground); }
+.depth-editor-input { height: var(--hit); }
+.depth-adjustment [data-part='increment-trigger'], .depth-adjustment [data-part='decrement-trigger'] { position: static; min-height: var(--hit); min-width: var(--hit); }
+.depth-adjustment input { font-size: 1rem; font-variant-numeric: tabular-nums; text-align: center; }
+.depth-editor-footer { display: flex; gap: 0.375rem; justify-content: flex-end; }
+.depth-editor-footer > button { min-height: var(--hit); margin: 0; }
+.depth-editor-primary { flex: 1; }
+.health-recovery-link { display: flex; min-height: var(--hit); align-items: center; justify-content: space-between; gap: 0.5rem; margin-inline: -0.5rem; padding-inline: 0.5rem; border-radius: var(--radius); font-size: 0.8125rem; text-decoration: none; }
+.health-recovery-link::after { content: '›'; color: var(--muted-foreground); }
 .health-recovery-link:hover { background: var(--accent); }
 body:has(.cockpit) header { --foreground: var(--scene-foreground); --muted-foreground: var(--scene-muted); --warning: var(--instrument-warning); background: var(--scene-background); border-color: var(--scene-line); color: var(--scene-foreground); }
 body:has(.cockpit) header > div { background: transparent; }
@@ -139,9 +159,6 @@ header:focus-within { opacity: 1; }
 @media (min-width: 900px) {
   .settings-shell--touch { padding-top: var(--safe-top); padding-left: var(--safe-left); padding-right: var(--safe-right); }
 }
-.depth-editor-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.875rem; }
-.depth-editor-footer { display: flex; gap: 0.5rem; flex-shrink: 0; padding: 0.625rem 0.875rem; border-top: 1px solid var(--border); background: var(--popover); }
-.depth-editor-footer > button { flex: 1; min-width: 0; min-height: 2.75rem; margin: 0; }
 .feedback-viewport { position: fixed; right: max(1rem, var(--safe-right)); bottom: max(1rem, var(--safe-bottom)); width: min(23rem, calc(100vw - 2rem)); height: min(15rem, calc(var(--available-viewport-height) - 6rem)); z-index: 60; pointer-events: none; }
 .feedback-viewport[data-scene-bound='true'] { right: auto; bottom: auto; }
 .feedback-viewport[data-suspended='true'] { visibility: hidden; }

@@ -565,9 +565,9 @@ pub fn default_overlay_widgets() -> Vec<OverlayWidget> {
       1,
       8,
       2,
-      OverlayAnchor::TopRight,
+      OverlayAnchor::TopLeft,
     ),
-    overlay_widget("recording", OverlayWidgetType::Recording, 9, 1, 8, 2, OverlayAnchor::TopRight),
+    overlay_widget("recording", OverlayWidgetType::Recording, 9, 1, 8, 2, OverlayAnchor::TopLeft),
     overlay_widget(
       "stabilization",
       OverlayWidgetType::AutoStabilization,
@@ -587,15 +587,14 @@ pub fn default_overlay_widgets() -> Vec<OverlayWidget> {
       14,
       OverlayAnchor::BottomLeft,
     ),
-    overlay_widget("depth", OverlayWidgetType::CurrentDepth, 35, 47, 10, 2, OverlayAnchor::TopLeft),
     overlay_widget(
-      "target-depth",
-      OverlayWidgetType::DesiredDepth,
+      "depth",
+      OverlayWidgetType::CurrentDepth,
       35,
-      45,
+      47,
       10,
       2,
-      OverlayAnchor::TopLeft,
+      OverlayAnchor::BottomLeft,
     ),
     overlay_widget(
       "water-temperature",
@@ -631,20 +630,32 @@ pub fn default_overlay_widgets() -> Vec<OverlayWidget> {
   widgets
 }
 
-/// Only what a pilot needs at a glance: link, recording, modes, attitude and the
-/// depth, target and battery readings stacked in the bottom-right corner.
+/// Only what a pilot needs at a glance: link and battery in the top-left corner
+/// with recording beside them, stabilization, attitude, and depth with its hold
+/// state in the bottom-right corner.
 /// Mirrored in src/stores/overlayDefaults.ts.
 fn piloting_overlay_widgets() -> Vec<OverlayWidget> {
-  let mut widgets: Vec<OverlayWidget> = default_overlay_widgets()
-    .into_iter()
-    .filter(|widget| {
-      matches!(
-        widget.id.as_str(),
-        "connection-status" | "recording" | "stabilization" | "depth-hold"
-      )
-    })
-    .collect();
-  widgets.extend([
+  vec![
+    overlay_widget(
+      "connection-status",
+      OverlayWidgetType::ConnectionStatus,
+      1,
+      1,
+      8,
+      2,
+      OverlayAnchor::TopLeft,
+    ),
+    overlay_widget("battery", OverlayWidgetType::BatteryLevel, 1, 3, 10, 2, OverlayAnchor::TopLeft),
+    overlay_widget("recording", OverlayWidgetType::Recording, 11, 1, 8, 2, OverlayAnchor::TopLeft),
+    overlay_widget(
+      "stabilization",
+      OverlayWidgetType::AutoStabilization,
+      1,
+      22,
+      3,
+      3,
+      OverlayAnchor::Left,
+    ),
     overlay_widget(
       "attitude",
       OverlayWidgetType::AttitudeScientific,
@@ -655,18 +666,15 @@ fn piloting_overlay_widgets() -> Vec<OverlayWidget> {
       OverlayAnchor::TopRight,
     ),
     overlay_widget(
-      "target-depth",
-      OverlayWidgetType::DesiredDepth,
+      "depth",
+      OverlayWidgetType::CurrentDepth,
       55,
-      43,
+      47,
       10,
       2,
-      OverlayAnchor::Right,
+      OverlayAnchor::BottomRight,
     ),
-    overlay_widget("depth", OverlayWidgetType::CurrentDepth, 55, 45, 10, 2, OverlayAnchor::Right),
-    overlay_widget("battery", OverlayWidgetType::BatteryLevel, 55, 47, 10, 2, OverlayAnchor::Right),
-  ]);
-  widgets
+  ]
 }
 
 fn overlay_layout(id: &str, name: &str, widgets: Vec<OverlayWidget>) -> OverlayLayout {
@@ -864,14 +872,12 @@ mod tests {
       PILOTING_OVERLAY_LAYOUT_ID,
       "Piloting",
       &[
-        ("connection-status", "connectionStatus", [1, 1, 8, 2], "topRight"),
-        ("recording", "recording", [9, 1, 8, 2], "topRight"),
+        ("connection-status", "connectionStatus", [1, 1, 8, 2], "topLeft"),
+        ("battery", "batteryLevel", [1, 3, 10, 2], "topLeft"),
+        ("recording", "recording", [11, 1, 8, 2], "topLeft"),
         ("stabilization", "autoStabilization", [1, 22, 3, 3], "left"),
-        ("depth-hold", "depthHold", [1, 25, 3, 3], "left"),
         ("attitude", "attitudeScientific", [51, 5, 14, 14], "topRight"),
-        ("target-depth", "desiredDepth", [55, 43, 10, 2], "right"),
-        ("depth", "currentDepth", [55, 45, 10, 2], "right"),
-        ("battery", "batteryLevel", [55, 47, 10, 2], "right"),
+        ("depth", "currentDepth", [55, 47, 10, 2], "bottomRight"),
       ],
     );
     assert_overlay_layout(
@@ -879,8 +885,8 @@ mod tests {
       DEFAULT_OVERLAY_LAYOUT_ID,
       "Full",
       &[
-        ("connection-status", "connectionStatus", [1, 1, 8, 2], "topRight"),
-        ("recording", "recording", [9, 1, 8, 2], "topRight"),
+        ("connection-status", "connectionStatus", [1, 1, 8, 2], "topLeft"),
+        ("recording", "recording", [9, 1, 8, 2], "topLeft"),
         ("stabilization", "autoStabilization", [1, 22, 3, 3], "left"),
         ("depth-hold", "depthHold", [1, 25, 3, 3], "left"),
         ("attitude", "attitudeScientific", [1, 35, 14, 14], "bottomLeft"),
@@ -892,8 +898,7 @@ mod tests {
         ("thruster-rpm-6", "thrusterRpm6", [55, 27, 10, 2], "bottomRight"),
         ("thruster-rpm-7", "thrusterRpm7", [55, 29, 10, 2], "bottomRight"),
         ("thruster-rpm-8", "thrusterRpm8", [55, 31, 10, 2], "bottomRight"),
-        ("depth", "currentDepth", [35, 47, 10, 2], "topLeft"),
-        ("target-depth", "desiredDepth", [35, 45, 10, 2], "topLeft"),
+        ("depth", "currentDepth", [35, 47, 10, 2], "bottomLeft"),
         ("water-temperature", "waterTemperature", [45, 45, 10, 2], "right"),
         ("electronics-temperature", "electronicsTemperature", [45, 47, 10, 2], "right"),
         ("current-draw", "currentDraw", [55, 45, 10, 2], "right"),

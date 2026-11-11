@@ -1,4 +1,4 @@
-import type { Component, JSXElement } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import { Toggle } from '@manafishrov/ui/toggle';
 import {
@@ -10,8 +10,6 @@ import {
 } from '@manafishrov/ui/tooltip';
 import { Portal } from 'solid-js/web';
 
-import { AutoStabilizationIcon } from '@/components/icons/AutoStabilizationIcon';
-import { DepthHoldIcon } from '@/components/icons/DepthHoldIcon';
 import * as m from '@/paraglide/messages';
 import { configStore } from '@/stores/config';
 import { rovStatusStore } from '@/stores/rovStatus';
@@ -25,7 +23,6 @@ type StabilizationToggleProps = {
   label: string;
   shortLabel: string;
   onToggle: () => void;
-  icon: JSXElement;
 };
 
 const handleToggleError = (): void => {
@@ -53,15 +50,9 @@ const StabilizationToggle: Component<StabilizationToggleProps> = (props) => (
           class='overlay-control'
           tabindex={-1}
         >
-          <span class='overlay-mode-icon inline-flex items-center justify-center'>
-            {props.icon}
-          </span>
-          <span class='overlay-mode-copy' aria-hidden='true'>
-            <span class='overlay-mode-label'>{props.shortLabel}</span>
-            <span class='overlay-mode-state'>
-              <span class='overlay-mode-dot' />
-              {props.active ? m.overlay_mode_on() : m.overlay_mode_off()}
-            </span>
+          <span class='overlay-mode-dot' aria-hidden='true' />
+          <span class='overlay-mode-label' aria-hidden='true'>
+            {props.shortLabel}
           </span>
         </Toggle>
       )}
@@ -91,7 +82,6 @@ const StabilizationIndicator: Component<{ depthHold: boolean }> = (props) => {
             playConfirmHaptic(configStore.selectedGamepadId);
             toggleAutoStabilization().catch(handleToggleError);
           }}
-          icon={<AutoStabilizationIcon class='size-full' />}
         />
       </Show>
       <Show when={props.depthHold}>
@@ -103,7 +93,6 @@ const StabilizationIndicator: Component<{ depthHold: boolean }> = (props) => {
             playConfirmHaptic(configStore.selectedGamepadId);
             toggleDepthHold().catch(handleToggleError);
           }}
-          icon={<DepthHoldIcon class='size-full' />}
         />
       </Show>
     </div>

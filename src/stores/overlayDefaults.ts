@@ -29,8 +29,8 @@ type DefaultPlacement = [
  * Mirrored in `src-tauri/src/models/config.rs`; keep the two in step.
  */
 const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
-  ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topRight],
-  ['recording', OverlayWidgetType.recording, 9, 1, 8, 2, OverlayAnchor.topRight],
+  ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topLeft],
+  ['recording', OverlayWidgetType.recording, 9, 1, 8, 2, OverlayAnchor.topLeft],
   ['stabilization', OverlayWidgetType.autoStabilization, 1, 22, 3, 3, OverlayAnchor.left],
   ['depth-hold', OverlayWidgetType.depthHold, 1, 25, 3, 3, OverlayAnchor.left],
   ['attitude', OverlayWidgetType.attitudeScientific, 1, 35, 14, 14, OverlayAnchor.bottomLeft],
@@ -42,8 +42,7 @@ const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
   ['thruster-rpm-6', OverlayWidgetType.thrusterRpm6, 55, 27, 10, 2, OverlayAnchor.bottomRight],
   ['thruster-rpm-7', OverlayWidgetType.thrusterRpm7, 55, 29, 10, 2, OverlayAnchor.bottomRight],
   ['thruster-rpm-8', OverlayWidgetType.thrusterRpm8, 55, 31, 10, 2, OverlayAnchor.bottomRight],
-  ['depth', OverlayWidgetType.currentDepth, 35, 47, 10, 2, OverlayAnchor.topLeft],
-  ['target-depth', OverlayWidgetType.desiredDepth, 35, 45, 10, 2, OverlayAnchor.topLeft],
+  ['depth', OverlayWidgetType.currentDepth, 35, 47, 10, 2, OverlayAnchor.bottomLeft],
   ['water-temperature', OverlayWidgetType.waterTemperature, 45, 45, 10, 2, OverlayAnchor.right],
   [
     'electronics-temperature',
@@ -60,19 +59,19 @@ const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
 ];
 
 /**
- * Only what a pilot needs at a glance: link, recording, modes, attitude and the
- * depth, target and battery readings stacked in the bottom-right corner.
+ * Only what a pilot needs at a glance: link and battery in the top-left corner
+ * with recording beside them, stabilization, attitude, and depth with its hold
+ * state in the bottom-right corner.
  *
  * Mirrored in `src-tauri/src/models/config.rs`; keep the two in step.
  */
 const PILOTING_PLACEMENTS: readonly DefaultPlacement[] = [
-  ...DEFAULT_PLACEMENTS.filter(([id]) =>
-    ['connection-status', 'recording', 'stabilization', 'depth-hold'].includes(id),
-  ),
+  ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topLeft],
+  ['battery', OverlayWidgetType.batteryLevel, 1, 3, 10, 2, OverlayAnchor.topLeft],
+  ['recording', OverlayWidgetType.recording, 11, 1, 8, 2, OverlayAnchor.topLeft],
+  ['stabilization', OverlayWidgetType.autoStabilization, 1, 22, 3, 3, OverlayAnchor.left],
   ['attitude', OverlayWidgetType.attitudeScientific, 51, 5, 14, 14, OverlayAnchor.topRight],
-  ['target-depth', OverlayWidgetType.desiredDepth, 55, 43, 10, 2, OverlayAnchor.right],
-  ['depth', OverlayWidgetType.currentDepth, 55, 45, 10, 2, OverlayAnchor.right],
-  ['battery', OverlayWidgetType.batteryLevel, 55, 47, 10, 2, OverlayAnchor.right],
+  ['depth', OverlayWidgetType.currentDepth, 55, 47, 10, 2, OverlayAnchor.bottomRight],
 ];
 /* oxlint-enable no-magic-numbers */
 

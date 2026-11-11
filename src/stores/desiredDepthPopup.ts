@@ -4,8 +4,10 @@ import { createStore } from 'solid-js/store';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { setIsInputSuppressed } from '@/stores/inputState';
+import { rovStatusStore } from '@/stores/rovStatus';
 import { rovTelemetryStore } from '@/stores/rovTelemetry';
 import { setDesiredDepth } from '@/tauri/desiredDepth';
+import { setDepthHold } from '@/tauri/stabilization';
 
 type DesiredDepthPopupStore = {
   isOpen: boolean;
@@ -117,8 +119,25 @@ const adjustDesiredDepthDraft = (delta: number): void => {
   const next = Math.max(0, current + delta);
   setDesiredDepthDraft(formatDepth(next));
 };
+/** Sends the drafted target, then engages depth hold at it. */
+const holdAtDraftDepth = (): Promise<void> =>
+  syncDesiredDepthDraft().then(() => {
+    if (desiredDepthPopupStore.error !== null || rovStatusStore.depthHold) {
+      return;
+    }
+    return setDepthHold(true).catch(() => {
+      setDesiredDepthPopupStore('error', m.cockpit_depth_hold_failed());
+    });
+  });
+const releaseDepthHold = (): Promise<void> =>
+  setDepthHold(false).catch(() => {
+    setDesiredDepthPopupStore('error', m.cockpit_depth_hold_release_failed());
+  });
+/** Opens on the held target, or on the current depth when nothing is held. */
 const openDesiredDepthPopup = (
-  initialDepth = rovTelemetryStore.desiredDepth,
+  initialDepth = rovStatusStore.depthHold
+    ? rovTelemetryStore.desiredDepth
+    : rovTelemetryStore.depth,
   anchorId: string | null = null,
 ): void => {
   const [firstAnchor] = depthAnchors;
@@ -155,6 +174,8 @@ const closeDesiredDepthPopup = (): Promise<void> => {
 };
 export {
   adjustDesiredDepthDraft,
+  holdAtDraftDepth,
+  releaseDepthHold,
   closeDesiredDepthPopup,
   clearPendingDesiredDepthSync,
   desiredDepthPopupStore,

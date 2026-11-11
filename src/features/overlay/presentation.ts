@@ -2,11 +2,14 @@
 import type { OverlayLayout, OverlayWidget } from '@/stores/overlayTypes';
 
 import { EDGE_INSET, inset, intersects, placeRect, type Rect } from '@/features/cockpit/geometry';
+import { isMobile } from '@/lib/platform';
 import { getWidgetSizes, SINGLE_LINE_ROWS } from '@/stores/overlayWidgetSizes';
 
 import { WIDGET_CELL_SIZE, WIDGET_GUTTER } from './widgets/WidgetContent';
 
 const [undef] = [] as undefined[];
+/** Controls are compact for a mouse and keep the 44px minimum for touch. */
+const CONTROL_HEIGHT = isMobile ? 44 : 32;
 const HALF = 0.5;
 const ANCHORS = {
   topLeft: [0, 0],
@@ -27,13 +30,17 @@ const isDiagram = (widget: OverlayWidget): boolean =>
 // oxlint-disable-next-line max-statements -- finite supported widget families
 export const minimumPresentation = (widget: OverlayWidget): readonly [number, number] => {
   if (widget.type === 'autoStabilization' || widget.type === 'depthHold') {
-    return [96, 46];
+    return [104, CONTROL_HEIGHT];
   }
   // The depth bank keeps room for its edit affordance beside the value.
   if (widget.type === 'desiredDepth') {
     return [116, 46];
   }
-  if (widget.type === 'currentDepth' || widget.type === 'batteryLevel') {
+  // Depth carries the hero reading and the depth hold line beneath it.
+  if (widget.type === 'currentDepth') {
+    return [116, 64];
+  }
+  if (widget.type === 'batteryLevel') {
     return [116, 24];
   }
   if (isDiagram(widget)) {

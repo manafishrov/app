@@ -13,11 +13,14 @@ vi.mock('@/tauri/gamepad', () => ({ playConfirmHaptic: vi.fn() }));
 vi.mock('@/tauri/desiredDepth', () => ({
   setDesiredDepth: vi.fn<() => Promise<void>>().mockResolvedValue(),
 }));
+const hold = vi.hoisted(() => ({ set: vi.fn<(enabled: boolean) => Promise<void>>() }));
+vi.mock('@/tauri/stabilization', () => ({ setDepthHold: hold.set }));
 const host = document.createElement('div');
 let cleanup = (): void => {
   host.replaceChildren();
 };
 beforeEach(() => {
+  hold.set.mockResolvedValue();
   document.body.append(host);
 });
 afterEach(() => {
@@ -133,7 +136,7 @@ it('dismisses focus-out and releases piloting-input suppression', () => {
     });
 });
 
-it.each(['Enter', 'Done'])('returns focus to the target after %s', (action) => {
+it.each(['Enter', 'the primary button'])('returns focus to the target after %s', (action) => {
   cleanup = render(() => <DesiredDepthPopover>Target</DesiredDepthPopover>, host);
   trigger().click();
   return vi
@@ -144,15 +147,36 @@ it.each(['Enter', 'Done'])('returns focus to the target after %s', (action) => {
       if (action === 'Enter') {
         input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       } else {
-        const done = document.querySelector<HTMLButtonElement>('.depth-editor-footer button');
-        if (!done) {
-          throw new Error('Done missing');
+        const primary = document.querySelector<HTMLButtonElement>('.depth-editor-primary');
+        if (!primary) {
+          throw new Error('Primary action missing');
         }
-        done.click();
+        primary.click();
       }
       return vi.waitFor(() => {
         expect(isInputSuppressed()).toBe(false);
         expect(document.activeElement).toBe(trigger());
+      });
+    });
+});
+
+it('holds at the drafted depth when depth hold is off', () => {
+  cleanup = render(() => <DesiredDepthPopover>Target</DesiredDepthPopover>, host);
+  trigger().click();
+  return vi
+    .waitFor(() => {
+      expect(document.activeElement).toBe(input());
+    })
+    .then(() => {
+      const primary = document.querySelector<HTMLButtonElement>('.depth-editor-primary');
+      if (!primary) {
+        throw new Error('Primary action missing');
+      }
+      expect(primary.textContent).toBe('Hold at 0.0 m');
+      primary.click();
+      return vi.waitFor(() => {
+        expect(hold.set).toHaveBeenCalledWith(true);
+        expect(isInputSuppressed()).toBe(false);
       });
     });
 });

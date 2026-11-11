@@ -44,7 +44,7 @@ const summaryLabels: Record<HealthSummary, () => string> = {
 };
 
 const HealthItem = (props: { label: string; healthy: boolean }): JSXElement => (
-  <div class='flex items-center justify-between gap-3 text-sm'>
+  <div class='flex min-h-6 items-center justify-between gap-3 text-[0.8125rem]'>
     <span>{props.label}</span>
     <span class={props.healthy ? 'text-primary' : 'text-warning'}>
       {props.healthy ? m.cockpit_health_ok() : m.cockpit_health_check()}
@@ -101,22 +101,22 @@ const useHealthShortcut = (toggle: () => void): void => {
 };
 
 const McuDetails = (props: { close: () => void }): JSXElement => (
-  <div class='border-t border-border pt-3'>
+  <div class='border-t border-border pt-2'>
     <HealthItem
       label={m.controls_system_health_mcu()}
       healthy={getMcuHealth(rovStatusStore) === 'ready'}
     />
-    <p class='mt-1 text-sm text-muted-foreground'>
+    <p class='text-xs text-muted-foreground'>
       {mcuHealthDescriptions[getMcuHealth(rovStatusStore)]()}
     </p>
-    <Link to='/settings/rov/mcu' class='health-recovery-link mt-2' onClick={props.close}>
-      {m.cockpit_mcu_settings()} ↗
+    <Link to='/settings/rov/mcu' class='health-recovery-link mt-1' onClick={props.close}>
+      {m.cockpit_mcu_settings()}
     </Link>
   </div>
 );
 
 const HealthDetails = (props: { close: () => void }): JSXElement => (
-  <div class='space-y-3'>
+  <div class='space-y-2'>
     <HealthItem label={m.controls_system_health_imu()} healthy={rovStatusStore.health.imuHealthy} />
     <HealthItem
       label={m.controls_system_health_pressure_sensor()}
@@ -131,12 +131,12 @@ const HealthDetails = (props: { close: () => void }): JSXElement => (
         {m.cockpit_esc_recovery()}
       </Link>
     </Show>
-    <div class='grid gap-2 border-t border-border pt-3'>
+    <div class='grid border-t border-border pt-1'>
       <Link to='/settings/rov/calibration' class='health-recovery-link' onClick={props.close}>
-        {m.settings_rov_calibration()} ↗
+        {m.settings_rov_calibration()}
       </Link>
       <Link to='/settings/rov/power' class='health-recovery-link' onClick={props.close}>
-        {m.settings_rov_power()} ↗
+        {m.settings_rov_power()}
       </Link>
     </div>
   </div>
@@ -152,8 +152,8 @@ const unavailableDescription = (summary: HealthSummary): string => {
 };
 
 const HealthUnavailable = (props: { close: () => void; summary: HealthSummary }): JSXElement => (
-  <div class='space-y-3'>
-    <p class='text-sm' role='status'>
+  <div class='space-y-2'>
+    <p class='text-[0.8125rem]' role='status'>
       {unavailableDescription(props.summary)}
     </p>
     <Show when={props.summary !== 'checking'}>
@@ -167,13 +167,15 @@ const HealthUnavailable = (props: { close: () => void; summary: HealthSummary })
 const HealthContent = (props: { close: () => void; summary: HealthSummary }): JSXElement => (
   <Portal>
     <PopoverPositioner>
-      <PopoverContent class='max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto'>
-        <PopoverTitle class='mb-3 font-semibold'>{m.controls_system_health_title()}</PopoverTitle>
+      <PopoverContent class='max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-3'>
+        <PopoverTitle class='mb-2 text-sm font-semibold'>
+          {m.controls_system_health_title()}
+        </PopoverTitle>
         <Show
           when={connectionStatusStore.isConnected}
           fallback={
-            <div class='space-y-3'>
-              <p class='text-sm'>{m.cockpit_control_recovery()}</p>
+            <div class='space-y-2'>
+              <p class='text-[0.8125rem]'>{m.cockpit_control_recovery()}</p>
               <Link
                 class='health-recovery-link'
                 to='/settings/app-connection'

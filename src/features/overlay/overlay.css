@@ -207,29 +207,84 @@
   font-weight: 400;
 }
 
-/* Link status is a compact pill sized to its text, not to its grid cell. */
-.overlay-surface.overlay-connection {
+/* Depth is the one large reading; what depth hold is doing sits beneath it. */
+.depth-instrument-action {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+.depth-instrument-action > button {
+  height: 100%;
+}
+.depth-instrument {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: 6px 10px;
+  text-align: left;
+}
+.depth-instrument-value {
+  font-family: var(--font-sans);
+  font-size: calc(26px * var(--widget-text-scale, 1));
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.depth-instrument-value > .overlay-unit {
+  margin-left: 3px;
+  font-size: calc(13px * var(--widget-text-scale, 1));
+  letter-spacing: 0;
+}
+.depth-instrument-hold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(11px * var(--widget-text-scale, 1));
+  color: var(--color-muted-foreground);
+  white-space: nowrap;
+}
+.depth-instrument-hold[data-holding='true'] {
+  color: var(--color-foreground);
+}
+.depth-instrument-action > button:hover .depth-instrument {
+  background: color-mix(in srgb, var(--color-foreground) 8%, var(--overlay-surface-fill));
+}
+/* Link and battery are compact pills sized to their text, not to their cells. */
+.overlay-surface.overlay-connection,
+[data-widget-type='batteryLevel'] .overlay-surface {
   width: fit-content;
   min-width: 0;
+}
+.overlay-surface.overlay-connection {
+  padding-inline: 10px;
+}
+[data-widget-type='batteryLevel'] .overlay-reading {
+  justify-content: flex-start;
+  gap: 4px;
   padding-inline: 10px;
 }
 
-/* Mode toggles: separate touch targets, each with its label and state. */
+/* Mode toggles are one-line chips: a lit dot and a bright label when engaged. */
 
 .overlay-controls {
   display: flex;
 }
 .overlay-control {
+  display: flex;
   flex: 1;
-  flex-direction: row;
-  gap: 6px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
   min-width: 0;
   height: 100%;
-  padding: 0 6px;
+  padding: 0 10px;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: var(--color-muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
 }
 .overlay-controls .overlay-control {
   border-radius: 3px;
@@ -245,44 +300,26 @@
   background: color-mix(in oklab, var(--color-primary) 12%, transparent);
   color: var(--color-primary);
 }
-.overlay-mode-icon {
-  flex-shrink: 0;
-}
-.overlay-control > .overlay-mode-icon {
-  width: 20px;
-  height: 20px;
-  aspect-ratio: 1;
-}
-.overlay-mode-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-}
 .overlay-mode-label {
   min-width: 0;
-  font-size: 11px;
-  line-height: 13px;
-  white-space: normal;
-  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .overlay-mode-state {
-  font-size: 12px;
-  line-height: 14px;
-  font-weight: 600;
-  color: var(--color-foreground);
+  margin-left: auto;
+  color: var(--color-muted-foreground);
 }
 .overlay-mode-dot {
+  flex-shrink: 0;
   display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 5px;
+  width: 7px;
+  height: 7px;
   border: 1px solid currentcolor;
   border-radius: 50%;
-  vertical-align: 1px;
 }
-.overlay-control[data-pressed] .overlay-mode-dot {
+.overlay-control[data-pressed] .overlay-mode-dot,
+[data-holding='true'] > .overlay-mode-dot {
   border-color: #10b981;
   background: #10b981;
 }
@@ -313,21 +350,13 @@
   color: var(--color-muted-foreground);
 }
 .legacy-unavailable[data-mode] {
-  flex-direction: row;
-  justify-content: center;
-  gap: 6px;
-  padding: 4px 6px;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 0 10px;
+  font-size: 12px;
 }
 .legacy-unavailable[data-mode] .overlay-label {
-  font-size: calc(11px * var(--widget-text-scale, 1));
-  color: inherit;
-}
-.legacy-unavailable[data-mode] > .overlay-mode-icon {
-  width: 20px;
-  height: 20px;
-}
-.legacy-unavailable .overlay-mode-state {
-  font-weight: 400;
+  font-size: 12px;
   color: var(--color-muted-foreground);
 }
 .legacy-unavailable[data-mode][data-reading-state='stale'] .overlay-mode-state {
@@ -540,15 +569,6 @@
   }
 }
 @container (max-width: 110px) {
-  .overlay-mode-icon {
-    display: none !important;
-  }
-  .overlay-mode-copy {
-    align-items: center;
-  }
-  .overlay-mode-label {
-    text-align: center;
-  }
   [data-widget-type^='thrusterRpm'] .measurement-unit {
     display: none;
   }
@@ -603,9 +623,6 @@
   background: color-mix(in srgb, var(--scene-foreground) 10%, var(--scene-surface));
   color: var(--scene-foreground);
   box-shadow: none;
-}
-.instrument-material .overlay-control:not([data-pressed]) .overlay-mode-state {
-  color: var(--scene-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

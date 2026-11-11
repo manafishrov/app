@@ -144,14 +144,7 @@ it.each([
   const frame = cameraFrame();
   expect(frame.querySelector('video')).not.toBeNull();
   const initialConfig = JSON.stringify(configStore.overlay);
-  const primaryIds = [
-    'connection-status',
-    'stabilization',
-    'depth-hold',
-    'depth',
-    'target-depth',
-    'battery',
-  ];
+  const primaryIds = ['connection-status', 'battery', 'stabilization', 'depth'];
   for (const id of primaryIds) {
     expect(frame.querySelector(`[data-widget-id="${id}"]`)).not.toBeNull();
   }
@@ -189,35 +182,33 @@ const buttonIn = (id: string): HTMLButtonElement => {
   }
   return button;
 };
-it.each([
-  ['stabilization', 'rov.autoStabilization.set'],
-  ['depth-hold', 'rov.depthHold.set'],
-])('toggles the existing %s widget', (id, action) => {
+it('toggles the existing stabilization widget', () => {
   dispose = render(() => <HomePage />, host);
-  const button = buttonIn(id);
+  const button = buttonIn('stabilization');
   const pressed = button.getAttribute('aria-pressed') === 'true';
   button.click();
   return vi.waitFor(() => {
-    expect(invokeAction).toHaveBeenCalledWith(action, 'press', !pressed);
+    expect(invokeAction).toHaveBeenCalledWith('rov.autoStabilization.set', 'press', !pressed);
     expect(button.getAttribute('aria-pressed')).toBe(String(!pressed));
   });
 });
-it('opens the existing desired depth widget by pointer and keyboard entry', () => {
+it('opens depth hold from the depth instrument by pointer and keyboard entry', () => {
   dispose = render(() => <HomePage />, host);
-  buttonIn('target-depth').click();
+  buttonIn('depth').click();
   return vi
     .waitFor(() => {
       expect(document.querySelectorAll('.depth-adjustment input')).toHaveLength(1);
       expect(document.activeElement).toBe(document.querySelector('.depth-adjustment input'));
     })
     .then(() => {
-      const done = document.querySelector<HTMLButtonElement>('.depth-editor-footer button');
-      if (!done) {
-        throw new Error('Done button missing');
+      const primary = document.querySelector<HTMLButtonElement>('.depth-editor-primary');
+      if (!primary) {
+        throw new Error('Primary depth hold action missing');
       }
-      done.click();
+      primary.click();
       return vi.waitFor(() => {
-        expect(document.activeElement).toBe(buttonIn('target-depth'));
+        expect(invokeAction).toHaveBeenCalledWith('rov.depthHold.set', 'press', true);
+        expect(document.activeElement).toBe(buttonIn('depth'));
       });
     })
     .then(() => {
@@ -232,9 +223,9 @@ it('renders a saved custom layout without adding primary widgets or changing its
   if (!layout) {
     throw new Error('Default layout missing');
   }
-  const widget = layout.widgets.find((item) => item.id === 'target-depth');
+  const widget = layout.widgets.find((item) => item.id === 'depth');
   if (!widget) {
-    throw new Error('Target widget missing');
+    throw new Error('Depth widget missing');
   }
   setConfigStore({
     ...configStore,

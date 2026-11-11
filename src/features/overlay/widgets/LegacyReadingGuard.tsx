@@ -4,8 +4,6 @@ import { Measurement } from '@manafishrov/ui/measurement';
 
 import type { OverlayWidgetType } from '@/stores/overlayTypes';
 
-import { AutoStabilizationIcon } from '@/components/icons/AutoStabilizationIcon';
-import { DepthHoldIcon } from '@/components/icons/DepthHoldIcon';
 import * as m from '@/paraglide/messages';
 import { capabilityStore, type ReadingDescriptor, type ReadingSample } from '@/stores/capabilities';
 
@@ -123,16 +121,9 @@ export const LegacyReadingGuard: Component<{
               />
             }
           >
-            <Show
-              when={props.type === 'depthHold'}
-              fallback={<AutoStabilizationIcon class='overlay-mode-icon' />}
-            >
-              <DepthHoldIcon class='overlay-mode-icon' />
-            </Show>
-            <span class='overlay-mode-copy'>
-              <span class='overlay-mode-label'>{compactLabel(props.type, props.label)}</span>
-              <span class='overlay-mode-state'>{compactStateLabel(state())}</span>
-            </span>
+            <span class='overlay-mode-dot' aria-hidden='true' />
+            <span class='overlay-mode-label'>{compactLabel(props.type, props.label)}</span>
+            <span class='overlay-mode-state'>{compactStateLabel(state())}</span>
           </Show>
         </div>
       }

@@ -28,7 +28,7 @@ const rectOf = (placements: Map<string, Rect>, id: string): Rect => {
 
 it('gives each widget one physical size and multiplies it by a saved enlargement', () => {
   const layout = createDefaultOverlayLayout('Sizes');
-  const reading = layout.widgets.find((widget) => widget.type === 'currentDepth');
+  const reading = layout.widgets.find((widget) => widget.type === 'waterTemperature');
   if (!reading) {
     throw new Error('Missing reading fixture');
   }
@@ -49,19 +49,20 @@ it('gives each widget one physical size and multiplies it by a saved enlargement
 });
 
 it('keeps a saved stack together, in order and at one width', () => {
-  const placements = presentWidgets(createPilotingOverlayLayout('Piloting'), DESKTOP, {
+  const placements = presentWidgets(createDefaultOverlayLayout('Full'), DESKTOP, {
     reference: DESKTOP_CAMERA,
   });
-  const [target, depth, battery] = ['target-depth', 'depth', 'battery'].map((id) =>
-    rectOf(placements, id),
+  const rpms = Array.from({ length: 8 }, (_, index) =>
+    rectOf(placements, `thruster-rpm-${index + 1}`),
   );
-  if (!target || !depth || !battery) {
-    throw new Error('Missing depth bank');
+  for (const [index, rect] of rpms.entries()) {
+    const previous = rpms[index - 1];
+    if (previous) {
+      expect(rect.y).toBe(previous.y + previous.height + 4);
+    }
   }
-  expect(depth.y).toBe(target.y + target.height + 4);
-  expect(battery.y).toBe(depth.y + depth.height + 4);
-  expect(new Set([target.x, depth.x, battery.x]).size).toBe(1);
-  expect(new Set([target.width, depth.width, battery.width]).size).toBe(1);
+  expect(new Set(rpms.map((rect) => rect.x)).size).toBe(1);
+  expect(new Set(rpms.map((rect) => rect.width)).size).toBe(1);
 });
 
 const SCENES: readonly (readonly [Rect, Rect])[] = [
@@ -109,10 +110,8 @@ it('keeps desktop instruments on the image where the editor shows them', () => {
   for (const [id, rect] of placements) {
     expect(onImage(rect, DESKTOP_CAMERA), id).toBe(true);
   }
-  // Saved top-right-anchored in its top-left cells, exactly as the editor shows it.
-  expect(rectOf(placements, 'connection-status').x).toBeCloseTo(
-    DESKTOP_CAMERA.x + (DESKTOP_CAMERA.width * 8) / 64 - 100,
-  );
+  // Saved in the top-left corner: the image's corner, inside the edge margin.
+  expect(rectOf(placements, 'connection-status').x).toBeCloseTo(DESKTOP_CAMERA.x + 8);
   expect(rectOf(placements, 'connection-status').y).toBe(8);
   expect(rectOf(placements, 'attitude')).toMatchObject({ width: 164, height: 164 });
   expect(JSON.stringify(layout)).toBe(saved);
