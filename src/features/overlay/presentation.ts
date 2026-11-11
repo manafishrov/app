@@ -186,13 +186,17 @@ const variants = (stack: readonly Item[]): Item[][] => {
 const isFree = (rect: Rect, occupied: readonly Rect[]): boolean =>
   !occupied.some((other) => intersects(rect, other));
 
+/** The free-space search clamps to its bounds; a clamped stack would still render at full size. */
+const holds = (rect: Rect, stack: readonly Item[]): boolean => {
+  const size = extent(stack);
+  return rect.width >= size.width - 0.5 && rect.height >= size.height - 0.5;
+};
+
 type Scene = { bounds: Rect; camera: Rect; occupied: Rect[] };
 type Placement = { stack: Item[]; rect: Rect };
 
-/** A stack saved against an edge slides along it to the nearest free space off the
- * image. Failing that, and for interior stacks, the nearest free space to where the
- * editor shows it. */
-const placeStack = (stack: Item[], layout: OverlayLayout, scene: Scene): Placement => {
+/** The nearest free spot off the image along the stack's saved edges, if any. */
+const alongEdges = (stack: Item[], layout: OverlayLayout, scene: Scene): Placement | undefined => {
   const { bounds, camera, occupied } = scene;
   const blocked = [...occupied, camera];
   const edges = edgesOf(stack, layout);
@@ -200,21 +204,44 @@ const placeStack = (stack: Item[], layout: OverlayLayout, scene: Scene): Placeme
     const wanted = projected(savedRect(variant, layout, camera), edges, bounds);
     const [nearest] = edgeStrips(wanted, edges, bounds)
       .map((strip) => placeRect(wanted, strip, blocked))
-      .filter((rect) => isFree(rect, blocked))
+      .filter((rect) => holds(rect, variant) && isFree(rect, blocked))
       .sort((a, b) => distance(a, wanted) - distance(b, wanted));
     if (nearest) {
       return { stack: variant, rect: nearest };
     }
   }
-  return { stack, rect: placeRect(savedRect(stack, layout, camera), bounds, occupied) };
+  return undef;
 };
 
-const overlaps = (rects: readonly Rect[], obstacles: readonly Rect[]): number =>
+/** A stack saved against an edge slides along it to the nearest free space off the
+ * image. Failing that, and for interior stacks, the nearest free space to where the
+ * editor shows it, at the largest variant the scene can hold. */
+const placeStack = (stack: Item[], layout: OverlayLayout, scene: Scene): Placement => {
+  const { bounds, camera, occupied } = scene;
+  const fallbacks = variants(stack).map((variant) => ({
+    stack: variant,
+    rect: placeRect(savedRect(variant, layout, camera), bounds, occupied),
+  }));
+  return (
+    alongEdges(stack, layout, scene) ??
+    fallbacks.find((placement) => holds(placement.rect, placement.stack)) ??
+    fallbacks.at(-1) ?? { stack, rect: savedRect(stack, layout, camera) }
+  );
+};
+
+/** Overlapping pairs plus widgets that spill out of the scene. */
+const problems = (rects: readonly Rect[], obstacles: readonly Rect[], scene: Rect): number =>
   rects.reduce(
     (count, rect, index) =>
       count +
       [...rects.slice(index + 1), ...obstacles].filter((other) => intersects(rect, other, 0))
-        .length,
+        .length +
+      (rect.x < scene.x ||
+      rect.y < scene.y ||
+      rect.x + rect.width > scene.x + scene.width + 0.5 ||
+      rect.y + rect.height > scene.y + scene.height + 0.5
+        ? 1
+        : 0),
     0,
   );
 
@@ -255,12 +282,12 @@ export const presentWidgets = (
   const camera = options.reference ?? scene;
   const obstacles = options.obstacles ?? [];
   const inner = compose(layout, { bounds: inset(scene, EDGE_INSET), camera }, obstacles);
-  const innerOverlaps = overlaps([...inner.values()], obstacles);
-  if (innerOverlaps === 0) {
+  const innerProblems = problems([...inner.values()], obstacles, scene);
+  if (innerProblems === 0) {
     return inner;
   }
-  // A crowded scene may need the edge margin to keep instruments apart.
+  // A crowded scene may need the edge margin to keep instruments apart and inside.
   const edge = compose(layout, { bounds: scene, camera }, obstacles);
-  return overlaps([...edge.values()], obstacles) < innerOverlaps ? edge : inner;
+  return problems([...edge.values()], obstacles, scene) < innerProblems ? edge : inner;
 };
 /* oxlint-enable no-magic-numbers, id-length, unicorn/no-array-sort */

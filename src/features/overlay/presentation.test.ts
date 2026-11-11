@@ -167,4 +167,31 @@ it('keeps factory widgets apart and inside compact, phone and tablet scenes', ()
     expect(JSON.stringify(layout)).toBe(saved);
   }
 });
+
+it('never accepts a clamped stack that would render past the scene', () => {
+  const layout = createPilotingOverlayLayout('Tall');
+  const [base] = layout.widgets;
+  if (!base) {
+    throw new Error('Missing widget fixture');
+  }
+  const diagram = {
+    ...base,
+    type: 'attitudeScientific' as const,
+    column: 1,
+    columnSpan: 20,
+    rowSpan: 20,
+  };
+  const tall: OverlayLayout = {
+    ...layout,
+    widgets: [
+      { ...diagram, id: 'upper', row: 1 },
+      { ...diagram, id: 'lower', row: 21 },
+    ],
+  };
+  const scene = { x: 0, y: 0, width: 1000, height: 480 };
+  const placements = presentWidgets(tall, scene, {
+    reference: { x: 350, y: 0, width: 300, height: 480 },
+  });
+  expect(strayRects(placements, scene)).toEqual([]);
+});
 /* oxlint-enable no-magic-numbers, id-length */
