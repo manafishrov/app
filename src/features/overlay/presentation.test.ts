@@ -26,8 +26,6 @@ const rectOf = (placements: Map<string, Rect>, id: string): Rect => {
   return rect;
 };
 
-const overlapsCamera = (rect: Rect, camera: Rect): boolean => intersects(rect, camera, 0);
-
 it('gives each widget one physical size and multiplies it by a saved enlargement', () => {
   const layout = createDefaultOverlayLayout('Sizes');
   const reading = layout.widgets.find((widget) => widget.type === 'currentDepth');
@@ -66,63 +64,6 @@ it('keeps a saved stack together, in order and at one width', () => {
   expect(new Set([target.width, depth.width, battery.width]).size).toBe(1);
 });
 
-it('moves edge stacks flush to the desktop letterbox instead of over the image', () => {
-  const layout = createPilotingOverlayLayout('Piloting');
-  const saved = JSON.stringify(layout);
-  const placements = presentWidgets(layout, DESKTOP, { reference: DESKTOP_CAMERA });
-  expect(rectOf(placements, 'connection-status')).toMatchObject({ x: 8, y: 8 });
-  expect(rectOf(placements, 'stabilization').x).toBe(8);
-  // The diagram narrows to fit the margin rather than straddle the image edge.
-  expect(rectOf(placements, 'attitude')).toMatchObject({ x: 1320, width: 112 });
-  expect(rectOf(placements, 'battery')).toMatchObject({ x: 1316, y: 840 });
-  for (const id of ['connection-status', 'stabilization', 'depth-hold', 'attitude', 'depth']) {
-    expect(overlapsCamera(rectOf(placements, id), DESKTOP_CAMERA), id).toBe(false);
-  }
-  expect(JSON.stringify(layout)).toBe(saved);
-});
-
-it('uses portrait letterboxing around the controls and keeps the image clear', () => {
-  const placements = presentWidgets(createPilotingOverlayLayout('Piloting'), PORTRAIT, {
-    reference: PORTRAIT_CAMERA,
-    obstacles: PORTRAIT_CONTROLS,
-  });
-  for (const id of ['stabilization', 'depth-hold', 'attitude', 'target-depth', 'depth']) {
-    const rect = rectOf(placements, id);
-    expect(overlapsCamera(rect, PORTRAIT_CAMERA), id).toBe(false);
-    expect(
-      PORTRAIT_CONTROLS.some((control) => intersects(rect, control, 0)),
-      id,
-    ).toBe(false);
-  }
-  // At full size, since the letterbox has room for it.
-  expect(rectOf(placements, 'attitude')).toMatchObject({ width: 164, height: 164 });
-});
-
-it('leaves an interior widget where the editor shows it', () => {
-  const layout = createPilotingOverlayLayout('Custom');
-  const [base] = layout.widgets;
-  if (!base) {
-    throw new Error('Missing widget fixture');
-  }
-  const custom: OverlayLayout = {
-    ...layout,
-    widgets: [{ ...base, id: 'custom', column: 30, row: 20, anchor: 'topLeft' }],
-  };
-  const rect = rectOf(presentWidgets(custom, PORTRAIT, { reference: PORTRAIT_CAMERA }), 'custom');
-  expect(rect.x).toBeCloseTo((29 * 390) / 64);
-  expect(rect.y).toBeCloseTo(276 + (19 * 292.5) / 48);
-});
-
-it('places everything inside the editor preview, where the scene is the image', () => {
-  const preview = { x: 0, y: 0, width: 350, height: 262.5 };
-  const placements = presentWidgets(createPilotingOverlayLayout('Piloting'), preview);
-  for (const [id, rect] of placements) {
-    expect(rect.x, id).toBeGreaterThanOrEqual(8);
-    expect(rect.x + rect.width, id).toBeLessThanOrEqual(342);
-  }
-  expect(rectOf(placements, 'connection-status')).toMatchObject({ x: 8, y: 8 });
-});
-
 const SCENES: readonly (readonly [Rect, Rect])[] = [
   [
     { x: 0, y: 0, width: 568, height: 320 },
@@ -154,6 +95,81 @@ const strayRects = (placements: Map<string, Rect>, scene: Rect): string[] =>
     );
     return inside && hits.length === 0 ? [] : [id];
   });
+
+const onImage = (rect: Rect, camera: Rect): boolean =>
+  rect.x >= camera.x &&
+  rect.y >= camera.y &&
+  rect.x + rect.width <= camera.x + camera.width + 0.01 &&
+  rect.y + rect.height <= camera.y + camera.height + 0.01;
+
+it('keeps desktop instruments on the image where the editor shows them', () => {
+  const layout = createPilotingOverlayLayout('Piloting');
+  const saved = JSON.stringify(layout);
+  const placements = presentWidgets(layout, DESKTOP, { reference: DESKTOP_CAMERA });
+  for (const [id, rect] of placements) {
+    expect(onImage(rect, DESKTOP_CAMERA), id).toBe(true);
+  }
+  // Saved top-right-anchored in its top-left cells, exactly as the editor shows it.
+  expect(rectOf(placements, 'connection-status').x).toBeCloseTo(
+    DESKTOP_CAMERA.x + (DESKTOP_CAMERA.width * 8) / 64 - 100,
+  );
+  expect(rectOf(placements, 'connection-status').y).toBe(8);
+  expect(rectOf(placements, 'attitude')).toMatchObject({ width: 164, height: 164 });
+  expect(JSON.stringify(layout)).toBe(saved);
+});
+
+it('keeps portrait instruments on the image and clear of the controls', () => {
+  const placements = presentWidgets(createPilotingOverlayLayout('Piloting'), PORTRAIT, {
+    reference: PORTRAIT_CAMERA,
+    obstacles: PORTRAIT_CONTROLS,
+  });
+  for (const [id, rect] of placements) {
+    expect(onImage(rect, PORTRAIT_CAMERA), id).toBe(true);
+    expect(
+      PORTRAIT_CONTROLS.some((control) => intersects(rect, control, 0)),
+      id,
+    ).toBe(false);
+  }
+  // The diagram follows its smaller cells on a phone image, down to its minimum.
+  expect(rectOf(placements, 'attitude')).toMatchObject({ width: 112, height: 112 });
+});
+
+it('lets only a full image overflow into the space around it instead of overlapping', () => {
+  const phone = { x: 0, y: 0, width: 320, height: 568 };
+  const camera = { x: 0, y: 164, width: 320, height: 240 };
+  const placements = presentWidgets(createDefaultOverlayLayout('Full'), phone, {
+    reference: camera,
+  });
+  expect(strayRects(placements, phone)).toEqual([]);
+  const outside = [...placements.values()].filter((rect) => !onImage(rect, camera));
+  expect(outside.length).toBeGreaterThan(0);
+  expect(outside.length).toBeLessThan(placements.size / 2);
+});
+
+it('leaves an interior widget where the editor shows it', () => {
+  const layout = createPilotingOverlayLayout('Custom');
+  const [base] = layout.widgets;
+  if (!base) {
+    throw new Error('Missing widget fixture');
+  }
+  const custom: OverlayLayout = {
+    ...layout,
+    widgets: [{ ...base, id: 'custom', column: 30, row: 20, anchor: 'topLeft' }],
+  };
+  const rect = rectOf(presentWidgets(custom, PORTRAIT, { reference: PORTRAIT_CAMERA }), 'custom');
+  expect(rect.x).toBeCloseTo((29 * 390) / 64);
+  expect(rect.y).toBeCloseTo(276 + (19 * 292.5) / 48);
+});
+
+it('places everything inside the editor preview, where the scene is the image', () => {
+  const preview = { x: 0, y: 0, width: 350, height: 262.5 };
+  const placements = presentWidgets(createPilotingOverlayLayout('Piloting'), preview);
+  for (const [id, rect] of placements) {
+    expect(rect.x, id).toBeGreaterThanOrEqual(8);
+    expect(rect.x + rect.width, id).toBeLessThanOrEqual(342);
+  }
+  expect(rectOf(placements, 'connection-status')).toMatchObject({ x: 8, y: 8 });
+});
 
 it('keeps factory widgets apart and inside compact, phone and tablet scenes', () => {
   for (const layout of [createDefaultOverlayLayout('Full'), createPilotingOverlayLayout('P')]) {
@@ -193,5 +209,14 @@ it('never accepts a clamped stack that would render past the scene', () => {
     reference: { x: 350, y: 0, width: 300, height: 480 },
   });
   expect(strayRects(placements, scene)).toEqual([]);
+});
+
+it('overflows a stack taller than a short wide-camera image instead of clipping it', () => {
+  const camera = { x: 0, y: 334.2, width: 390, height: 175.6 };
+  const placements = presentWidgets(createDefaultOverlayLayout('Full'), PORTRAIT, {
+    reference: camera,
+    obstacles: PORTRAIT_CONTROLS,
+  });
+  expect(strayRects(placements, PORTRAIT)).toEqual([]);
 });
 /* oxlint-enable no-magic-numbers, id-length */

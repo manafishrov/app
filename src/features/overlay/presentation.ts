@@ -1,14 +1,7 @@
 /* oxlint-disable no-magic-numbers, id-length, unicorn/no-array-sort -- physical sizes and rectangle geometry; sort fresh arrays for older native WebViews */
 import type { OverlayLayout, OverlayWidget } from '@/stores/overlayTypes';
 
-import {
-  distance,
-  EDGE_INSET,
-  inset,
-  intersects,
-  placeRect,
-  type Rect,
-} from '@/features/cockpit/geometry';
+import { EDGE_INSET, inset, intersects, placeRect, type Rect } from '@/features/cockpit/geometry';
 import { getWidgetSizes, SINGLE_LINE_ROWS } from '@/stores/overlayWidgetSizes';
 
 import { WIDGET_CELL_SIZE, WIDGET_GUTTER } from './widgets/WidgetContent';
@@ -83,11 +76,25 @@ const extent = (stack: readonly Item[]): Size => ({
   height: stack.reduce((total, item) => total + item.height + WIDGET_GUTTER, -WIDGET_GUTTER),
 });
 
+/** A diagram follows the size of its saved cells on the image, between its readable
+ * minimum and its reference size; readings keep one size so their type stays legible. */
+const itemOf = (widget: OverlayWidget, cell: Size): Item => {
+  const size = presentationSize(widget);
+  if (!isDiagram(widget)) {
+    return { widget, ...size };
+  }
+  const [minimum] = minimumPresentation(widget);
+  const fitted =
+    Math.min(widget.columnSpan * cell.width, widget.rowSpan * cell.height) - WIDGET_GUTTER;
+  const side = Math.max(minimum, Math.min(size.width, fitted));
+  return { widget, width: side, height: side };
+};
+
 /** Widgets saved in one column on consecutive rows read as one stack, in saved order. */
-const stacksOf = (widgets: readonly OverlayWidget[]): Item[][] => {
+const stacksOf = (widgets: readonly OverlayWidget[], cell: Size): Item[][] => {
   const stacks: Item[][] = [];
   for (const widget of [...widgets].sort((a, b) => a.row - b.row)) {
-    const item = { widget, ...presentationSize(widget) };
+    const item = itemOf(widget, cell);
     const stack = stacks.find((candidate) => {
       const last = candidate.at(-1);
       return (
@@ -136,40 +143,6 @@ const savedRect = (stack: readonly Item[], layout: OverlayLayout, camera: Rect):
   };
 };
 
-type Edges = { left: boolean; right: boolean; top: boolean; bottom: boolean };
-
-/** The scene edges a stack was saved against. */
-const edgesOf = (stack: readonly Item[], layout: OverlayLayout): Edges => {
-  const touches = (test: (widget: OverlayWidget) => boolean): boolean =>
-    stack.some(({ widget }) => test(widget));
-  return {
-    left: touches((widget) => widget.column === 1),
-    right: touches((widget) => widget.column + widget.columnSpan - 1 === layout.columns),
-    top: touches((widget) => widget.row === 1),
-    bottom: touches((widget) => widget.row + widget.rowSpan - 1 === layout.rows),
-  };
-};
-
-/** The saved rectangle moved flush against each of its edges. */
-const projected = (rect: Rect, edges: Edges, bounds: Rect): Rect => {
-  const x = edges.left ? bounds.x : bounds.x + bounds.width - rect.width;
-  const y = edges.top ? bounds.y : bounds.y + bounds.height - rect.height;
-  return {
-    ...rect,
-    x: edges.left || edges.right ? x : rect.x,
-    y: edges.top || edges.bottom ? y : rect.y,
-  };
-};
-
-/** Strips along each edge; a stack may slide only along the edges it was saved against. */
-const edgeStrips = (rect: Rect, edges: Edges, bounds: Rect): Rect[] =>
-  [
-    edges.left && { ...bounds, width: rect.width },
-    edges.right && { ...bounds, x: bounds.x + bounds.width - rect.width, width: rect.width },
-    edges.top && { ...bounds, height: rect.height },
-    edges.bottom && { ...bounds, y: bounds.y + bounds.height - rect.height, height: rect.height },
-  ].filter((strip): strip is Rect => strip !== false);
-
 /** As saved, then with diagrams narrowed, then with diagrams at their minimum. */
 const variants = (stack: readonly Item[]): Item[][] => {
   const narrowed = stack.map((item) =>
@@ -183,53 +156,47 @@ const variants = (stack: readonly Item[]): Item[][] => {
     : [[...stack]];
 };
 
-const isFree = (rect: Rect, occupied: readonly Rect[]): boolean =>
-  !occupied.some((other) => intersects(rect, other));
-
 /** The free-space search clamps to its bounds; a clamped stack would still render at full size. */
 const holds = (rect: Rect, stack: readonly Item[]): boolean => {
   const size = extent(stack);
   return rect.width >= size.width - 0.5 && rect.height >= size.height - 0.5;
 };
 
-type Scene = { bounds: Rect; camera: Rect; occupied: Rect[] };
+const isFree = (rect: Rect, occupied: readonly Rect[]): boolean =>
+  !occupied.some((other) => intersects(rect, other));
+
+/** `bounds` is the visible image; `outer` the safe scene around it. */
+type Scene = { bounds: Rect; outer: Rect; camera: Rect; occupied: Rect[] };
 type Placement = { stack: Item[]; rect: Rect };
 
-/** The nearest free spot off the image along the stack's saved edges, if any. */
-const alongEdges = (stack: Item[], layout: OverlayLayout, scene: Scene): Placement | undefined => {
-  const { bounds, camera, occupied } = scene;
-  const blocked = [...occupied, camera];
-  const edges = edgesOf(stack, layout);
-  for (const variant of variants(stack)) {
-    const wanted = projected(savedRect(variant, layout, camera), edges, bounds);
-    const [nearest] = edgeStrips(wanted, edges, bounds)
-      .map((strip) => placeRect(wanted, strip, blocked))
-      .filter((rect) => holds(rect, variant) && isFree(rect, blocked))
-      .sort((a, b) => distance(a, wanted) - distance(b, wanted));
-    if (nearest) {
-      return { stack: variant, rect: nearest };
-    }
-  }
-  return undef;
-};
-
-/** A stack saved against an edge slides along it to the nearest free space off the
- * image. Failing that, and for interior stacks, the nearest free space to where the
- * editor shows it, at the largest variant the scene can hold. */
+/** Where the editor shows the stack, moved only as far as it must to clear the
+ * controls and other stacks, at the largest variant that fits free on the image.
+ * Only a full image lets a stack overflow into the space around it instead of
+ * overlapping; a clamped rectangle is never used, since widgets render at full size. */
 const placeStack = (stack: Item[], layout: OverlayLayout, scene: Scene): Placement => {
-  const { bounds, camera, occupied } = scene;
-  const fallbacks = variants(stack).map((variant) => ({
-    stack: variant,
-    rect: placeRect(savedRect(variant, layout, camera), bounds, occupied),
-  }));
+  const { bounds, outer, camera, occupied } = scene;
+  const within = (area: Rect): Placement[] =>
+    variants(stack).map((variant) => ({
+      stack: variant,
+      rect: placeRect(savedRect(variant, layout, camera), area, occupied),
+    }));
+  const whole = (placement: Placement): boolean => holds(placement.rect, placement.stack);
+  const free = (placement: Placement): boolean =>
+    whole(placement) && isFree(placement.rect, occupied);
+  const onImage = within(bounds);
+  const around = within(outer);
   return (
-    alongEdges(stack, layout, scene) ??
-    fallbacks.find((placement) => holds(placement.rect, placement.stack)) ??
-    fallbacks.at(-1) ?? { stack, rect: savedRect(stack, layout, camera) }
+    onImage.find((placement) => free(placement)) ??
+    around.find((placement) => free(placement)) ??
+    onImage.find((placement) => whole(placement)) ??
+    around.find((placement) => whole(placement)) ?? {
+      stack,
+      rect: savedRect(stack, layout, camera),
+    }
   );
 };
 
-/** Overlapping pairs plus widgets that spill out of the scene. */
+/** Overlapping pairs plus widgets that spill out of the safe scene. */
 const problems = (rects: readonly Rect[], obstacles: readonly Rect[], scene: Rect): number =>
   rects.reduce(
     (count, rect, index) =>
@@ -264,7 +231,11 @@ const compose = (
   const occupied = [...obstacles];
   const placements = new Map<string, Rect>();
   // Larger stacks claim their space first; small ones fit around them.
-  for (const stack of stacksOf(layout.widgets).sort((a, b) => area(b) - area(a))) {
+  const cell = {
+    width: scene.camera.width / layout.columns,
+    height: scene.camera.height / layout.rows,
+  };
+  for (const stack of stacksOf(layout.widgets, cell).sort((a, b) => area(b) - area(a))) {
     const placement = placeStack(stack, layout, { ...scene, occupied });
     occupied.push(placement.rect);
     unstack(placement, placements);
@@ -272,7 +243,21 @@ const compose = (
   return placements;
 };
 
+/** The part of the camera image inside the safe scene. */
+const visibleImage = (scene: Rect, camera: Rect): Rect => {
+  const x = Math.max(scene.x, camera.x);
+  const y = Math.max(scene.y, camera.y);
+  return {
+    x,
+    y,
+    width: Math.max(0, Math.min(scene.x + scene.width, camera.x + camera.width) - x),
+    height: Math.max(0, Math.min(scene.y + scene.height, camera.y + camera.height) - y),
+  };
+};
+
 /** Rendering only: saved positions, footprints and identities are never rewritten.
+ * Widgets stay on the visible image, where the layout editor shows them, unless
+ * the image is too full to hold them without overlapping.
  * `scene` is the safe area, `reference` the camera image, in the same coordinates. */
 export const presentWidgets = (
   layout: OverlayLayout,
@@ -280,14 +265,19 @@ export const presentWidgets = (
   options: { obstacles?: readonly Rect[]; reference?: Rect } = {},
 ): Map<string, Rect> => {
   const camera = options.reference ?? scene;
+  const image = visibleImage(scene, camera);
   const obstacles = options.obstacles ?? [];
-  const inner = compose(layout, { bounds: inset(scene, EDGE_INSET), camera }, obstacles);
+  const inner = compose(
+    layout,
+    { bounds: inset(image, EDGE_INSET), outer: inset(scene, EDGE_INSET), camera },
+    obstacles,
+  );
   const innerProblems = problems([...inner.values()], obstacles, scene);
   if (innerProblems === 0) {
     return inner;
   }
   // A crowded scene may need the edge margin to keep instruments apart and inside.
-  const edge = compose(layout, { bounds: scene, camera }, obstacles);
+  const edge = compose(layout, { bounds: image, outer: scene, camera }, obstacles);
   return problems([...edge.values()], obstacles, scene) < innerProblems ? edge : inner;
 };
 /* oxlint-enable no-magic-numbers, id-length, unicorn/no-array-sort */
