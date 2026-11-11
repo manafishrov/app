@@ -8,8 +8,8 @@ import { getWidgetSizes, SINGLE_LINE_ROWS } from '@/stores/overlayWidgetSizes';
 import { WIDGET_CELL_SIZE, WIDGET_GUTTER } from './widgets/WidgetContent';
 
 const [undef] = [] as undefined[];
-/** Controls are compact for a mouse and keep the 44px minimum for touch. */
-const CONTROL_HEIGHT = isMobile ? 44 : 32;
+/** A 32px button for a mouse and 44px for touch, inside the surface's 1px border. */
+const CONTROL_HEIGHT = isMobile ? 46 : 34;
 const HALF = 0.5;
 const ANCHORS = {
   topLeft: [0, 0],
