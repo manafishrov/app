@@ -1,6 +1,5 @@
 import type { Component, JSX } from 'solid-js';
 
-import { AttitudeReadings } from '../AttitudeReadings';
 import {
   CIRCLE_RADIUS_OFFSET,
   CIRCLE_STROKE_WIDTH,
@@ -8,7 +7,7 @@ import {
   VIEWBOX_OFFSET,
   VIEWBOX_SIZE,
 } from './constants';
-import { ActualIndicator, DesiredIndicator, PitchLines, YawLines } from './Parts';
+import { ActualIndicator, DesiredIndicator, InfoTexts, PitchLines, YawLines } from './Parts';
 
 type ScientificAttitudeIndicatorProps = {
   size: number;
@@ -30,10 +29,13 @@ const ScientificAttitudeIndicator: Component<ScientificAttitudeIndicatorProps> =
     props.autoStabilization ? computeScientificDeltaYaw(props.desiredYaw, props.yaw) : 0;
 
   return (
-    <div class='overlay-surface attitude-instrument' style={props.style}>
+    <div
+      class='overlay-surface overflow-hidden'
+      style={{ width: `${props.size}px`, height: `${props.size}px`, ...props.style }}
+    >
       <svg
-        class='attitude-diagram'
-        aria-hidden='true'
+        width={props.size}
+        height={props.size}
         viewBox={`-${props.size * VIEWBOX_OFFSET} -${props.size * VIEWBOX_OFFSET} ${props.size * VIEWBOX_SIZE} ${props.size * VIEWBOX_SIZE}`}
       >
         <circle
@@ -54,13 +56,14 @@ const ScientificAttitudeIndicator: Component<ScientificAttitudeIndicatorProps> =
           deltaYaw={deltaYaw()}
         />
         <ActualIndicator size={props.size} pitch={props.pitch} roll={props.roll} />
+        <InfoTexts
+          size={props.size}
+          pitch={props.pitch}
+          roll={props.roll}
+          deltaYaw={deltaYaw()}
+          autoStabilization={props.autoStabilization}
+        />
       </svg>
-      <AttitudeReadings
-        pitch={props.pitch}
-        roll={props.roll}
-        deltaYaw={deltaYaw()}
-        autoStabilization={props.autoStabilization}
-      />
     </div>
   );
 };

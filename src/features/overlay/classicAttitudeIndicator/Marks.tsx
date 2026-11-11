@@ -1,18 +1,7 @@
 import type { Component } from 'solid-js';
 
 import { CONST, ROLL_TICKS, type SubProps } from './constants';
-import {
-  MIN_LABEL_LINE_WIDTH,
-  getArcRadius,
-  getDeltaYaw,
-  getLabeledPitchLineWidth,
-  getPitchLines,
-  getPitchScale,
-  getTextSize,
-} from './math';
-
-const COMPACT_PITCH_STEP = 30;
-const PITCH_LABEL_STEP = 20;
+import { getArcRadius, getDeltaYaw, getPitchLines, getPitchScale, getTextSize } from './math';
 
 const PitchLabel: Component<{
   size: number;
@@ -45,37 +34,27 @@ const PitchLabel: Component<{
   </>
 );
 
-const PitchLine: Component<{ size: number; center: number; deg: number; pitch: number }> = (
-  props,
-) => {
+const PitchLine: Component<{ size: number; center: number; deg: number }> = (props) => {
   const isLong = Math.abs(props.deg) % CONST.P_MOD === 0;
-  const labeledWidth = (): number => getLabeledPitchLineWidth(props.size, props.pitch, props.deg);
-  const showLabel = (): boolean => props.deg % PITCH_LABEL_STEP === 0 && labeledWidth() > 0;
-  const width = (): number => {
-    if (props.deg % PITCH_LABEL_STEP === 0) {
-      // Keep the rung continuous when its label loses clearance at the rim.
-      return labeledWidth() || props.size * MIN_LABEL_LINE_WIDTH;
-    }
-    return props.size * (isLong ? CONST.L_LONG : CONST.L_SHORT);
-  };
-  const posY = (): number => props.center - props.deg * getPitchScale(props.size);
+  const width = isLong ? props.size * CONST.L_LONG : props.size * CONST.L_SHORT;
+  const posY = props.center - props.deg * getPitchScale(props.size);
 
   return (
-    <g data-attitude-detail={props.deg % COMPACT_PITCH_STEP === 0 ? 'major' : 'minor'}>
+    <g>
       <line
-        x1={props.center - width() / CONST.HALF}
-        y1={posY()}
-        x2={props.center + width() / CONST.HALF}
-        y2={posY()}
+        x1={props.center - width / CONST.HALF}
+        y1={posY}
+        x2={props.center + width / CONST.HALF}
+        y2={posY}
         stroke='white'
         stroke-width={props.size * CONST.W_THIN}
       />
-      <Show when={showLabel()}>
+      <Show when={isLong}>
         <PitchLabel
           size={props.size}
           center={props.center}
-          width={width()}
-          posY={posY()}
+          width={width}
+          posY={posY}
           deg={props.deg}
         />
       </Show>
@@ -89,12 +68,7 @@ const RollTickMark: Component<
   const arcRadius = (): number => getArcRadius(props.size);
 
   return (
-    <g
-      data-attitude-detail={
-        props.deg % COMPACT_PITCH_STEP !== 0 && props.type !== 'triangle' ? 'minor' : 'major'
-      }
-      transform={`rotate(${props.deg} ${props.center} ${props.center})`}
-    >
+    <g transform={`rotate(${props.deg} ${props.center} ${props.center})`}>
       <Switch>
         <Match when={props.type === 'triangle'}>
           <polygon
@@ -153,9 +127,7 @@ const PitchLadder: Component<SubProps & { pitch: number; roll: number }> = (prop
         stroke-width={props.size * CONST.W_NORM}
       />
       <For each={getPitchLines()}>
-        {(deg) => (
-          <PitchLine size={props.size} center={props.center} deg={deg} pitch={props.pitch} />
-        )}
+        {(deg) => <PitchLine size={props.size} center={props.center} deg={deg} />}
       </For>
     </g>
   </g>
@@ -186,7 +158,7 @@ const RollIndicator: Component<SubProps & { roll: number }> = (props) => (
 );
 
 const AircraftSymbol: Component<SubProps> = (props) => (
-  <g class='attitude-actual'>
+  <g>
     <line
       x1={props.center - props.size * CONST.AC_OUT}
       y1={props.center}
@@ -242,7 +214,7 @@ const TextOverlays: Component<
         fill='white'
         font-size={getTextSize(props.size, CONST.T_LARGE)}
         text-anchor='start'
-        font-family='var(--font-sans)'
+        font-family='monospace'
         font-variant-numeric='tabular-nums'
       >
         ΔYaw: {getDeltaYaw(props.desiredYaw, props.yaw).toFixed(CONST.DEC)}°
@@ -254,7 +226,7 @@ const TextOverlays: Component<
       fill='white'
       font-size={getTextSize(props.size, CONST.T_LARGE)}
       text-anchor='start'
-      font-family='var(--font-sans)'
+      font-family='monospace'
       font-variant-numeric='tabular-nums'
     >
       Pitch: {props.pitch.toFixed(CONST.DEC)}°
@@ -265,7 +237,7 @@ const TextOverlays: Component<
       fill='white'
       font-size={getTextSize(props.size, CONST.T_LARGE)}
       text-anchor='start'
-      font-family='var(--font-sans)'
+      font-family='monospace'
       font-variant-numeric='tabular-nums'
     >
       Roll: {props.roll.toFixed(CONST.DEC)}°

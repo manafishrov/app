@@ -524,64 +524,8 @@
   cursor: default;
 }
 
-/* Attitude */
-
-.attitude-instrument {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: 3px 6px;
-}
-.attitude-diagram {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-}
-.attitude-readings {
-  display: grid;
-  flex: none;
-  grid-template-columns: minmax(0, 1fr);
-}
-.attitude-readings > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px;
-  min-width: 0;
-}
-.attitude-readings span {
-  font-size: 11px;
-  line-height: 14px;
-  color: var(--color-muted-foreground);
-}
-.attitude-readings strong {
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 16px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Compact widgets */
 
-@container (max-width: 140px) {
-  /* At compact sizes the face communicates orientation; the adjacent numeric
-     readings carry precise angles. Fine graduations cannot be read at this size. */
-  .attitude-diagram text,
-  .attitude-diagram [data-attitude-detail='minor'] {
-    display: none;
-  }
-  .attitude-diagram line,
-  .attitude-diagram circle,
-  .attitude-diagram path {
-    vector-effect: non-scaling-stroke;
-    stroke-width: 1px;
-  }
-  .attitude-diagram .attitude-actual line,
-  .attitude-diagram .attitude-actual path {
-    stroke-width: 1.5px;
-  }
-}
 @container (max-width: 120px) {
   .overlay-reading {
     gap: 2px;

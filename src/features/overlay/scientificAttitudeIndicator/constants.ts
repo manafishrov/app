@@ -37,11 +37,11 @@ export const PITCH_LINES = [
   DEG_60,
   DEG_90,
 ];
-export const PITCH_LINE_OFFSET = 0.35;
+export const PITCH_LINE_OFFSET = 0.4;
 export const PITCH_LINE_STROKE_WIDTH = 0.005;
 export const PITCH_TEXT_OFFSET_X = 0.025;
 export const PITCH_TEXT_OFFSET_Y = 0.025;
-export const PITCH_TEXT_SIZE = 0.085;
+export const PITCH_TEXT_SIZE = 0.05;
 
 export const YAW_LINES = [
   DEG_NEG_180,
@@ -58,7 +58,7 @@ export const YAW_LINE_Y1 = 0.075;
 export const YAW_LINE_Y2 = 0.125;
 export const YAW_LINE_STROKE_WIDTH = 0.01;
 export const YAW_TEXT_Y = 0.17;
-export const YAW_TEXT_SIZE = 0.085;
+export const YAW_TEXT_SIZE = 0.06;
 
 export const DESIRED_LINE_OFFSET = 0.25;
 export const DESIRED_LINE_STROKE_WIDTH = 0.01;
@@ -73,11 +73,11 @@ export const ACTUAL_CIRCLE_RADIUS = 0.02;
 export const ACTUAL_PATH_OFFSET_1 = 0.02;
 export const ACTUAL_PATH_OFFSET_2 = 0.04;
 
-export const INFO_TEXT_X1 = 0.02;
-export const INFO_TEXT_Y1 = 0.015;
-export const INFO_TEXT_Y2 = -0.025;
-export const INFO_TEXT_X2 = 0.02;
-export const INFO_TEXT_SIZE = 0.065;
+export const INFO_TEXT_X1 = 0.1;
+export const INFO_TEXT_Y1 = 0.15;
+export const INFO_TEXT_Y2 = 0.1;
+export const INFO_TEXT_X2 = 0.4;
+export const INFO_TEXT_SIZE = 0.06;
 
 const YAW_TEXT_TRANSLATE_Y_180 = 2;
 const YAW_TEXT_TRANSLATE_Y_0 = -2;

@@ -45,8 +45,9 @@ const readingTextScale = (widget: WidgetContentProps['widget']): number => {
 };
 
 /** Every instrument uses the same reference cell, typography and gutter. */
+/** Attitude diagrams draw at a fixed square size and are scaled as a whole. */
 const isFluid = (widget: WidgetContentProps['widget']): boolean =>
-  widget.type !== 'attitudeModel3D';
+  !widget.type.startsWith('attitude');
 
 const measureContent = (
   slot: () => HTMLDivElement | undefined,

@@ -83,8 +83,8 @@ const extent = (stack: readonly Item[]): Size => ({
   height: stack.reduce((total, item) => total + item.height + WIDGET_GUTTER, -WIDGET_GUTTER),
 });
 
-/** A diagram follows the size of its saved cells on the image, between its readable
- * minimum and its reference size; readings keep one size so their type stays legible. */
+/** A diagram follows the size of its saved cells on the image, never below its readable
+ * minimum; readings keep one size so their type stays legible. */
 const itemOf = (widget: OverlayWidget, cell: Size): Item => {
   const size = presentationSize(widget);
   if (!isDiagram(widget)) {
@@ -93,7 +93,7 @@ const itemOf = (widget: OverlayWidget, cell: Size): Item => {
   const [minimum] = minimumPresentation(widget);
   const fitted =
     Math.min(widget.columnSpan * cell.width, widget.rowSpan * cell.height) - WIDGET_GUTTER;
-  const side = Math.max(minimum, Math.min(size.width, fitted));
+  const side = Math.max(minimum, fitted);
   return { widget, width: side, height: side };
 };
 

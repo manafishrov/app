@@ -113,7 +113,9 @@ it('keeps desktop instruments on the image where the editor shows them', () => {
   // Saved in the top-left corner: the image's corner, inside the edge margin.
   expect(rectOf(placements, 'connection-status').x).toBeCloseTo(DESKTOP_CAMERA.x + 8);
   expect(rectOf(placements, 'connection-status').y).toBe(8);
-  expect(rectOf(placements, 'attitude')).toMatchObject({ width: 164, height: 164 });
+  // The diagram fills its saved 14 by 14 cells, as in the editor.
+  const side = Math.min((14 * DESKTOP_CAMERA.width) / 64, (14 * DESKTOP_CAMERA.height) / 48) - 4;
+  expect(rectOf(placements, 'attitude')).toMatchObject({ width: side, height: side });
   expect(JSON.stringify(layout)).toBe(saved);
 });
 

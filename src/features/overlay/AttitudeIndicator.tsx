@@ -85,7 +85,7 @@ const AttitudeIndicator: Component<AttitudeIndicatorProps> = (props) => {
   }));
 
   return (
-    <div class={isVisible() ? 'flex h-full w-full' : 'hidden'}>
+    <div class={isVisible() ? 'flex' : 'hidden'}>
       <AttitudeStyles style={props.style} shared={shared()} />
     </div>
   );
