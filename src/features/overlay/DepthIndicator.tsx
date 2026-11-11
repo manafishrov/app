@@ -10,8 +10,8 @@ import { rovTelemetryStore } from '@/stores/rovTelemetry';
 
 import { DesiredDepthPopover } from './DesiredDepthPopover';
 import { useOverlayContentVisible } from './OverlayPreview';
-import { compactStateLabel, useLegacyReadingState } from './widgets/LegacyReadingGuard';
-import { readingStateLabel } from './widgets/readingFreshness';
+import { useLegacyReadingState } from './widgets/LegacyReadingGuard';
+import { compactStateLabel, readingStateLabel } from './widgets/readingFreshness';
 
 /** Hold state is only shown while its own reading is current. */
 const holdText = (known: boolean): string => {
@@ -52,7 +52,7 @@ const DepthInstrument: Component = () => {
           </Show>
         </span>
         <span class='depth-instrument-hold' data-holding={holdKnown() && rovStatusStore.depthHold}>
-          <span class='overlay-mode-dot' aria-hidden='true' />
+          <span class='overlay-lamp' aria-hidden='true' />
           {holdText(holdKnown())}
         </span>
       </span>

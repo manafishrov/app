@@ -9,6 +9,8 @@
   --scene-surface: color-mix(in srgb, var(--instrument) 94%, transparent);
   --scene-line: var(--instrument-border);
   --scene-text-shadow: 0 1px 2px #000b;
+  /* Engaged modes and live links. One colour, used only for lamps. */
+  --instrument-active: #5fcf8e;
   --cockpit-gap: 0.5rem;
   --touch-min: 2.75rem;
   /* Compact hit size for a mouse; touch keeps the 44px minimum. */

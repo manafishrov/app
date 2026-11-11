@@ -151,7 +151,7 @@ const DepthEditor = (props: { setInput: (input: HTMLInputElement) => void }): JS
     <div class='depth-editor-header'>
       <PopoverTitle class='text-sm font-semibold'>{m.cockpit_depth_hold_title()}</PopoverTitle>
       <span class='depth-editor-state' data-holding={rovStatusStore.depthHold}>
-        <span class='overlay-mode-dot' aria-hidden='true' />
+        <span class='overlay-lamp' aria-hidden='true' />
         {rovStatusStore.depthHold ? m.cockpit_depth_hold_holding() : m.overlay_mode_off()}
       </span>
     </div>

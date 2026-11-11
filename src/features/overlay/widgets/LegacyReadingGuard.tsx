@@ -8,7 +8,12 @@ import * as m from '@/paraglide/messages';
 import { capabilityStore, type ReadingDescriptor, type ReadingSample } from '@/stores/capabilities';
 
 import { useIsOverlayPreview } from '../OverlayPreview';
-import { readingStateLabel, useReadingFreshness, type ReadingState } from './readingFreshness';
+import {
+  compactStateLabel,
+  readingStateLabel,
+  useReadingFreshness,
+  type ReadingState,
+} from './readingFreshness';
 
 const [undef] = [] as undefined[];
 const ATTITUDE = [
@@ -80,19 +85,6 @@ export const useLegacyReadingState = (type: OverlayWidgetType): (() => ReadingSt
       : (readings.map((reading) => reading.state()).find((state) => state !== 'ready') ?? 'ready');
 };
 
-export const compactStateLabel = (state: ReadingState): string => {
-  if (state === 'unavailable') {
-    return m.overlay_state_unavailable_short();
-  }
-  if (state === 'empty') {
-    return m.overlay_state_empty_short();
-  }
-  if (state === 'failed') {
-    return m.overlay_state_failed_short();
-  }
-  return readingStateLabel(state);
-};
-
 /** Gate legacy projected values at their shared render boundary, including attitude canvases. */
 export const LegacyReadingGuard: Component<{
   type: OverlayWidgetType;
@@ -121,7 +113,7 @@ export const LegacyReadingGuard: Component<{
               />
             }
           >
-            <span class='overlay-mode-dot' aria-hidden='true' />
+            <span class='overlay-lamp' aria-hidden='true' />
             <span class='overlay-mode-label'>{compactLabel(props.type, props.label)}</span>
             <span class='overlay-mode-state'>{compactStateLabel(state())}</span>
           </Show>

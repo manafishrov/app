@@ -75,6 +75,20 @@ export const readingStateLabel = (state: ReadingState): string => {
   }
 };
 
+/** Short enough for a one-line reading; the full state stays in the accessible name. */
+export const compactStateLabel = (state: ReadingState): string => {
+  if (state === 'unavailable') {
+    return m.overlay_state_unavailable_short();
+  }
+  if (state === 'empty') {
+    return m.overlay_state_empty_short();
+  }
+  if (state === 'failed') {
+    return m.overlay_state_failed_short();
+  }
+  return readingStateLabel(state);
+};
+
 const scheduleFreshness = (expiresIn: number | null, update: () => void): (() => void) => {
   const interval = setInterval(update, SECOND_MS);
   const timeout = expiresIn === null ? null : setTimeout(update, Math.ceil(expiresIn));

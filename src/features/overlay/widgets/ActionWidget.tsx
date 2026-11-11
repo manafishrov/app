@@ -1,7 +1,5 @@
 import type { Component, JSX } from 'solid-js';
 
-import PlayIcon from '~icons/material-symbols/play-arrow';
-
 import type { OverlayWidget } from '@/stores/overlayTypes';
 
 import { useIsOverlayPreview } from '@/features/overlay/OverlayPreview';
@@ -98,8 +96,7 @@ export const ActionWidget: Component<{ widget: OverlayWidget }> = (props) => {
       onBlur={activation.release}
       {...keyboardHandlers(activation)}
     >
-      <PlayIcon class='size-3 shrink-0' />
-      <span class='min-w-0 truncate'>{props.widget.options.label ?? id()}</span>
+      <span class='overlay-action-label'>{props.widget.options.label ?? id()}</span>
     </button>
   );
 };

@@ -97,9 +97,11 @@ it('restarts a ping for repeated true values and lets it expire', () => {
 });
 it('retains a labelled placeholder when a source disappears', () => {
   dispose = render(() => <CapabilityWidget widget={widget} />, host);
-  expect(host.textContent).toContain('No data yet');
+  expect(host.textContent).toContain('No data');
+  expect(host.innerHTML).toContain('No data yet');
   resetCapabilities();
-  expect(host.textContent).toContain('Unavailable');
+  expect(host.textContent).toContain('N/A');
+  expect(host.innerHTML).toContain('Unavailable');
   expect(host.textContent).toContain('Water');
 });
 it('releases a keyboard-held widget action exactly once', () => {
@@ -138,7 +140,8 @@ it('shows explicit unavailability for a null sensor sample', () => {
     version: 1,
     samples: [{ id: 'water.wet', value: null, sequence: 1, timestamp: Date.now() }],
   });
-  expect(host.textContent).toContain('Unavailable');
+  expect(host.textContent).toContain('N/A');
+  expect(host.innerHTML).toContain('Unavailable');
   expect(host.querySelector('.overlay-capability-light')).toBeNull();
 });
 
@@ -178,7 +181,7 @@ it('shows a manual reading age without confusing dry with no data or stale', () 
     ),
     host,
   );
-  expect(host.textContent).toContain('No data yet');
+  expect(host.innerHTML).toContain('No data yet');
   receiveCapabilitySamples({
     version: 1,
     samples: [
@@ -222,7 +225,8 @@ it('distinguishes a failed script from an inactive sensor light', () => {
     ...catalog,
     customActions: [{ ...catalog.customActions[0], status: 'error', error: 'GPIO read failed' }],
   });
-  expect(host.textContent).toContain('Reading failed');
+  expect(host.textContent).toContain('Error');
+  expect(host.innerHTML).toContain('Reading failed');
   expect(host.querySelector('.overlay-capability-light')).toBeNull();
 });
 

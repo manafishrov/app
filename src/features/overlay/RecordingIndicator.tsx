@@ -46,7 +46,7 @@ const RecordingIndicator: Component = () => {
       }
     >
       <span class='flex items-center gap-2'>
-        <span class='size-1.5 rounded-full bg-destructive' />
+        <span class='overlay-lamp' data-lit='' data-tone='critical' aria-hidden='true' />
         <span class='overlay-value'>{formatTime(elapsed())}</span>
       </span>
     </div>

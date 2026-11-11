@@ -50,7 +50,7 @@ const StabilizationToggle: Component<StabilizationToggleProps> = (props) => (
           class='overlay-control'
           tabindex={-1}
         >
-          <span class='overlay-mode-dot' aria-hidden='true' />
+          <span class='overlay-lamp' aria-hidden='true' />
           <span class='overlay-mode-label' aria-hidden='true'>
             {props.shortLabel}
           </span>

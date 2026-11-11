@@ -271,7 +271,7 @@
   padding-inline: 10px;
 }
 
-/* Mode toggles are one-line chips: a lit dot and a bright label when engaged. */
+/* Mode toggles are one-line chips: a lit lamp and a bright label when engaged. */
 
 .overlay-controls {
   display: flex;
@@ -316,18 +316,23 @@
   margin-left: auto;
   color: var(--color-muted-foreground);
 }
-.overlay-mode-dot {
+.overlay-lamp {
+  --lamp: var(--instrument-active);
   flex-shrink: 0;
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border: 1px solid currentcolor;
-  border-radius: 50%;
+  border-radius: 1px;
 }
-.overlay-control[data-pressed] .overlay-mode-dot,
-[data-holding='true'] > .overlay-mode-dot {
-  border-color: #10b981;
-  background: #10b981;
+.overlay-lamp[data-tone='critical'] {
+  --lamp: var(--color-destructive);
+}
+.overlay-lamp[data-lit],
+.overlay-control[data-pressed] .overlay-lamp,
+[data-holding='true'] > .overlay-lamp {
+  border-color: var(--lamp);
+  background: var(--lamp);
 }
 
 /* Unavailable built-in readings keep their full footprint. */
@@ -404,9 +409,6 @@
   text-overflow: ellipsis;
   text-align: right;
 }
-.overlay-capability[data-display='badge'] {
-  border-radius: 999px;
-}
 .overlay-capability[data-display='bar'],
 .overlay-capability[data-display='array'] {
   display: grid;
@@ -451,12 +453,16 @@
   text-overflow: ellipsis;
 }
 .overlay-array-cell .overlay-label {
-  font-size: calc(8px * var(--widget-text-scale, 1));
+  font-size: calc(10px * var(--widget-text-scale, 1));
 }
 .overlay-capability-light {
   flex-shrink: 0;
-  color: var(--color-primary);
+  display: flex;
+  color: var(--instrument-active);
   transition: opacity 150ms linear;
+}
+.overlay-capability-light > .overlay-lamp {
+  --lamp: currentcolor;
 }
 .overlay-capability-light[data-warning='warningYellow'] {
   color: #facc15;
@@ -470,10 +476,10 @@
 .overlay-capability-bar {
   display: flex;
   width: 100%;
-  height: 8px;
+  height: 6px;
   overflow: hidden;
-  border-radius: 2px;
-  background: #80808060;
+  border-radius: 1px;
+  background: var(--color-border);
 }
 .overlay-capability-bar > span {
   display: block;
@@ -483,7 +489,7 @@
 .overlay-capability-bar[data-vertical='true'] {
   /* Share the column with the caption instead of pushing it out of the widget. */
   flex: 1;
-  width: 8px;
+  width: 6px;
   height: auto;
   min-height: 0;
   align-items: end;
@@ -493,7 +499,18 @@
 }
 .overlay-action-widget {
   justify-content: center;
+  padding: 2px 8px;
+  font-weight: 500;
+  text-align: center;
   cursor: pointer;
+}
+.overlay-action-label {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 .overlay-action-widget[data-running='true'] {
   color: var(--color-primary);
@@ -609,10 +626,6 @@
 .instrument-material .overlay-controls,
 .instrument-material .overlay-action-widget {
   border-color: var(--scene-line);
-}
-.instrument-material .overlay-capability[data-display='badge'] {
-  border-color: var(--scene-line);
-  border-radius: 999px;
 }
 .instrument-material .overlay-label,
 .instrument-material .overlay-unit {
