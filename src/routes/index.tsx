@@ -21,6 +21,7 @@ import {
 } from '@/input';
 import { isMobile } from '@/lib/platform';
 import { configStore, recordingStore } from '@/stores';
+import { instrumentsShown } from '@/stores/cockpitView';
 import { closeDesiredDepthPopup } from '@/stores/desiredDepthPopup';
 import { deactivateDirectionVector, sendDirectionVector } from '@/tauri';
 
@@ -118,7 +119,6 @@ const HomePage = (): JSXElement => {
   useControlInputs(touchAxes);
   useFullscreenTracking(setIsFullscreen);
 
-  const [details, setDetails] = createSignal(true);
   onCleanup(() => {
     clearCockpit();
   });
@@ -136,24 +136,18 @@ const HomePage = (): JSXElement => {
         <CameraFrame class='cockpit-camera' ref={setFeedbackCamera}>
           <VideoStream />
           <DetectionOverlay />
-          <Show when={details()}>
+          <Show when={instrumentsShown()}>
             <Overlay />
           </Show>
         </CameraFrame>
         <CameraFeedback />
       </div>
-      <div class='cockpit-toolbar'>
-        <Show when={isMobile}>
-          <MobileToolbar details={details()} />
-        </Show>
-        <SceneTools
-          details={details()}
-          toggle={() => {
-            setDetails((previous) => !previous);
-          }}
-        />
-      </div>
+      {/* On desktop these actions live in the title bar. */}
       <Show when={isMobile}>
+        <div class='cockpit-toolbar'>
+          <MobileToolbar details={instrumentsShown()} />
+          <SceneTools />
+        </div>
         <TouchControls axes={touchAxes} />
       </Show>
     </main>

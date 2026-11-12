@@ -13,25 +13,28 @@ import { Portal } from 'solid-js/web';
 import LayersIcon from '~icons/material-symbols/layers-outline';
 
 import { MessageHistory } from '@/features/feedback/MessageHistory';
+import { headerButtonSize } from '@/features/header/buttonSize';
 import { LayoutPicker } from '@/features/overlay/LayoutPicker';
 import { isMobile } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
+import { instrumentsShown, toggleInstruments } from '@/stores/cockpitView';
 
 import { KeyboardReference } from './KeyboardReference';
 
-type SceneToolsProps = { details: boolean; toggle: () => void };
-const SceneActions: Component<SceneToolsProps & { close: () => void }> = (props) => (
+/** `titleBar` styles the trigger as a title bar action instead of a floating scene button. */
+type SceneToolsProps = { titleBar?: boolean };
+const SceneActions: Component<{ close: () => void }> = (props) => (
   <>
     <Button
       variant='ghost'
       size='sm'
-      aria-pressed={props.details}
+      aria-pressed={instrumentsShown()}
       onClick={() => {
-        props.toggle();
+        toggleInstruments();
         props.close();
       }}
     >
-      {props.details ? m.cockpit_hide_instruments() : m.cockpit_show_instruments()}
+      {instrumentsShown() ? m.cockpit_hide_instruments() : m.cockpit_show_instruments()}
     </Button>
     <Link
       class={buttonVariants({ variant: 'ghost', size: 'sm' })}
@@ -44,17 +47,32 @@ const SceneActions: Component<SceneToolsProps & { close: () => void }> = (props)
   </>
 );
 /** A chosen layout should be visible straight away, even with widgets hidden. */
-const SceneLayoutPicker: Component<SceneToolsProps> = (props) => (
+const SceneLayoutPicker: Component = () => (
   <LayoutPicker
     onSelect={() => {
-      if (!props.details) {
-        props.toggle();
+      if (!instrumentsShown()) {
+        toggleInstruments();
       }
     }}
   />
 );
-const CompactSceneMenu: Component<SceneToolsProps> = (props) => {
+const SceneOptions: Component<{ close: () => void }> = (props) => (
+  <PopoverContent class='scene-options w-56 max-w-[calc(100vw-1.5rem)]'>
+    <PopoverTitle class='sr-only'>{m.cockpit_view_options()}</PopoverTitle>
+    <SceneLayoutPicker />
+    <div class='scene-options-actions'>
+      <MessageHistory compact />
+      <Show when={!isMobile}>
+        <KeyboardReference />
+      </Show>
+      <SceneActions close={props.close} />
+    </div>
+  </PopoverContent>
+);
+/** In the title bar the menu is a labelled action; over the scene, an icon button. */
+const CompactSceneMenu: Component<{ titleBar: boolean }> = (props) => {
   const [open, setOpen] = createSignal(false);
+  const close = (): boolean => setOpen(false);
   return (
     <Popover
       open={open()}
@@ -65,37 +83,37 @@ const CompactSceneMenu: Component<SceneToolsProps> = (props) => {
     >
       <PopoverTrigger
         asChild={(trigger) => (
-          <Button
-            {...trigger()}
-            variant='ghost'
-            size='icon'
-            class='scene-tools-trigger cockpit-surface'
-            aria-label={m.cockpit_view_options()}
-            title={m.cockpit_view_options()}
+          <Show
+            when={props.titleBar}
+            fallback={
+              <Button
+                {...trigger()}
+                variant='ghost'
+                size='icon'
+                class='scene-tools-trigger cockpit-surface'
+                aria-label={m.cockpit_view_options()}
+                title={m.cockpit_view_options()}
+              >
+                <LayersIcon aria-hidden='true' />
+              </Button>
+            }
           >
-            <LayersIcon aria-hidden='true' />
-          </Button>
+            <Button
+              {...trigger()}
+              variant='outline'
+              size={headerButtonSize}
+              class='header-action'
+              title={m.cockpit_view_options()}
+            >
+              <LayersIcon aria-hidden='true' />
+              <span>{m.cockpit_view()}</span>
+            </Button>
+          </Show>
         )}
       />
       <Portal>
         <PopoverPositioner>
-          <PopoverContent class='scene-options w-56 max-w-[calc(100vw-1.5rem)]'>
-            <PopoverTitle class='sr-only'>{m.cockpit_view_options()}</PopoverTitle>
-            <SceneLayoutPicker details={props.details} toggle={props.toggle} />
-            <div class='scene-options-actions'>
-              <MessageHistory compact />
-              <Show when={!isMobile}>
-                <KeyboardReference />
-              </Show>
-              <SceneActions
-                details={props.details}
-                toggle={props.toggle}
-                close={() => {
-                  setOpen(false);
-                }}
-              />
-            </div>
-          </PopoverContent>
+          <SceneOptions close={close} />
         </PopoverPositioner>
       </Portal>
     </Popover>
@@ -103,6 +121,6 @@ const CompactSceneMenu: Component<SceneToolsProps> = (props) => {
 };
 export const SceneTools: Component<SceneToolsProps> = (props) => (
   <div class='scene-tools'>
-    <CompactSceneMenu details={props.details} toggle={props.toggle} />
+    <CompactSceneMenu titleBar={props.titleBar === true} />
   </div>
 );

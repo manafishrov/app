@@ -9,9 +9,7 @@ import { isTextEntryTarget } from '@/input/keyboard';
 import * as m from '@/paraglide/messages';
 
 import { getIsMac } from './getIsMac';
-import { RecordingButton } from './RecordingButton';
-import { SettingsLink } from './SettingsLink';
-import { SystemHealthPopover } from './SystemHealthPopover';
+import { HeaderActions } from './HeaderActions';
 
 const FULLSCREEN_UPDATE_DELAY = 100;
 
@@ -280,11 +278,7 @@ export const Header: Component = () => {
           {m.header_app_name()}
         </span>
 
-        <div class='flex items-center gap-1'>
-          <RecordingButton />
-          <SystemHealthPopover isMac={isMac()} />
-          <SettingsLink isMac={isMac()} />
-        </div>
+        <HeaderActions isMac={isMac()} />
       </div>
     </header>
   );
