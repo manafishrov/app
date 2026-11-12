@@ -3,13 +3,12 @@ import type { Component } from 'solid-js';
 import { Button } from '@manafishrov/ui/button';
 import DeleteIcon from '~icons/material-symbols/delete';
 
-import type { WidgetFootprint } from '@/features/overlay/widgets/definitions';
 import type { GridSpan } from '@/stores/overlayLayout';
 import type { OverlayWidget, OverlayWidgetOptions } from '@/stores/overlayTypes';
 
 import { getOverlayWidgetDefinition } from '@/features/overlay/widgets/Registry';
 import * as m from '@/paraglide/messages';
-import { getWidgetSizes } from '@/stores/overlayWidgetSizes';
+import { getWidgetSizes, type WidgetSize, type WidgetSizeName } from '@/stores/overlayWidgetSizes';
 
 import { CapabilityOptions } from './CapabilityOptions';
 
@@ -37,9 +36,15 @@ const RemoveWidgetButton: Component<{ onRemove: () => void }> = (props) => (
   </Button>
 );
 
+const SIZE_LABELS: Record<WidgetSizeName, () => string> = {
+  small: m.overlay_layout_size_small,
+  medium: m.overlay_layout_size_medium,
+  large: m.overlay_layout_size_large,
+};
+
 const WidgetSizes: Component<{
   widget: OverlayWidget;
-  sizes: readonly WidgetFootprint[];
+  sizes: readonly WidgetSize[];
   onSpanChange: (span: GridSpan) => void;
 }> = (props) => (
   <div class='flex flex-wrap gap-1.5' role='group' aria-label={m.overlay_layout_size_title()}>
@@ -60,7 +65,7 @@ const WidgetSizes: Component<{
             props.onSpanChange({ columnSpan: size.columns, rowSpan: size.rows });
           }}
         >
-          {size.columns} × {size.rows}
+          {SIZE_LABELS[size.name]()}
         </Button>
       )}
     </For>
@@ -74,12 +79,7 @@ const WidgetInspector: Component<WidgetInspectorProps> = (props) => {
     const found = definition();
     return props.widget.options.label ?? (found === undef ? props.widget.type : found.label());
   };
-  const sizes = (): readonly WidgetFootprint[] =>
-    /* oxlint-disable unicorn/no-array-sort -- ES2022; sort a fresh copy. */
-    [...getWidgetSizes(props.widget)].sort(
-      (left, right) => left.columns * left.rows - right.columns * right.rows,
-    );
-  /* oxlint-enable unicorn/no-array-sort */
+  const sizes = (): readonly WidgetSize[] => getWidgetSizes(props.widget);
 
   return (
     <section class='flex w-full flex-col gap-2' aria-label={label()}>

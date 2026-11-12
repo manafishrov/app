@@ -98,6 +98,8 @@
    12px cells, 4px gutters. */
 
 .overlay-surface {
+  /* One pixel at the widget size's scale, for spacing that shrinks and grows with its type. */
+  --u: calc(1px * var(--widget-text-scale, 1));
   --overlay-surface-fill: color-mix(in oklab, var(--color-background) 60%, transparent);
   --measurement-scale: var(--widget-text-scale, 1);
   width: 100%;
@@ -156,8 +158,8 @@
 }
 .overlay-reading {
   justify-content: space-between;
-  gap: 8px;
-  padding: 0 8px;
+  gap: calc(8 * var(--u, 1px));
+  padding: 0 calc(8 * var(--u, 1px));
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -223,7 +225,7 @@
   display: grid;
   align-content: center;
   gap: 2px;
-  padding: 6px 10px;
+  padding: calc(6 * var(--u, 1px)) calc(10 * var(--u, 1px));
   text-align: left;
 }
 .depth-instrument-value {
@@ -241,14 +243,14 @@
   color: var(--color-warning);
 }
 .depth-instrument-value > .overlay-unit {
-  margin-left: 3px;
+  margin-left: calc(3 * var(--u, 1px));
   font-size: calc(13px * var(--widget-text-scale, 1));
   letter-spacing: 0;
 }
 .depth-instrument-hold {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(6 * var(--u, 1px));
   font-size: calc(11px * var(--widget-text-scale, 1));
   color: var(--color-muted-foreground);
   white-space: nowrap;
@@ -267,13 +269,13 @@
   min-width: 0;
 }
 .overlay-surface.overlay-connection {
-  padding-inline: 10px;
+  padding-inline: calc(10 * var(--u, 1px));
 }
 [data-widget-type='batteryLevel'] .overlay-reading,
 [data-widget-type='currentDraw'] .overlay-reading {
   justify-content: flex-start;
-  gap: 4px;
-  padding-inline: 10px;
+  gap: calc(4 * var(--u, 1px));
+  padding-inline: calc(10 * var(--u, 1px));
 }
 /* The widget gallery centres a pill in its preview. */
 [data-widget-preview] .overlay-surface {
@@ -283,9 +285,9 @@
 /* Work fills a thin track along the bottom of its reading. */
 .overlay-work-track {
   position: absolute;
-  right: 8px;
-  bottom: 3px;
-  left: 8px;
+  right: calc(8 * var(--u, 1px));
+  bottom: calc(3 * var(--u, 1px));
+  left: calc(8 * var(--u, 1px));
   height: 2px;
   overflow: hidden;
   border-radius: 1px;
@@ -308,15 +310,15 @@
   flex: 1;
   align-items: center;
   justify-content: flex-start;
-  gap: 7px;
+  gap: calc(7 * var(--u, 1px));
   min-width: 0;
   height: 100%;
-  padding: 0 10px;
+  padding: 0 calc(10 * var(--u, 1px));
   border: 0;
   border-radius: 0;
   background: transparent;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: calc(12px * var(--widget-text-scale, 1));
   font-weight: 500;
 }
 .overlay-controls .overlay-control {
@@ -347,8 +349,8 @@
   --lamp: var(--instrument-active);
   flex-shrink: 0;
   display: inline-block;
-  width: 6px;
-  height: 6px;
+  width: calc(6 * var(--u, 1px));
+  height: calc(6 * var(--u, 1px));
   border: 1px solid currentcolor;
   border-radius: 1px;
 }
@@ -370,8 +372,8 @@
   justify-content: space-between;
   overflow: hidden;
   min-width: 0;
-  gap: 4px;
-  padding: 2px 5px;
+  gap: calc(4 * var(--u, 1px));
+  padding: 2px calc(5 * var(--u, 1px));
 }
 .legacy-unavailable > .measurement {
   width: 100%;
@@ -389,12 +391,12 @@
 }
 .legacy-unavailable[data-kind='mode'] {
   justify-content: flex-start;
-  gap: 7px;
-  padding: 0 10px;
-  font-size: 12px;
+  gap: calc(7 * var(--u, 1px));
+  padding: 0 calc(10 * var(--u, 1px));
+  font-size: calc(12px * var(--widget-text-scale, 1));
 }
 .legacy-unavailable[data-kind='mode'] .overlay-label {
-  font-size: 12px;
+  font-size: calc(12px * var(--widget-text-scale, 1));
   color: var(--color-muted-foreground);
 }
 .legacy-unavailable[data-kind='mode'][data-reading-state='stale'] .overlay-mode-state {
@@ -403,7 +405,7 @@
 .legacy-unavailable[data-kind='diagram'] {
   position: relative;
   display: block;
-  padding: 6px 8px;
+  padding: calc(6 * var(--u, 1px)) calc(8 * var(--u, 1px));
 }
 .legacy-dial {
   position: absolute;
@@ -433,9 +435,9 @@
 .overlay-action-widget {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(6 * var(--u, 1px));
   overflow: hidden;
-  padding: 0 8px;
+  padding: 0 calc(8 * var(--u, 1px));
 }
 .overlay-capability > .overlay-label:first-child {
   flex: 1;
@@ -459,16 +461,16 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-content: center;
-  gap: 3px 8px;
-  padding: 4px 8px;
+  gap: calc(3 * var(--u, 1px)) calc(8 * var(--u, 1px));
+  padding: calc(4 * var(--u, 1px)) calc(8 * var(--u, 1px));
 }
 .overlay-capability[data-display='bar'] > .overlay-capability-bar {
   grid-column: 1 / -1;
 }
 .overlay-capability[data-display='verticalBar'] {
   flex-direction: column;
-  gap: 4px;
-  padding: 6px 4px;
+  gap: calc(4 * var(--u, 1px));
+  padding: calc(6 * var(--u, 1px)) calc(4 * var(--u, 1px));
 }
 .overlay-capability[data-display='verticalBar'] > .overlay-label:first-child {
   flex: 0 0 auto;
@@ -484,12 +486,12 @@
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px 8px;
+  gap: calc(4 * var(--u, 1px)) calc(8 * var(--u, 1px));
 }
 .overlay-array-cell {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: calc(6 * var(--u, 1px));
   min-width: 0;
 }
 .overlay-array-cell .overlay-value {
@@ -521,7 +523,7 @@
 .overlay-capability-bar {
   display: flex;
   width: 100%;
-  height: 6px;
+  height: calc(6 * var(--u, 1px));
   overflow: hidden;
   border-radius: 1px;
   background: var(--color-border);
@@ -534,7 +536,7 @@
 .overlay-capability-bar[data-vertical='true'] {
   /* Share the column with the caption instead of pushing it out of the widget. */
   flex: 1;
-  width: 6px;
+  width: calc(6 * var(--u, 1px));
   height: auto;
   min-height: 0;
   align-items: end;
@@ -544,7 +546,7 @@
 }
 .overlay-action-widget {
   justify-content: center;
-  padding: 2px 8px;
+  padding: 2px calc(8 * var(--u, 1px));
   font-weight: 500;
   text-align: center;
   cursor: pointer;

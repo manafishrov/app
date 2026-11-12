@@ -2,7 +2,9 @@ import type { Component, JSXElement } from 'solid-js';
 
 import type { OverlayAnchor, OverlayWidget } from '@/stores/overlayTypes';
 
-import { getWidgetSizes, SINGLE_LINE_ROWS } from '@/stores/overlayWidgetSizes';
+import { widgetSize } from '@/stores/overlayWidgetSizes';
+
+const [undef] = [] as undefined[];
 
 export const WIDGET_CELL_SIZE = 12;
 export const WIDGET_GUTTER = 4;
@@ -27,24 +29,12 @@ type WidgetContentProps = {
   preview?: boolean;
 };
 
-/** Larger readings and capabilities enlarge their contents as well as their surface. */
-const contentMagnification = (widget: WidgetContentProps['widget']): number => {
-  const [base] = getWidgetSizes(widget);
-  if (!base || (widget.type !== 'capability' && base.rows !== SINGLE_LINE_ROWS)) {
-    return 1;
-  }
-  return Math.min(widget.columnSpan / base.columns, widget.rowSpan / base.rows);
+/** Each size draws its content at its own scale; medium is the reference design. */
+const contentScale = (widget: WidgetContentProps['widget']): number => {
+  const size = widgetSize(widget);
+  return size === undef ? 1 : size.scale;
 };
 
-/** Built-in reading hierarchy follows saved enlargement, never incidental slot stretch. */
-const readingTextScale = (widget: WidgetContentProps['widget']): number => {
-  const [base] = getWidgetSizes(widget);
-  return widget.type !== 'capability' && base && base.rows === SINGLE_LINE_ROWS
-    ? contentMagnification(widget)
-    : Number.POSITIVE_INFINITY;
-};
-
-/** Every instrument uses the same reference cell, typography and gutter. */
 /** Attitude diagrams draw at a fixed square size and are scaled as a whole. */
 const isFluid = (widget: WidgetContentProps['widget']): boolean =>
   !widget.type.startsWith('attitude');
@@ -74,32 +64,25 @@ const measureContent = (
 const WidgetContent: Component<WidgetContentProps> = (props) => {
   const [slot, setSlot] = createSignal<HTMLDivElement>();
   const [size, setSize] = createSignal({ width: 0, height: 0 });
-  const width = (): number =>
-    (props.widget.columnSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER) /
-    contentMagnification(props.widget);
-  const height = (): number =>
-    (props.widget.rowSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER) / contentMagnification(props.widget);
+  const width = (): number => props.widget.columnSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER;
+  const height = (): number => props.widget.rowSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER;
 
   measureContent(slot, setSize);
 
   const position = (): Record<string, string> => {
     const [horizontal, vertical] = ANCHORS[props.anchor];
-    const referenceScale = Math.min(
-      size().width / width(),
-      size().height / height(),
-      readingTextScale(props.widget),
-      props.preview === true ? 1 : Number.POSITIVE_INFINITY,
-    );
     if (isFluid(props.widget)) {
-      // Preserve readable text and larger saved sizes without scaling borders
-      // Or shrinking the actual button inside its surface.
       return {
         width: '100%',
         height: '100%',
-        '--widget-text-scale': String(Math.max(1, referenceScale)),
+        '--widget-text-scale': String(contentScale(props.widget)),
       };
     }
-    const scale = referenceScale;
+    const scale = Math.min(
+      size().width / width(),
+      size().height / height(),
+      props.preview === true ? 1 : Number.POSITIVE_INFINITY,
+    );
     return {
       width: `${width()}px`,
       height: `${height()}px`,

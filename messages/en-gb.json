@@ -974,5 +974,8 @@
   "overlay_mode_on": "On",
   "overlay_mode_off": "Off",
   "overlay_pitch_short": "Pitch",
-  "overlay_roll_short": "Roll"
+  "overlay_roll_short": "Roll",
+  "overlay_layout_size_small": "Small",
+  "overlay_layout_size_medium": "Medium",
+  "overlay_layout_size_large": "Large"
 }

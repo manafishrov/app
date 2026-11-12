@@ -155,7 +155,7 @@ header:focus-within { opacity: 1; }
   .settings-section-menu .settings-index { flex: 1; }
   .settings-nav-item { min-height: 2.75rem; }
   .settings-page { padding: 1.5rem 1.25rem calc(3rem + var(--safe-bottom)); }
-  .settings-page button:not([role='radio']), .settings-page input:not([type='checkbox']), .settings-page [data-part='trigger'] { min-height: 2.75rem; }
+  .settings-page button:not([role='radio'], .overlay-remove), .settings-page input:not([type='checkbox']), .settings-page [data-part='trigger'] { min-height: 2.75rem; }
   .settings-page input { font-size: 1rem; }
   .settings-page h1 { font-size: 1.375rem; }
 }

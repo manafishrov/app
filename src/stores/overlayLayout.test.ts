@@ -188,7 +188,7 @@ describe('normaliseLayout', () => {
   it('fits unsupported sizes and clamps placements inside the current grid', () => {
     const invalid = layout([widget({ column: 999, row: 999 })]);
     const result = normaliseLayout(invalid);
-    expect(result.widgets).toMatchObject([{ column: 55, row: 47, columnSpan: 10, rowSpan: 2 }]);
+    expect(result.widgets).toMatchObject([{ column: 57, row: 47, columnSpan: 8, rowSpan: 2 }]);
     expect(normaliseLayout(result)).toEqual(result);
   });
 });

@@ -31,8 +31,8 @@ type DefaultPlacement = [
 const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
   ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topLeft],
   ['recording', OverlayWidgetType.recording, 9, 1, 8, 2, OverlayAnchor.topLeft],
-  ['stabilization', OverlayWidgetType.autoStabilization, 1, 22, 3, 3, OverlayAnchor.left],
-  ['depth-hold', OverlayWidgetType.depthHold, 1, 25, 3, 3, OverlayAnchor.left],
+  ['stabilization', OverlayWidgetType.autoStabilization, 1, 22, 11, 3, OverlayAnchor.left],
+  ['depth-hold', OverlayWidgetType.depthHold, 1, 25, 11, 3, OverlayAnchor.left],
   ['attitude', OverlayWidgetType.attitudeScientific, 1, 35, 14, 14, OverlayAnchor.bottomLeft],
   ['thruster-rpm-1', OverlayWidgetType.thrusterRpm1, 55, 17, 10, 2, OverlayAnchor.bottomRight],
   ['thruster-rpm-2', OverlayWidgetType.thrusterRpm2, 55, 19, 10, 2, OverlayAnchor.bottomRight],
@@ -42,7 +42,7 @@ const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
   ['thruster-rpm-6', OverlayWidgetType.thrusterRpm6, 55, 27, 10, 2, OverlayAnchor.bottomRight],
   ['thruster-rpm-7', OverlayWidgetType.thrusterRpm7, 55, 29, 10, 2, OverlayAnchor.bottomRight],
   ['thruster-rpm-8', OverlayWidgetType.thrusterRpm8, 55, 31, 10, 2, OverlayAnchor.bottomRight],
-  ['depth', OverlayWidgetType.currentDepth, 35, 47, 10, 2, OverlayAnchor.bottomLeft],
+  ['depth', OverlayWidgetType.currentDepth, 35, 43, 10, 6, OverlayAnchor.bottomLeft],
   ['water-temperature', OverlayWidgetType.waterTemperature, 45, 45, 10, 2, OverlayAnchor.right],
   [
     'electronics-temperature',
@@ -69,9 +69,9 @@ const PILOTING_PLACEMENTS: readonly DefaultPlacement[] = [
   ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topLeft],
   ['battery', OverlayWidgetType.batteryLevel, 1, 3, 10, 2, OverlayAnchor.topLeft],
   ['recording', OverlayWidgetType.recording, 11, 1, 8, 2, OverlayAnchor.topLeft],
-  ['stabilization', OverlayWidgetType.autoStabilization, 1, 22, 3, 3, OverlayAnchor.left],
+  ['stabilization', OverlayWidgetType.autoStabilization, 1, 22, 11, 3, OverlayAnchor.left],
   ['attitude', OverlayWidgetType.attitudeScientific, 51, 5, 14, 14, OverlayAnchor.topRight],
-  ['depth', OverlayWidgetType.currentDepth, 55, 47, 10, 2, OverlayAnchor.bottomRight],
+  ['depth', OverlayWidgetType.currentDepth, 55, 43, 10, 6, OverlayAnchor.bottomRight],
 ];
 /* oxlint-enable no-magic-numbers */
 

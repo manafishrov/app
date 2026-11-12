@@ -5,6 +5,7 @@ import type { OverlayLayout } from '@/stores/overlayTypes';
 
 import { intersects, type Rect } from '@/features/cockpit/geometry';
 import { createDefaultOverlayLayout, createPilotingOverlayLayout } from '@/stores/overlayDefaults';
+import { getWidgetSizes } from '@/stores/overlayWidgetSizes';
 
 import { presentWidgets } from './presentation';
 
@@ -26,25 +27,22 @@ const rectOf = (placements: Map<string, Rect>, id: string): Rect => {
   return rect;
 };
 
-it('gives each widget one physical size and multiplies it by a saved enlargement', () => {
+it('renders each widget at exactly its small, medium or large footprint', () => {
   const layout = createDefaultOverlayLayout('Sizes');
   const reading = layout.widgets.find((widget) => widget.type === 'waterTemperature');
   if (!reading) {
     throw new Error('Missing reading fixture');
   }
   for (const scene of [DESKTOP, PORTRAIT]) {
-    const sizes = (
-      [
-        [10, 2],
-        [13, 3],
-        [16, 4],
-      ] as const
-    ).map(([columnSpan, rowSpan]) => {
-      const saved = { ...layout, widgets: [{ ...reading, columnSpan, rowSpan }] };
+    const sizes = getWidgetSizes(reading).map(({ columns, rows }) => {
+      const saved = { ...layout, widgets: [{ ...reading, columnSpan: columns, rowSpan: rows }] };
       return rectOf(presentWidgets(saved, scene), reading.id);
     });
-    expect(sizes.map((rect) => Math.round(rect.width))).toEqual([116, 152, 188]);
-    expect(sizes.map((rect) => rect.height)).toEqual([24, 36, 48]);
+    expect(sizes.map((rect) => [rect.width, rect.height])).toEqual([
+      [92, 20],
+      [116, 20],
+      [152, 32],
+    ]);
   }
 });
 
@@ -133,8 +131,8 @@ it('keeps portrait instruments on the image and clear of the controls', () => {
       id,
     ).toBe(false);
   }
-  // The diagram follows its smaller cells on a phone image, down to its minimum.
-  expect(rectOf(placements, 'attitude')).toMatchObject({ width: 112, height: 112 });
+  // The diagram follows its smaller cells on a phone image, down to its size's minimum.
+  expect(rectOf(placements, 'attitude')).toMatchObject({ width: 120, height: 120 });
 });
 
 it('lets only a full image overflow into the space around it instead of overlapping', () => {
@@ -237,8 +235,8 @@ it('fits a stack into a corner exactly one gutter from a fractionally placed nei
     },
   );
   // Depth is saved at a quarter pixel; power still takes its corner one gutter beside it.
-  expect(rectOf(placements, 'depth')).toMatchObject({ x: 276, y: 318 });
-  expect(rectOf(placements, 'current-draw')).toMatchObject({ x: 396, y: 330 });
+  expect(rectOf(placements, 'depth')).toMatchObject({ x: 276, y: 314 });
+  expect(rectOf(placements, 'current-draw')).toMatchObject({ x: 396, y: 338 });
   for (const rect of placements.values()) {
     expect(Number.isInteger(rect.x) && Number.isInteger(rect.y)).toBe(true);
   }

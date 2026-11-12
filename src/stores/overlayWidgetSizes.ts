@@ -1,88 +1,69 @@
 import type { OverlayWidget, OverlayWidgetOptions, OverlayWidgetType } from './overlayTypes';
 
 export type WidgetFootprint = { columns: number; rows: number };
-type WidgetSizes = readonly [WidgetFootprint, ...WidgetFootprint[]];
+export type WidgetSizeName = 'small' | 'medium' | 'large';
+/** A footprint and the scale its content is drawn at inside it. */
+export type WidgetSize = WidgetFootprint & { name: WidgetSizeName; scale: number };
+type WidgetSizes = readonly [WidgetSize, WidgetSize, WidgetSize];
 type CapabilityDisplay = NonNullable<OverlayWidgetOptions['display']>;
 
-/** Rows a single line of text occupies; readings and statuses start at this height. */
-export const SINGLE_LINE_ROWS = 2;
-
-/*
- * Each list starts with the base footprint: the smallest size, the default when
- * a widget is added, and the size its content is designed at.
- */
 /* oxlint-disable no-magic-numbers -- supported widget footprints */
-const reading = [
-  { columns: 10, rows: 2 },
-  { columns: 13, rows: 3 },
-  { columns: 16, rows: 4 },
-] as const;
-const status = [
-  { columns: 8, rows: 2 },
-  { columns: 10, rows: 3 },
-  { columns: 12, rows: 4 },
-] as const;
-const control = [
-  { columns: 3, rows: 3 },
-  { columns: 4, rows: 4 },
-  { columns: 6, rows: 6 },
-  { columns: 8, rows: 8 },
-] as const;
-const capabilityStatus = [
-  { columns: 12, rows: 2 },
-  { columns: 16, rows: 3 },
-  { columns: 20, rows: 4 },
-] as const;
-const attitude = [
-  { columns: 10, rows: 10 },
-  { columns: 12, rows: 12 },
-  { columns: 14, rows: 14 },
-  { columns: 16, rows: 16 },
-  { columns: 20, rows: 20 },
-  { columns: 24, rows: 24 },
-] as const;
+/** Medium is the reference design. Small keeps an 11px label at about 9.5px, the
+ * least that stays legible over video. */
+const SCALES: Record<WidgetSizeName, number> = { small: 0.86, medium: 1, large: 1.3 };
+
+const named = (name: WidgetSizeName, [columns, rows]: readonly [number, number]): WidgetSize => ({
+  name,
+  columns,
+  rows,
+  scale: SCALES[name],
+});
+/** Every widget offers the same three sizes, small to large, each a footprint
+ * its content fits at that size's scale. */
+const sizes = (
+  small: readonly [number, number],
+  medium: readonly [number, number],
+  large: readonly [number, number],
+): WidgetSizes => [named('small', small), named('medium', medium), named('large', large)];
+
+/** One line: a label and a value. */
+const reading = sizes([8, 2], [10, 2], [13, 3]);
+/** One line sized to short content: link, recording and work. */
+const pill = sizes([6, 2], [8, 2], [10, 3]);
+/** A labelled toggle; touch screens keep it at least 44px tall. */
+const mode = sizes([8, 3], [11, 3], [14, 4]);
+/** Depth's large value with the depth hold state beneath it. */
+const depth = sizes([8, 5], [10, 6], [13, 8]);
+/** A pressable action. */
+const pressable = sizes([7, 3], [8, 4], [11, 5]);
+/** The target depth, its edit mark and its value on one pressable line. */
+const target = sizes([9, 3], [11, 4], [14, 5]);
+/** Diagrams follow their cells on the image, so these are shares of the image. */
+const attitude = sizes([10, 10], [14, 14], [20, 20]);
+const light = sizes([10, 2], [12, 2], [16, 3]);
+
 /** Capability widgets take the shape of how they display their source. */
 const capabilityDisplaySizes: Record<CapabilityDisplay, WidgetSizes> = {
   text: reading,
-  array: [
-    { columns: 24, rows: 6 },
-    { columns: 32, rows: 8 },
-    { columns: 40, rows: 10 },
-  ],
-  badge: [
-    { columns: 8, rows: 4 },
-    { columns: 12, rows: 4 },
-    { columns: 8, rows: 8 },
-  ],
-  status: capabilityStatus,
-  warningYellow: capabilityStatus,
-  warningRed: capabilityStatus,
-  ping: capabilityStatus,
-  bar: [
-    { columns: 12, rows: 4 },
-    { columns: 16, rows: 4 },
-    { columns: 20, rows: 6 },
-  ],
-  verticalBar: [
-    { columns: 4, rows: 8 },
-    { columns: 4, rows: 12 },
-    { columns: 6, rows: 16 },
-  ],
-  button: [
-    { columns: 8, rows: 4 },
-    { columns: 12, rows: 4 },
-    { columns: 8, rows: 8 },
-  ],
+  array: sizes([20, 5], [24, 6], [32, 8]),
+  badge: light,
+  status: light,
+  warningYellow: light,
+  warningRed: light,
+  ping: light,
+  bar: sizes([10, 3], [12, 4], [16, 5]),
+  verticalBar: sizes([4, 6], [5, 8], [6, 12]),
+  button: pressable,
 };
 
 export const overlayWidgetSizes: Record<OverlayWidgetType, WidgetSizes> = {
   capability: reading,
-  connectionStatus: status,
-  recording: status,
-  workIndicator: status,
+  connectionStatus: pill,
+  recording: pill,
+  workIndicator: pill,
   attitudeScientific: attitude,
-  attitudeClassic: attitude,
   attitudeModel3D: attitude,
+  attitudeClassic: attitude,
   thrusterRpm1: reading,
   thrusterRpm2: reading,
   thrusterRpm3: reading,
@@ -91,10 +72,10 @@ export const overlayWidgetSizes: Record<OverlayWidgetType, WidgetSizes> = {
   thrusterRpm6: reading,
   thrusterRpm7: reading,
   thrusterRpm8: reading,
-  autoStabilization: control,
-  depthHold: control,
-  currentDepth: reading,
-  desiredDepth: reading,
+  autoStabilization: mode,
+  depthHold: mode,
+  currentDepth: depth,
+  desiredDepth: target,
   waterTemperature: reading,
   electronicsTemperature: reading,
   batteryLevel: reading,
@@ -102,41 +83,68 @@ export const overlayWidgetSizes: Record<OverlayWidgetType, WidgetSizes> = {
 };
 /* oxlint-enable no-magic-numbers */
 
-const sizesByType = new Map<string, readonly WidgetFootprint[]>(Object.entries(overlayWidgetSizes));
-const sizesByDisplay = new Map<string, readonly WidgetFootprint[]>(
-  Object.entries(capabilityDisplaySizes),
-);
+const sizesByType = new Map<string, WidgetSizes>(Object.entries(overlayWidgetSizes));
+const sizesByDisplay = new Map<string, WidgetSizes>(Object.entries(capabilityDisplaySizes));
 
 const [undef] = [] as undefined[];
 
-/** Footprints a widget may take; capability widgets depend on their display. */
+/** Small, medium and large footprints; capability widgets depend on their display. */
 export const getWidgetSizes = (
   widget: Pick<OverlayWidget, 'type'> & { options?: OverlayWidgetOptions },
-): readonly WidgetFootprint[] => {
+): readonly WidgetSize[] => {
   const display =
     widget.type === 'capability' && widget.options !== undef ? widget.options.display : undef;
   const byDisplay = display === undef ? undef : sizesByDisplay.get(display);
   return byDisplay ?? sizesByType.get(widget.type) ?? [];
 };
 
+/** The size a widget is added at. */
+export const defaultWidgetSize = (
+  widget: Pick<OverlayWidget, 'type'> & { options?: OverlayWidgetOptions },
+): WidgetSize | undefined => getWidgetSizes(widget).find(({ name }) => name === 'medium');
+
+/** The offered size a widget currently has, medium when it has none. */
+export const widgetSize = (
+  widget: Pick<OverlayWidget, 'type' | 'columnSpan' | 'rowSpan'> & {
+    options?: OverlayWidgetOptions;
+  },
+): WidgetSize | undefined =>
+  getWidgetSizes(widget).find(
+    (size) => size.columns === widget.columnSpan && size.rows === widget.rowSpan,
+  ) ?? defaultWidgetSize(widget);
+
 const sizeDistance = (widget: OverlayWidget, size: WidgetFootprint): number =>
   Math.abs(size.columns - widget.columnSpan) + Math.abs(size.rows - widget.rowSpan);
 
-/** Restrict a widget to its supported sizes, preferring the smallest on a tie. */
+/** Toggles and lights were once saved as squares that drew at their medium shape. */
+const isLegacySquare = (widget: OverlayWidget, offered: readonly WidgetSize[]): boolean =>
+  widget.columnSpan === widget.rowSpan && offered.every(({ columns, rows }) => columns !== rows);
+
+const closestSize = (
+  widget: OverlayWidget,
+  offered: readonly WidgetSize[],
+): WidgetSize | undefined => {
+  if (isLegacySquare(widget, offered)) {
+    return defaultWidgetSize(widget);
+  }
+  let [closest] = offered;
+  for (const option of offered) {
+    if (closest === undef || sizeDistance(widget, option) < sizeDistance(widget, closest)) {
+      closest = option;
+    }
+  }
+  return closest;
+};
+
+/** Restrict a widget to its offered sizes, preferring the smallest on a tie. */
 export const fitWidgetSize = (widget: OverlayWidget): OverlayWidget => {
-  const sizes = getWidgetSizes(widget);
-  const [first] = sizes;
+  const offered = getWidgetSizes(widget);
+  const closest = closestSize(widget, offered);
   if (
-    first === undef ||
-    sizes.some((size) => size.columns === widget.columnSpan && size.rows === widget.rowSpan)
+    closest === undef ||
+    offered.some((option) => option.columns === widget.columnSpan && option.rows === widget.rowSpan)
   ) {
     return widget;
-  }
-  let closest = first;
-  for (const size of sizes) {
-    if (sizeDistance(widget, size) < sizeDistance(widget, closest)) {
-      closest = size;
-    }
   }
   return { ...widget, columnSpan: closest.columns, rowSpan: closest.rows };
 };

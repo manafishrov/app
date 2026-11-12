@@ -52,14 +52,14 @@ it('shapes capability widgets after their display', () => {
     expect(columns).toBeGreaterThan(rows);
   }
   expect(fitWidgetSize(capability('text'))).toMatchObject({ columnSpan: 13, rowSpan: 3 });
-  expect(fitWidgetSize(capability('verticalBar'))).toMatchObject({ columnSpan: 4, rowSpan: 8 });
+  expect(fitWidgetSize(capability('verticalBar'))).toMatchObject({ columnSpan: 4, rowSpan: 6 });
   expect(fitWidgetSize(capability('status'))).toMatchObject({ columnSpan: 12, rowSpan: 2 });
 });
 
 it('moves a re-fitted widget aside instead of overlapping its neighbour', () => {
   const saved = layout([
     { ...capability('text'), id: 'upper', row: 1 },
-    { ...capability('verticalBar'), id: 'lower', row: 5, columnSpan: 4, rowSpan: 8 },
+    { ...capability('verticalBar'), id: 'lower', row: 5, columnSpan: 5, rowSpan: 8 },
   ]);
   const changed = structuredClone(saved);
   for (const value of changed.widgets) {
@@ -67,8 +67,30 @@ it('moves a re-fitted widget aside instead of overlapping its neighbour', () => 
   }
   const fitted = normaliseLayout(changed);
   expect(fitted.widgets).toMatchObject([
-    { id: 'upper', column: 5, row: 1, columnSpan: 4, rowSpan: 8 },
-    { id: 'lower', column: 1, row: 5, columnSpan: 4, rowSpan: 8 },
+    { id: 'upper', column: 6, row: 1, columnSpan: 4, rowSpan: 6 },
+    { id: 'lower', column: 1, row: 5, columnSpan: 5, rowSpan: 8 },
   ]);
   expect(normaliseLayout(fitted)).toEqual(fitted);
+});
+
+it('offers every widget a small, medium and large size, added at medium', () => {
+  for (const type of Object.values(OverlayWidgetType)) {
+    const offered = overlayWidgetSizes[type];
+    expect(offered.map(({ name }) => name)).toEqual(['small', 'medium', 'large']);
+    const [small, medium, large] = offered;
+    expect(small.columns * small.rows).toBeLessThan(medium.columns * medium.rows);
+    expect(medium.columns * medium.rows).toBeLessThan(large.columns * large.rows);
+  }
+});
+
+it('keeps a legacy square toggle or light at its medium shape', () => {
+  for (const side of [3, 4, 6, 8]) {
+    expect(
+      fitWidgetSize({
+        ...widget(OverlayWidgetType.autoStabilization),
+        columnSpan: side,
+        rowSpan: side,
+      }),
+    ).toMatchObject({ columnSpan: 11, rowSpan: 3 });
+  }
 });

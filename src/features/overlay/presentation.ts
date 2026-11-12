@@ -12,7 +12,7 @@ import {
   type Rect,
 } from '@/features/cockpit/geometry';
 import { isMobile } from '@/lib/platform';
-import { getWidgetSizes, SINGLE_LINE_ROWS } from '@/stores/overlayWidgetSizes';
+import { widgetSize, type WidgetSizeName } from '@/stores/overlayWidgetSizes';
 
 import { WIDGET_CELL_SIZE, WIDGET_GUTTER } from './widgets/WidgetContent';
 
@@ -32,55 +32,35 @@ const ANCHORS = {
   bottomRight: [1, 1],
 } as const;
 
-const isDiagram = (widget: OverlayWidget): boolean =>
-  widget.type === 'attitudeScientific' || widget.type === 'attitudeClassic';
+const isDiagram = (widget: OverlayWidget): boolean => widget.type.startsWith('attitude');
 
-/** The smallest readable size, and for controls the smallest comfortable hit area. */
-// oxlint-disable-next-line max-statements -- finite supported widget families
+/** Diagrams follow their cells on the image; on a small image each size keeps
+ * this side so its marks still read. */
+const DIAGRAM_MINIMUM: Record<WidgetSizeName, number> = { small: 96, medium: 120, large: 160 };
+
+const isPressable = (widget: OverlayWidget): boolean =>
+  widget.type === 'autoStabilization' ||
+  widget.type === 'depthHold' ||
+  widget.type === 'desiredDepth' ||
+  (widget.type === 'capability' && widget.options.sourceKind === 'action');
+
+/** A diagram's readable side, and for controls the smallest comfortable hit area. */
 export const minimumPresentation = (widget: OverlayWidget): readonly [number, number] => {
-  if (widget.type === 'autoStabilization' || widget.type === 'depthHold') {
-    return [128, CONTROL_HEIGHT];
-  }
-  // The depth bank keeps room for its edit affordance beside the value.
-  if (widget.type === 'desiredDepth') {
-    return [116, 46];
-  }
-  // Depth carries the hero reading and the depth hold line beneath it.
-  if (widget.type === 'currentDepth') {
-    return [116, 64];
-  }
-  if (widget.type === 'batteryLevel') {
-    return [116, 24];
-  }
   if (isDiagram(widget)) {
-    return [112, 112];
+    const size = widgetSize(widget);
+    const side = DIAGRAM_MINIMUM[size === undef ? 'medium' : size.name];
+    return [side, side];
   }
-  if (widget.type.startsWith('thrusterRpm')) {
-    return [80, 20];
-  }
-  if (widget.type === 'capability') {
-    const [base] = getWidgetSizes(widget);
-    const width = base ? base.columns * WIDGET_CELL_SIZE - WIDGET_GUTTER : 100;
-    const height = base ? base.rows * WIDGET_CELL_SIZE - WIDGET_GUTTER : 24;
-    return widget.options.sourceKind === 'action'
-      ? [Math.max(112, width), Math.max(46, height)]
-      : [width, Math.max(24, height)];
-  }
-  return [100, 24];
+  return [0, isPressable(widget) ? CONTROL_HEIGHT : 0];
 };
 
-/** Widgets have one physical size everywhere: the saved footprint at reference
- * scale, never below the readable minimum, which a saved enlargement multiplies. */
+/** Widgets have one physical size everywhere: exactly their footprint, which each
+ * size's content is designed to fit. */
 export const presentationSize = (widget: OverlayWidget): { width: number; height: number } => {
   const [minWidth, minHeight] = minimumPresentation(widget);
-  const [base] = getWidgetSizes(widget);
-  const enlarges =
-    base !== undef && (widget.type === 'capability' || base.rows === SINGLE_LINE_ROWS);
-  const widthScale = enlarges ? Math.max(1, widget.columnSpan / base.columns) : 1;
-  const heightScale = enlarges ? Math.max(1, widget.rowSpan / base.rows) : 1;
   return {
-    width: Math.max(minWidth * widthScale, widget.columnSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER),
-    height: Math.max(minHeight * heightScale, widget.rowSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER),
+    width: Math.max(minWidth, widget.columnSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER),
+    height: Math.max(minHeight, widget.rowSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER),
   };
 };
 
