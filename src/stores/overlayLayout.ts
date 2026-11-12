@@ -199,7 +199,10 @@ const separateRefitWidgets = (
       before !== undef &&
       before.type === widget.type &&
       (before.columnSpan !== widget.columnSpan || before.rowSpan !== widget.rowSpan);
-    if (refit && others.some((other) => overlaps(widget, other) && !overlaps(before, other))) {
+    // Both may have grown, so an overlap is new unless their saved rectangles already met.
+    const newlyOverlaps = (other: OverlayWidget): boolean =>
+      overlaps(widget, other) && !overlaps(before ?? widget, saved.get(other.id) ?? other);
+    if (refit && others.some((other) => newlyOverlaps(other))) {
       widgets[index] = { ...widget, ...nearestFreeCell(widget, others) };
     }
   }
