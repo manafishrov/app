@@ -22,6 +22,8 @@
         "center": true,
         "width": 1200,
         "height": 675,
+        "minWidth": 800,
+        "minHeight": 500,
         "visible": false
       },
       {

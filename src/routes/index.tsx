@@ -9,6 +9,7 @@ import { DetectionOverlay } from '@/features/detection/DetectionOverlay';
 import { setFeedbackCamera } from '@/features/feedback/scene';
 import { MobileToolbar } from '@/features/header/MobileToolbar';
 import { Overlay } from '@/features/overlay';
+import { RecordingIndicator } from '@/features/overlay/RecordingIndicator';
 import { TouchControls } from '@/features/touchControls';
 import { CameraFeedback, VideoStream } from '@/features/videoStream';
 import { CameraFrame } from '@/features/videoStream/CameraFrame';
@@ -21,7 +22,7 @@ import {
 } from '@/input';
 import { isMobile } from '@/lib/platform';
 import { configStore, recordingStore } from '@/stores';
-import { instrumentsShown } from '@/stores/cockpitView';
+import { instrumentsShown, recordingShownInScene } from '@/stores/cockpitView';
 import { closeDesiredDepthPopup } from '@/stores/desiredDepthPopup';
 import { deactivateDirectionVector, sendDirectionVector } from '@/tauri';
 
@@ -139,13 +140,19 @@ const HomePage = (): JSXElement => {
           <Show when={instrumentsShown()}>
             <Overlay />
           </Show>
+          {/* Full screen hides the title bar, so the camera must always show a running recording. */}
+          <Show when={isFullscreen() && recordingStore.isRecording && !recordingShownInScene()}>
+            <div class='cockpit-recording instrument-material'>
+              <RecordingIndicator />
+            </div>
+          </Show>
         </CameraFrame>
         <CameraFeedback />
       </div>
       {/* On desktop these actions live in the title bar. */}
       <Show when={isMobile}>
         <div class='cockpit-toolbar'>
-          <MobileToolbar details={instrumentsShown()} />
+          <MobileToolbar />
           <SceneTools />
         </div>
         <TouchControls axes={touchAxes} />
