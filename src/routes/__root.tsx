@@ -7,6 +7,7 @@ import { CompatibilityWarningAlertDialog } from '@/features/compatibility/Compat
 import { createDetectionController } from '@/features/detection/controller';
 import { FeedbackToaster } from '@/features/feedback/FeedbackToaster';
 import { Header } from '@/features/header';
+import { ThemeRuntime } from '@/features/theme/ThemeRuntime';
 import { VideoSessionProvider } from '@/features/videoStream/Session';
 import { loadCompatibility } from '@/lib/compatibility';
 import { disableContextMenu } from '@/lib/contextMenu';
@@ -87,6 +88,7 @@ const RootLayout: Component = () => {
           </VideoSessionProvider>
           <FeedbackToaster />
           <CompatibilityWarningAlertDialog />
+          <ThemeRuntime />
         </LocaleProvider>
       </ThemeProvider>
     </>
