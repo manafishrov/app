@@ -8,7 +8,6 @@ import {
   PopoverTrigger,
   PopoverTitle,
 } from '@manafishrov/ui/popover';
-import { Link } from '@tanstack/solid-router';
 import { Portal } from 'solid-js/web';
 import HeartPulseIcon from '~icons/material-symbols/monitor-heart';
 
@@ -125,20 +124,17 @@ const useHealthShortcut = (toggle: () => void): void => {
 
 const health = (): McuHealth => getMcuHealth(rovStatusStore);
 
-/** A fault says what is wrong and where to fix it; a healthy system is only a dot. */
-const McuDetails = (props: { close: () => void }): JSXElement => (
+/** A fault says what is wrong; a healthy system is only a dot. */
+const McuDetails = (): JSXElement => (
   <>
     <HealthItem label={m.controls_system_health_mcu()} tone={mcuTones[health()]} />
     <Show when={health() !== 'ready'}>
       <p class='text-xs text-muted-foreground'>{mcuHealthDescriptions[health()]()}</p>
-      <Link to='/settings/rov/mcu' class='health-recovery-link' onClick={props.close}>
-        {m.cockpit_mcu_settings()}
-      </Link>
     </Show>
   </>
 );
 
-const HealthDetails = (props: { close: () => void }): JSXElement => (
+const HealthDetails = (): JSXElement => (
   <div class='space-y-1'>
     <HealthItem
       label={m.controls_system_health_imu()}
@@ -148,14 +144,12 @@ const HealthDetails = (props: { close: () => void }): JSXElement => (
       label={m.controls_system_health_pressure_sensor()}
       tone={rovStatusStore.health.pressureSensorHealthy ? 'ok' : 'fault'}
     />
-    <McuDetails close={props.close} />
+    <McuDetails />
     <Show when={rovStatusStore.piUndervoltage}>
       <p class='text-xs text-destructive'>{m.cockpit_undervoltage()}</p>
     </Show>
     <Show when={rovStatusStore.escFirmwareUpdate.recoveryRequired}>
-      <Link to='/settings/rov/firmware' class='health-recovery-link' onClick={props.close}>
-        {m.cockpit_esc_recovery()}
-      </Link>
+      <p class='text-xs text-destructive'>{m.cockpit_esc_recovery()}</p>
     </Show>
   </div>
 );
@@ -169,20 +163,13 @@ const unavailableDescription = (summary: HealthSummary): string => {
     : m.cockpit_health_unavailable_description();
 };
 
-const HealthUnavailable = (props: { close: () => void; summary: HealthSummary }): JSXElement => (
-  <div class='space-y-2'>
-    <p class='text-[0.8125rem]' role='status'>
-      {unavailableDescription(props.summary)}
-    </p>
-    <Show when={props.summary !== 'checking'}>
-      <Link class='health-recovery-link' to='/settings/app-connection' onClick={props.close}>
-        {m.cockpit_connection_settings()}
-      </Link>
-    </Show>
-  </div>
+const HealthUnavailable = (props: { summary: HealthSummary }): JSXElement => (
+  <p class='text-[0.8125rem]' role='status'>
+    {unavailableDescription(props.summary)}
+  </p>
 );
 
-const HealthContent = (props: { close: () => void; summary: HealthSummary }): JSXElement => (
+const HealthContent = (props: { summary: HealthSummary }): JSXElement => (
   <Portal>
     <PopoverPositioner>
       <PopoverContent class='max-h-[calc(100dvh-5rem)] w-56 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-3'>
@@ -191,24 +178,13 @@ const HealthContent = (props: { close: () => void; summary: HealthSummary }): JS
         </PopoverTitle>
         <Show
           when={connectionStatusStore.isConnected}
-          fallback={
-            <div class='space-y-2'>
-              <p class='text-[0.8125rem]'>{m.cockpit_control_recovery()}</p>
-              <Link
-                class='health-recovery-link'
-                to='/settings/app-connection'
-                onClick={props.close}
-              >
-                {m.cockpit_connection_settings()}
-              </Link>
-            </div>
-          }
+          fallback={<p class='text-[0.8125rem]'>{m.cockpit_control_recovery()}</p>}
         >
           <Show
             when={props.summary === 'healthy' || props.summary === 'attention'}
-            fallback={<HealthUnavailable close={props.close} summary={props.summary} />}
+            fallback={<HealthUnavailable summary={props.summary} />}
           >
-            <HealthDetails close={props.close} />
+            <HealthDetails />
           </Show>
         </Show>
       </PopoverContent>
@@ -249,12 +225,7 @@ export const SystemHealthPopover = (props: { isMac: boolean }): JSXElement => {
           </Button>
         )}
       />
-      <HealthContent
-        summary={summary()}
-        close={() => {
-          setOpen(false);
-        }}
-      />
+      <HealthContent summary={summary()} />
     </Popover>
   );
 };

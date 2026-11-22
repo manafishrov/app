@@ -41,25 +41,18 @@ const HistoryEntries: Component = () => (
     </ol>
   </Show>
 );
-const triggerLabel = (details: boolean | undefined, compact: boolean | undefined): string => {
-  if (details === true) {
-    return m.feedback_details();
-  }
-  return compact === true ? m.feedback_short() : m.feedback_recent();
-};
-
-export const MessageHistory: Component<{ compact?: boolean; details?: boolean }> = (props) => (
+export const MessageHistory: Component<{ details?: boolean }> = (props) => (
   <Popover positioning={{ placement: 'bottom-end', overflowPadding: 12 }}>
     <PopoverTrigger
       asChild={(trigger) => (
         <Button
           {...trigger()}
-          variant={props.compact === true ? 'ghost' : 'outline'}
+          variant='outline'
           class='min-h-11 min-w-11'
           title={m.feedback_recent()}
           aria-label={m.feedback_recent()}
         >
-          {triggerLabel(props.details, props.compact)}
+          {props.details === true ? m.feedback_details() : m.feedback_recent()}
         </Button>
       )}
     />

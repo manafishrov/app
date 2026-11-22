@@ -56,9 +56,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .scene-options { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.375rem; max-height: min(var(--available-height, calc(var(--available-viewport-height) - 1rem)), calc(var(--available-viewport-height) - 1rem)); overflow-y: auto; overscroll-behavior: contain; }
 .scene-options .layout-picker { padding: 0.25rem 0.375rem; }
 .scene-options-actions { display: flex; flex-direction: column; margin-top: 0.125rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
-.scene-options-footer { display: flex; gap: 0.25rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
-.scene-options-footer button { flex: 1; min-width: 0; min-height: var(--hit); height: auto; padding-inline: 0.5rem; font-size: 0.75rem; font-weight: 400; color: var(--muted-foreground); }
-.scene-options-actions button, .scene-options-actions a { justify-content: flex-start; width: 100%; min-height: var(--hit); height: auto; padding-inline: 0.5rem; font-size: 0.8125rem; font-weight: 400; }
+.scene-options-actions button { justify-content: flex-start; width: 100%; min-height: var(--hit); height: auto; padding-inline: 0.5rem; font-size: 0.8125rem; font-weight: 400; }
 .mobile-toolbar { display: flex; align-items: center; }
 .header-action { transition-property: background-color, border-color, box-shadow; width: auto; gap: 0.375rem; padding-inline: 0.5rem; border-color: transparent; background: transparent; }
 .header-action span { font-size: 0.6875rem; }
@@ -80,24 +78,36 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 /* On touch the actions and View share one surface. */
 .cockpit--touch .cockpit-toolbar { gap: 0; border-radius: 6px; background: var(--scene-surface); }
 .cockpit--touch .cockpit-toolbar .cockpit-surface { background: transparent; }
-/* In landscape the toolbar stands in the side band instead of reaching into the image; short screens keep the row clear of the right-hand controls. */
-@media (orientation: landscape) and (min-height: 360px) { .cockpit--touch .cockpit-toolbar, .cockpit--touch .mobile-toolbar, .cockpit--touch .mobile-toolbar > div { flex-direction: column; } }
+/* In landscape the actions form a square in the side band: beside the image and above the right-hand controls. */
+@media (orientation: landscape) {
+  .cockpit--touch .cockpit-toolbar { display: grid; grid-template-columns: repeat(2, auto); justify-items: end; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .cockpit--touch .mobile-toolbar, .cockpit--touch .mobile-toolbar > div, .cockpit--touch .scene-tools { display: contents; }
+}
 .mobile-toolbar .header-action svg { width: 1.125rem; height: 1.125rem; }
 .recording-symbol { color: var(--destructive); }
 .mobile-toolbar .recording-action[data-recording='true'] { background: transparent; border-color: transparent; color: var(--scene-foreground); }
 .mobile-toolbar .recording-action .recording-duration { display: inline; }
 .mobile-toolbar .recording-symbol { color: var(--instrument-critical); }
-.touch-controls { padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); --stick-size: clamp(4rem, 20vmin, 7rem); position: absolute; inset: 0; z-index: 40; pointer-events: none; color: var(--scene-foreground); --color-border: var(--scene-line); --color-foreground: var(--scene-foreground); }
+.touch-controls { padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); position: absolute; inset: 0; z-index: 40; pointer-events: none; color: var(--scene-foreground); --color-border: var(--scene-line); --color-foreground: var(--scene-foreground); }
+/* Sticks are sized for thumbs, and the camera keeps clear of them: between the
+   sticks in landscape, above them in portrait. */
+.cockpit--touch { --stick-size: clamp(7rem, 32vh, 10rem); --heave-size: clamp(5rem, 24vh, 8rem); --touch-labels: 2.5rem; }
+@media (orientation: landscape) {
+  .cockpit--touch .cockpit-scene { padding-left: calc(var(--stick-size) + 1.5rem + var(--safe-left)); padding-right: calc(var(--stick-size) + 1.5rem + var(--safe-right)); }
+}
+@media (orientation: portrait) {
+  .cockpit--touch .cockpit-scene { place-items: start center; padding-top: calc(3.75rem + var(--safe-top)); padding-bottom: calc(var(--stick-size) + var(--heave-size) + var(--touch-labels) + 2.25rem + var(--safe-bottom)); }
+}
 /* Thumb positions are stable. Widgets and recovery fit around these bounds. */
-.touch-cluster { position: absolute; bottom: calc(var(--safe-bottom) + var(--cockpit-gap)); display: flex; gap: 8px; align-items: end; }
-.touch-cluster--move { left: calc(var(--safe-left) + var(--cockpit-gap)); }
-.touch-cluster--turn { right: calc(var(--safe-right) + var(--cockpit-gap)); flex-direction: column; align-items: center; }
+.touch-cluster { position: absolute; bottom: max(0.75rem, var(--safe-bottom)); display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+.touch-cluster--move { left: max(0.75rem, var(--safe-left)); }
+.touch-cluster--turn { right: max(0.75rem, var(--safe-right)); }
 .touch-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .touch-axis-label { font-size: 11px; line-height: 16px; color: var(--scene-muted); padding-inline: 4px; text-shadow: var(--scene-text-shadow); white-space: nowrap; }
 .touch-label-long { display: none; }
 .touch-label-short { display: inline; }
 .touch-stick, .touch-roll { width: var(--stick-size); }
-.touch-heave { width: var(--touch-min); height: 96px; }
+.touch-heave { width: var(--touch-min); height: var(--heave-size); }
 .touch-roll { height: var(--touch-min); }
 .touch-pad { pointer-events: auto; min-width: var(--touch-min); min-height: var(--touch-min); border-color: var(--scene-line); background: var(--scene-surface); }
 .touch-pad[data-active='true'] { border-color: var(--scene-foreground); background: color-mix(in srgb, var(--scene-foreground) 10%, transparent); }
@@ -123,9 +133,6 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .depth-editor-footer { display: flex; gap: 0.375rem; justify-content: flex-end; }
 .depth-editor-footer > button { min-height: var(--hit); margin: 0; }
 .depth-editor-primary { flex: 1; }
-.health-recovery-link { display: flex; min-height: var(--hit); align-items: center; justify-content: space-between; gap: 0.5rem; margin-inline: -0.5rem; padding-inline: 0.5rem; border-radius: var(--radius); font-size: 0.8125rem; text-decoration: none; }
-.health-recovery-link::after { content: '›'; color: var(--muted-foreground); }
-.health-recovery-link:hover { background: var(--accent); }
 body:has(.cockpit) header { --foreground: var(--scene-foreground); --muted-foreground: var(--scene-muted); --warning: var(--instrument-warning); background: var(--scene-background); border-color: var(--scene-line); color: var(--scene-foreground); }
 body:has(.cockpit) header > div { background: transparent; }
 /* Keyboard focus keeps the full-screen title bar visible; a mouse click does not pin it over the video. */
