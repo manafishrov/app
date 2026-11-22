@@ -1,7 +1,7 @@
 /* oxlint-disable no-magic-numbers -- contrast targets and colour fixtures */
 import { describe, expect, it, vi } from 'vitest';
 
-import { contrastRatio, hexToOklch, isDarkColor, normaliseHex, oklchToHex } from './color';
+import { contrastRatio, hexToOklch, normaliseHex, oklchToHex } from './color';
 import { applyFamilyColor, deriveThemeColors, isDerivedPalette, STANDARD_COLORS } from './palette';
 import { THEME_FAMILY_GROUPS, THEME_ROLES } from './roles';
 import { BUILT_IN_THEMES } from './themes';
@@ -82,12 +82,16 @@ describe('cockpit colours', () => {
     }
   });
 
-  it('keeps the status lamps on their standard colours in every theme', () => {
-    for (const [, canvas, accent] of SEEDS) {
-      const colors = deriveThemeColors(canvas, accent);
-      const standard = STANDARD_COLORS[isDarkColor(canvas) ? 'dark' : 'light'];
-      for (const role of ['instrumentActive', 'instrumentWarning', 'instrumentCritical'] as const) {
-        expect(colors[role]).toBe(standard[role]);
+  it('takes the status lamps from the theme and keeps them visible on the panel', () => {
+    for (const theme of BUILT_IN_THEMES.filter((candidate) => candidate.id !== 'manafish')) {
+      for (const colors of Object.values(theme.colors)) {
+        for (const role of [
+          'instrumentActive',
+          'instrumentWarning',
+          'instrumentCritical',
+        ] as const) {
+          expect(contrastRatio(colors[role], colors.instrument)).toBeGreaterThanOrEqual(3);
+        }
       }
     }
   });

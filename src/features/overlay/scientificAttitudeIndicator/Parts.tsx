@@ -157,13 +157,13 @@ export const DesiredIndicator: Component<DesiredIndicatorProps> = (props) => {
         y1={center()}
         x2={center() + props.size * DESIRED_LINE_OFFSET}
         y2={center()}
-        stroke='#ffff00'
+        style={{ stroke: 'var(--instrument-warning)' }}
         stroke-width={props.size * DESIRED_LINE_STROKE_WIDTH}
         stroke-dasharray={`${props.size * DESIRED_LINE_DASH} ${props.size * DESIRED_LINE_DASH}`}
       />
       <path
         d={`M ${-props.size * DESIRED_PATH_OFFSET_1},${-props.size * DESIRED_PATH_OFFSET_1} L 0,${-props.size * DESIRED_PATH_OFFSET_2} L ${props.size * DESIRED_PATH_OFFSET_1},${-props.size * DESIRED_PATH_OFFSET_1}`}
-        fill='#ffff00'
+        style={{ fill: 'var(--instrument-warning)' }}
         transform={`translate(${center()} ${center()})`}
       />
     </g>
@@ -183,7 +183,7 @@ export const ActualIndicator: Component<ActualIndicatorProps> = (props) => {
         y1={center()}
         x2={center() - props.size * ACTUAL_LINE_OFFSET_2}
         y2={center()}
-        stroke='#00ff00'
+        style={{ stroke: 'var(--instrument-active)' }}
         stroke-width={props.size * ACTUAL_LINE_STROKE_WIDTH}
       />
       <line
@@ -191,13 +191,18 @@ export const ActualIndicator: Component<ActualIndicatorProps> = (props) => {
         y1={center()}
         x2={center() + props.size * ACTUAL_LINE_OFFSET_1}
         y2={center()}
-        stroke='#00ff00'
+        style={{ stroke: 'var(--instrument-active)' }}
         stroke-width={props.size * ACTUAL_LINE_STROKE_WIDTH}
       />
-      <circle cx={center()} cy={center()} r={props.size * ACTUAL_CIRCLE_RADIUS} fill='#00ff00' />
+      <circle
+        cx={center()}
+        cy={center()}
+        r={props.size * ACTUAL_CIRCLE_RADIUS}
+        style={{ fill: 'var(--instrument-active)' }}
+      />
       <path
         d={`M ${-props.size * ACTUAL_PATH_OFFSET_1},${-props.size * ACTUAL_PATH_OFFSET_1} L 0,${-props.size * ACTUAL_PATH_OFFSET_2} L ${props.size * ACTUAL_PATH_OFFSET_1},${-props.size * ACTUAL_PATH_OFFSET_1}`}
-        fill='#00ff00'
+        style={{ fill: 'var(--instrument-active)' }}
         transform={`translate(${center()} ${center()})`}
       />
     </g>

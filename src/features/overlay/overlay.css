@@ -11,17 +11,19 @@
 }
 .overlay-grid[data-guides] {
   /* Every second line is stronger so the fine grid still reads at a glance. */
+  --grid-strong: color-mix(in srgb, var(--scene-foreground) 13%, transparent);
+  --grid-faint: color-mix(in srgb, var(--scene-foreground) 6%, transparent);
   background-image:
-    linear-gradient(to right, #ffffff20 1px, transparent 1px),
-    linear-gradient(to bottom, #ffffff20 1px, transparent 1px),
-    linear-gradient(to right, #ffffff10 1px, transparent 1px),
-    linear-gradient(to bottom, #ffffff10 1px, transparent 1px);
+    linear-gradient(to right, var(--grid-strong) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-strong) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-faint) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-faint) 1px, transparent 1px);
   background-size:
     calc(200% / var(--overlay-columns)) calc(200% / var(--overlay-rows)),
     calc(200% / var(--overlay-columns)) calc(200% / var(--overlay-rows)),
     calc(100% / var(--overlay-columns)) calc(100% / var(--overlay-rows)),
     calc(100% / var(--overlay-columns)) calc(100% / var(--overlay-rows));
-  box-shadow: inset -1px -1px #ffffff20;
+  box-shadow: inset -1px -1px var(--grid-strong);
 }
 .overlay-cell {
   position: absolute;
@@ -46,7 +48,7 @@
   pointer-events: none;
 }
 .overlay-selection:hover {
-  outline-color: #ffffff80;
+  outline-color: color-mix(in srgb, var(--scene-foreground) 50%, transparent);
 }
 .overlay-selection[aria-pressed='true'],
 .overlay-selection:focus-visible {
@@ -472,10 +474,10 @@
   --lamp: currentcolor;
 }
 .overlay-capability-light[data-warning='warningYellow'] {
-  color: #facc15;
+  color: var(--instrument-warning);
 }
 .overlay-capability-light[data-warning='warningRed'] {
-  color: #ef4444;
+  color: var(--instrument-critical);
 }
 .overlay-capability-light[data-active='false'] {
   color: var(--color-muted-foreground);
@@ -519,12 +521,40 @@
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
 }
-.overlay-action-widget[data-running='true'] {
-  color: var(--color-primary);
-  background: color-mix(in oklab, var(--color-primary) 12%, var(--overlay-surface-fill));
+/* Custom action buttons answer like the built-in ones: they lift on hover,
+   light up while held, and stay lit for as long as their action is running. */
+.overlay-action-widget {
+  transition:
+    background-color 120ms,
+    color 120ms,
+    border-color 120ms;
 }
-.overlay-action-widget:active {
-  background: color-mix(in oklab, var(--color-primary) 30%, transparent);
+.overlay-action-widget:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-foreground) 12%, var(--overlay-surface-fill));
+}
+.overlay-action-widget[data-running='true'] {
+  border-color: var(--instrument-engaged);
+  background: color-mix(in srgb, var(--instrument-engaged) 22%, var(--overlay-surface-fill));
+  color: var(--instrument-engaged);
+}
+.overlay-action-widget[data-held='true'],
+.overlay-action-widget:active:not(:disabled) {
+  border-color: var(--instrument-engaged);
+  background: color-mix(in srgb, var(--instrument-engaged) 40%, var(--overlay-surface-fill));
+  color: var(--color-foreground);
+}
+.overlay-action-widget:focus-visible,
+.overlay-control:focus-visible {
+  outline: 2px solid var(--instrument-engaged);
+  outline-offset: 1px;
+}
+.overlay-control {
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+.overlay-control:active {
+  background: color-mix(in srgb, var(--instrument-engaged) 32%, var(--overlay-surface-fill));
 }
 .overlay-action-widget:disabled {
   opacity: 0.5;
@@ -577,7 +607,8 @@
   backdrop-filter: blur(8px);
 }
 .instrument-material .overlay-controls,
-.instrument-material .overlay-action-widget {
+.instrument-material
+  .overlay-action-widget:not([data-running='true'], [data-held='true'], :active) {
   border-color: var(--scene-line);
 }
 .instrument-material .overlay-label,

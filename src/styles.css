@@ -13,11 +13,11 @@
   --scene-text-shadow: 0 1px 2px #fffb;
   /* Engaged modes and live links. One colour, used only for lamps. */
   --instrument-active: #1f8a52;
-  /* A mode that is switched on, as opposed to a lamp that reports a state. */
-  --instrument-engaged: #1d5fd1;
-  --health-ok: #22a35a;
-  --health-warning: #d99a1c;
-  --health-fault: #dc3b34;
+  /* A mode that is switched on takes the theme's focus colour; lamps report a state. */
+  --instrument-engaged: var(--ring);
+  --health-ok: var(--instrument-active);
+  --health-warning: var(--instrument-warning);
+  --health-fault: var(--instrument-critical);
   --cockpit-gap: 0.5rem;
   --touch-min: 2.75rem;
   /* Compact hit size for a mouse; touch keeps the 44px minimum. */
@@ -29,7 +29,7 @@
   --available-viewport-height: min(var(--visual-viewport-height, 100dvh), calc(100dvh - var(--keyboard-height, 0px)));
 }
 
-.dark { --scene-text-shadow: 0 1px 2px #000b; --instrument-active: #5fcf8e; --instrument-engaged: #6cb4ff; }
+.dark { --scene-text-shadow: 0 1px 2px #000b; --instrument-active: #5fcf8e; }
 @media (pointer: coarse) { :root { --hit: var(--touch-min); } }
 html { touch-action: pan-x pan-y; }
 body { font-family: var(--font-sans); }

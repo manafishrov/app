@@ -8,13 +8,16 @@ import { capabilityStore } from '@/stores/capabilities';
 import { isActionAvailable } from '@/stores/capabilityAvailability';
 import { invokeAction } from '@/tauri/capabilities';
 
-type Activation = { press: () => void; release: () => void };
+type Activation = { press: () => void; release: () => void; held: () => boolean };
 
 const useActivation = (id: () => string, preview: () => boolean): Activation => {
   let activeId: string | null = null;
+  // Drives the pressed look for keyboard and gamepad presses too, which have no `:active`.
+  const [held, setHeld] = createSignal(false);
   const press = (): void => {
     if (activeId === null && !preview() && isActionAvailable(id())) {
       activeId = id();
+      setHeld(true);
       invokeAction(activeId, 'press').catch(logError);
     }
   };
@@ -24,6 +27,7 @@ const useActivation = (id: () => string, preview: () => boolean): Activation => 
         invokeAction(activeId, 'release').catch(logError);
       }
       activeId = null;
+      setHeld(false);
     }
   };
   createEffect(() => {
@@ -38,7 +42,7 @@ const useActivation = (id: () => string, preview: () => boolean): Activation => 
     window.removeEventListener('blur', release);
     release();
   });
-  return { press, release };
+  return { press, release, held };
 };
 
 type KeyboardHandlers = Pick<
@@ -82,6 +86,8 @@ export const ActionWidget: Component<{ widget: OverlayWidget }> = (props) => {
       type='button'
       class='overlay-surface overlay-action-widget pointer-events-auto'
       data-running={running()}
+      data-held={activation.held()}
+      aria-pressed={running()}
       title={props.widget.options.label ?? id()}
       disabled={!preview() && !isActionAvailable(id())}
       onPointerDown={(event) => {
