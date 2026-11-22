@@ -32,6 +32,8 @@ const sizes = (
 const reading = sizes([8, 2], [10, 2], [13, 3]);
 /** One line sized to short content: link, recording and work. */
 const pill = sizes([6, 2], [8, 2], [10, 3]);
+/** The link delay, with room for four digits: a lamp and up to "9999 ms". */
+const link = sizes([8, 2], [9, 2], [12, 3]);
 /** An icon and a short value: current and battery. */
 const compact = sizes([5, 2], [6, 2], [8, 3]);
 /** A square icon button: stabilization, depth hold and the shutter. */
@@ -61,7 +63,7 @@ const capabilityDisplaySizes: Record<CapabilityDisplay, WidgetSizes> = {
 
 export const overlayWidgetSizes: Record<OverlayWidgetType, WidgetSizes> = {
   capability: reading,
-  connectionStatus: pill,
+  connectionStatus: link,
   recording: pill,
   workIndicator: pill,
   attitudeScientific: attitude,

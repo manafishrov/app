@@ -61,8 +61,8 @@ const placements = (layout: OverlayLayout): Placement[] =>
 /* oxlint-disable no-magic-numbers -- grid coordinates are the data itself */
 // Written out in full so a changed factory layout is a deliberate edit here too.
 const PILOTING: Placement[] = [
-  ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topLeft'],
-  ['recording', 'recording', [9, 1, 8, 2], 'topLeft'],
+  ['connection-status', 'connectionStatus', [1, 1, 9, 2], 'topLeft'],
+  ['recording', 'recording', [10, 1, 8, 2], 'topLeft'],
   ['stabilization', 'autoStabilization', [1, 22, 3, 3], 'left'],
   ['depth-hold', 'depthHold', [1, 25, 3, 3], 'left'],
   ['take-photo', 'takePhoto', [1, 28, 3, 3], 'left'],
@@ -84,8 +84,8 @@ const PILOTING: Placement[] = [
   ['work', 'workIndicator', [1, 33, 8, 2], 'right'],
 ];
 const VIEWING: Placement[] = [
-  ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topLeft'],
-  ['recording', 'recording', [9, 1, 8, 2], 'topLeft'],
+  ['connection-status', 'connectionStatus', [1, 1, 9, 2], 'topLeft'],
+  ['recording', 'recording', [10, 1, 8, 2], 'topLeft'],
   ['depth', 'currentDepth', [49, 47, 10, 2], 'bottomRight'],
   ['battery', 'batteryLevel', [59, 47, 6, 2], 'bottomRight'],
 ];

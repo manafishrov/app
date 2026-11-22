@@ -28,8 +28,8 @@ type DefaultPlacement = [
  * in the bottom-right corner touch, so they are drawn together as one block.
  */
 const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
-  ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topLeft],
-  ['recording', OverlayWidgetType.recording, 9, 1, 8, 2, OverlayAnchor.topLeft],
+  ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 9, 2, OverlayAnchor.topLeft],
+  ['recording', OverlayWidgetType.recording, 10, 1, 8, 2, OverlayAnchor.topLeft],
   ['stabilization', OverlayWidgetType.autoStabilization, 1, 22, 3, 3, OverlayAnchor.left],
   ['depth-hold', OverlayWidgetType.depthHold, 1, 25, 3, 3, OverlayAnchor.left],
   ['take-photo', OverlayWidgetType.takePhoto, 1, 28, 3, 3, OverlayAnchor.left],
@@ -72,8 +72,8 @@ const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
  * into the corners so the picture stays clear.
  */
 const VIEWING_PLACEMENTS: readonly DefaultPlacement[] = [
-  ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topLeft],
-  ['recording', OverlayWidgetType.recording, 9, 1, 8, 2, OverlayAnchor.topLeft],
+  ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 9, 2, OverlayAnchor.topLeft],
+  ['recording', OverlayWidgetType.recording, 10, 1, 8, 2, OverlayAnchor.topLeft],
   ['depth', OverlayWidgetType.currentDepth, 49, 47, 10, 2, OverlayAnchor.bottomRight],
   ['battery', OverlayWidgetType.batteryLevel, 59, 47, 6, 2, OverlayAnchor.bottomRight],
 ];

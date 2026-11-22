@@ -224,7 +224,12 @@
 .overlay-surface.overlay-connection {
   width: fit-content;
   min-width: 0;
-  padding-inline: calc(10 * var(--u, 1px));
+  max-width: 100%;
+  padding-inline: calc(8 * var(--u, 1px));
+}
+/* Digits keep one width, so the pill does not twitch as the delay changes. */
+.overlay-connection .overlay-value {
+  font-variant-numeric: tabular-nums;
 }
 /* The widget gallery centres a pill in its preview. */
 [data-widget-preview] .overlay-surface {
