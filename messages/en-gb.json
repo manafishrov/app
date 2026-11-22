@@ -943,7 +943,6 @@
   "touch_controls_turn_short": "Turn",
   "cockpit_view": "View",
   "cockpit_view_options": "Scene options",
-  "feedback_dismiss": "Dismiss message",
   "cockpit_health_stale": "Telemetry stale",
   "cockpit_health_unavailable": "Health unavailable",
   "cockpit_health_stale_description": "The control link is connected, but health updates have stopped. Readings are hidden until fresh telemetry arrives. Check the ROV connection if updates do not resume.",

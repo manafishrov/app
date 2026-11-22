@@ -1,6 +1,7 @@
 import type { Component } from 'solid-js';
 
 import { LocaleProvider, ThemeProvider } from '@manafishrov/ui';
+import { Toaster } from '@manafishrov/ui/toaster';
 import { HeadContent, Outlet, createRootRoute } from '@tanstack/solid-router';
 
 import { CompatibilityWarningAlertDialog } from '@/features/compatibility/CompatibilityWarningAlertDialog';
@@ -86,7 +87,10 @@ const RootLayout: Component = () => {
             </Show>
             <Outlet />
           </VideoSessionProvider>
-          <FeedbackToaster />
+          {/* Mobile feedback stays inside the camera scene; desktop keeps the library toast. */}
+          <Show when={isMobile} fallback={<Toaster />}>
+            <FeedbackToaster />
+          </Show>
           <CompatibilityWarningAlertDialog />
           <ThemeRuntime />
         </LocaleProvider>
