@@ -174,7 +174,7 @@ export const ThemeLibrary: Component = () => {
       </section>
       <section class='flex flex-col gap-3'>
         <LibraryHeader appearance={resolvedTheme()} />
-        <div class='grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2'>
+        <div class='grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2'>
           <For each={BUILT_IN_THEMES}>
             {(theme) => (
               <LibraryCard theme={theme} actions={[duplicateAction(theme, resolvedTheme())]} />

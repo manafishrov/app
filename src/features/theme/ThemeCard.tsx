@@ -7,7 +7,7 @@ import LightModeIcon from '~icons/material-symbols/light-mode-outline';
 
 import * as m from '@/paraglide/messages';
 
-import type { ThemeAppearance } from './roles';
+import type { ThemeAppearance, ThemeColors } from './roles';
 
 import { themeAppearances, type ThemeDefinition } from './themes';
 import { ThemeSwatch } from './ThemeSwatch';
@@ -29,47 +29,54 @@ const useForLabel = (theme: ThemeDefinition, appearance: ThemeAppearance): strin
     : m.theme_use_for_dark({ name: theme.label });
 
 const AppearanceBadge: Component<{ appearance: ThemeAppearance }> = (props) => (
-  <span class='absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full border border-border bg-background text-foreground'>
-    <Show when={props.appearance === 'light'} fallback={<DarkModeIcon class='size-2.5' />}>
-      <LightModeIcon class='size-2.5' />
+  <span class='pointer-events-none absolute right-0.5 bottom-0.5 flex size-5 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm'>
+    <Show when={props.appearance === 'light'} fallback={<DarkModeIcon class='size-3' />}>
+      <LightModeIcon class='size-3' />
     </Show>
   </span>
 );
 
+type SwatchButtonProps = ThemeCardProps & { appearance: ThemeAppearance; colors: ThemeColors };
+
+/** The ring marks the appearance this theme is used for; the badge says which one it is. */
+const SwatchButton: Component<SwatchButtonProps> = (props) => {
+  const picked = (): boolean => props.activeFor.includes(props.appearance);
+  return (
+    <button
+      type='button'
+      title={useForLabel(props.theme, props.appearance)}
+      aria-label={useForLabel(props.theme, props.appearance)}
+      aria-pressed={picked()}
+      class={cn(
+        'relative flex size-[68px] shrink-0 cursor-pointer items-center justify-center rounded-full p-1.5 transition-transform outline-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-foreground/60',
+        !picked() && 'hover:scale-105',
+      )}
+      onClick={(event) => {
+        event.stopPropagation();
+        props.onUseFor(props.appearance);
+      }}
+    >
+      <ThemeSwatch colors={props.colors} appearance={props.appearance} />
+      <Show when={picked()}>
+        <span
+          aria-hidden='true'
+          class='pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_0_2px_var(--ring)]'
+        />
+        <AppearanceBadge appearance={props.appearance} />
+      </Show>
+    </button>
+  );
+};
+
 /** One swatch per appearance; clicking it uses the theme for that appearance only. */
 const AppearanceSwatches: Component<ThemeCardProps> = (props) => (
-  <div class='flex h-16 items-center justify-center gap-3'>
+  <div class='flex min-h-16 items-center justify-center gap-2.5 px-3 pt-3'>
     <For each={themeAppearances(props.theme)}>
-      {(appearance) => {
-        const colors = (): ThemeDefinition['colors'][ThemeAppearance] =>
-          props.theme.colors[appearance];
-        return (
-          <Show when={colors()}>
-            {(present) => (
-              <button
-                type='button'
-                title={useForLabel(props.theme, appearance)}
-                aria-label={useForLabel(props.theme, appearance)}
-                aria-pressed={props.activeFor.includes(appearance)}
-                class={cn(
-                  'relative cursor-pointer rounded-full',
-                  props.activeFor.includes(appearance) &&
-                    'ring-2 ring-ring ring-offset-2 ring-offset-card',
-                )}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  props.onUseFor(appearance);
-                }}
-              >
-                <ThemeSwatch colors={present()} />
-                <Show when={props.activeFor.includes(appearance)}>
-                  <AppearanceBadge appearance={appearance} />
-                </Show>
-              </button>
-            )}
-          </Show>
-        );
-      }}
+      {(appearance) => (
+        <Show when={props.theme.colors[appearance]}>
+          {(colors) => <SwatchButton {...props} appearance={appearance} colors={colors()} />}
+        </Show>
+      )}
     </For>
   </div>
 );
@@ -101,14 +108,11 @@ export const ThemeCard: Component<ThemeCardProps> = (props) => (
   // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
   <div
     data-theme-card={props.theme.id}
-    class={cn(
-      'cursor-pointer rounded-lg border bg-card transition-colors hover:bg-muted',
-      props.activeFor.length > 0 ? 'border-ring' : 'border-border',
-    )}
+    class='cursor-pointer overflow-hidden rounded-xl border border-border bg-card transition-colors hover:bg-muted'
     onClick={props.onUse}
   >
     <AppearanceSwatches {...props} />
-    <div class='flex items-center gap-1 px-3 pb-2'>
+    <div class='flex items-center gap-1 px-3 pt-2 pb-3'>
       <button
         type='button'
         class='min-w-0 flex-1 cursor-pointer truncate text-left text-sm font-medium'

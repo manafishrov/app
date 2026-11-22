@@ -57,9 +57,9 @@ export const ThemeModeTiles: Component = () => {
             aria-label={option.label()}
             aria-pressed={theme() === option.mode}
             class={cn(
-              'flex cursor-pointer flex-col gap-2 rounded-lg border p-2 text-xs font-medium transition-colors',
+              'flex cursor-pointer flex-col gap-1.5 rounded-xl border p-2 text-xs font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-foreground/60',
               theme() === option.mode
-                ? 'border-ring bg-accent text-accent-foreground ring-1 ring-ring'
+                ? 'border-transparent bg-accent/50 text-foreground ring-2 ring-ring ring-inset'
                 : 'border-border bg-card text-muted-foreground hover:bg-muted',
             )}
             onClick={() => {

@@ -15,8 +15,8 @@ export type ThemePreset = {
 
 export const THEME_PRESETS: ThemePreset[] = [
   {
-    id: 't3-chat',
-    label: 'T3 Chat',
+    id: 'anemone',
+    label: 'Anemone',
     colors: {
       light: {
         background: '#fdf7fd',

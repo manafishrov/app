@@ -72,7 +72,7 @@ const Content: Component<{ colors: ThemeColors }> = (props) => (
 export const ThemeWireframe: Component<{ panes: WireframePane[] }> = (props) => (
   <span
     aria-hidden='true'
-    class='relative block h-28 w-full overflow-hidden rounded-md border border-border'
+    class='relative block h-[8.75rem] w-full overflow-hidden rounded-lg border border-border'
   >
     <For each={props.panes}>
       {(pane) => (

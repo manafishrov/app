@@ -45,7 +45,7 @@ const CameraFrame: Component<{
         }
       }}
       data-camera-frame
-      class={`relative isolate overflow-hidden bg-[#18232c] ${props.class ?? ''}`}
+      class={`relative isolate overflow-hidden bg-[#18181b] ${props.class ?? ''}`}
       style={{ '--camera-aspect': aspect(), 'aspect-ratio': aspect(), ...offsets() }}
     >
       {props.children}
