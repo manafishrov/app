@@ -6,7 +6,6 @@ import type { Config, GamepadBindings, KeyboardBindings } from '@/stores/configT
 
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
-import { createDefaultOverlayConfig } from '@/stores/overlayDefaults';
 export { ExecutionProviderPreference } from '@/stores/configTypes';
 
 const createNullKeyboardBindings = (): KeyboardBindings => ({
@@ -33,6 +32,7 @@ const createNullKeyboardBindings = (): KeyboardBindings => ({
   desiredDepthDecrease: null,
   record: null,
   objectDetection: null,
+  takePhoto: null,
 });
 
 const createNullGamepadBindings = (): GamepadBindings => ({
@@ -59,15 +59,13 @@ const createNullGamepadBindings = (): GamepadBindings => ({
   desiredDepthDecrease: null,
   record: null,
   objectDetection: null,
+  takePhoto: null,
 });
 
 const defaultConfig: Config = {
   appVersion: m.common_not_available(),
-  overlay: createDefaultOverlayConfig({
-    full: m.overlay_layout_full_name(),
-    piloting: m.overlay_layout_piloting_name(),
-  }),
   videoDirectory: '~/Movies/Manafish',
+  photoDirectory: '~/Pictures/Manafish',
   checkForAppUpdatesOnStartup: true,
   ipAddress: '10.10.10.10',
   webrtcSignalingApiPort: 1984,

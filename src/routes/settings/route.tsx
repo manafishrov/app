@@ -17,7 +17,7 @@ import { isMobile } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
 import { connectionStatusStore } from '@/stores/connectionStatus';
 import { recordingStore } from '@/stores/recording';
-import { requestRovConfig, rovConfigRevision } from '@/tauri';
+import { requestRovConfig } from '@/tauri';
 
 const noop = function noop(): void {
   // Noop
@@ -108,13 +108,7 @@ const SettingsContent: Component = () => {
       >
         <ScrollAreaContent class='@container'>
           <div ref={setPage} class='settings-page relative mx-auto w-full max-w-4xl'>
-            <Show when={rovConfigRevision()} keyed fallback={<Outlet />}>
-              {(revision) => (
-                <div class='contents' data-rov-config-revision={revision}>
-                  <Outlet />
-                </div>
-              )}
-            </Show>
+            <Outlet />
           </div>
         </ScrollAreaContent>
       </ScrollAreaViewport>

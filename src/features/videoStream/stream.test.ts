@@ -73,7 +73,7 @@ it('retains the old source until recording finalization completes, then replaces
     .mockReturnValue(saving);
   const connection = createWebRTCConnection(
     () => document.createElement('video'),
-    { setIsLoading: vi.fn(), setHasError: vi.fn() },
+    { setIsLoading: vi.fn(), setHasError: vi.fn(), setIsUnsupported: vi.fn() },
     beforeReplace,
   );
   cleanup = connection.dispose;
@@ -101,7 +101,7 @@ it('does not reconnect if disposed while the recorder is still saving', () => {
   });
   const connection = createWebRTCConnection(
     () => document.createElement('video'),
-    { setIsLoading: vi.fn(), setHasError: vi.fn() },
+    { setIsLoading: vi.fn(), setHasError: vi.fn(), setIsUnsupported: vi.fn() },
     () => saving,
   );
   cleanup = connection.dispose;

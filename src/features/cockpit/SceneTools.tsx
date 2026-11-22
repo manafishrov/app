@@ -38,7 +38,7 @@ const SceneActions: Component<{ close: () => void }> = (props) => (
     </Button>
     <Link
       class={buttonVariants({ variant: 'ghost', size: 'sm' })}
-      to='/settings/appearance'
+      to='/settings/rov/view'
       title={m.cockpit_customize_instruments()}
       onClick={props.close}
     >

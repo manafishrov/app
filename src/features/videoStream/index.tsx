@@ -8,9 +8,17 @@ import * as m from '@/paraglide/messages';
 import { connectionStatusStore } from '@/stores/connectionStatus';
 
 import { useVideoSession, type VideoSession } from './Session';
+import { ShutterFlash } from './ShutterFlash';
+
+const feedbackTitle = (session: VideoSession): string => {
+  if (session.unsupported()) {
+    return m.video_stream_unsupported();
+  }
+  return session.error() ? m.cockpit_video_unavailable() : m.cockpit_video_connecting();
+};
 
 const VideoFeedback: Component<{ session: VideoSession; preview: boolean }> = (props) => (
-  <Show when={props.session.loading() || props.session.error()}>
+  <Show when={props.session.loading() || props.session.error() || props.session.unsupported()}>
     <Show
       when={!props.preview}
       fallback={
@@ -21,9 +29,7 @@ const VideoFeedback: Component<{ session: VideoSession; preview: boolean }> = (p
     >
       <div class='camera-feedback' role='status'>
         <VideocamOffIcon class='size-6' aria-hidden='true' />
-        <strong>
-          {props.session.error() ? m.cockpit_video_unavailable() : m.cockpit_video_connecting()}
-        </strong>
+        <strong>{feedbackTitle(props.session)}</strong>
         <p>
           {connectionStatusStore.isConnected
             ? m.cockpit_video_control_online()
@@ -31,15 +37,17 @@ const VideoFeedback: Component<{ session: VideoSession; preview: boolean }> = (p
         </p>
         <span class='camera-retry-note'>{m.cockpit_video_retry_note()}</span>
         <div class='flex flex-wrap justify-center gap-2'>
-          <Button
-            variant='outline'
-            size='sm'
-            aria-label={m.cockpit_retry_video()}
-            disabled={props.session.loading()}
-            onClick={props.session.retry}
-          >
-            {m.cockpit_retry_video_short()}
-          </Button>
+          <Show when={!props.session.unsupported()}>
+            <Button
+              variant='outline'
+              size='sm'
+              aria-label={m.cockpit_retry_video()}
+              disabled={props.session.loading()}
+              onClick={props.session.retry}
+            >
+              {m.cockpit_retry_video_short()}
+            </Button>
+          </Show>
           <Link
             variant='outline'
             size='sm'
@@ -71,6 +79,7 @@ const LiveStream: Component<{ preview: boolean }> = (props) => {
   return (
     <>
       <div ref={setMount} class='absolute inset-0' />
+      <ShutterFlash />
       <Show when={session}>
         {(current) => (
           <Show when={props.preview}>

@@ -21,6 +21,8 @@ export type VideoSession = {
   video: HTMLVideoElement;
   loading: Accessor<boolean>;
   error: Accessor<boolean>;
+  /** WebRTC is missing on this system; retrying cannot help. */
+  unsupported: Accessor<boolean>;
   retry: () => void;
   park: () => void;
   setParking: (element: HTMLDivElement) => void;
@@ -105,17 +107,21 @@ const useSessionCleanup = (
     video.remove();
   });
 };
-const createVideoSession = (): VideoSession => {
+const createStreamStatus = (): Pick<VideoSession, 'loading' | 'error' | 'unsupported'> & {
+  handlers: Parameters<typeof createWebRTCConnection>[1];
+} => {
   const [loading, setLoading] = createSignal(true);
   const [error, setError] = createSignal(false);
-  const [parking, setParking] = createSignal<HTMLDivElement>();
-  const video = createVideoElement();
-  const recording = createRecording(() => video, recorderEnded);
-  const connection = createWebRTCConnection(
-    () => video,
-    { setIsLoading: setLoading, setHasError: setError },
-    () => interruptRecording(recording),
-  );
+  const [unsupported, setUnsupported] = createSignal(false);
+  return {
+    loading,
+    error,
+    unsupported,
+    handlers: { setIsLoading: setLoading, setHasError: setError, setIsUnsupported: setUnsupported },
+  };
+};
+/** Connects now, and again whenever the camera's address changes. */
+const useSourceChanges = (setup: () => void): void => {
   createEffect(
     on(
       () =>
@@ -125,16 +131,29 @@ const createVideoSession = (): VideoSession => {
           configStore.webrtcSignalingApiPath,
         ] as const,
       () => {
-        connection.setup();
+        setup();
       },
     ),
   );
+};
+const createVideoSession = (): VideoSession => {
+  const status = createStreamStatus();
+  const [parking, setParking] = createSignal<HTMLDivElement>();
+  const video = createVideoElement();
+  const recording = createRecording(() => video, recorderEnded);
+  const connection = createWebRTCConnection(
+    () => video,
+    status.handlers,
+    () => interruptRecording(recording),
+  );
+  useSourceChanges(connection.setup);
   useSessionRecording(recording);
   useSessionCleanup(video, connection.dispose, recording);
   return {
     video,
-    loading,
-    error,
+    loading: status.loading,
+    error: status.error,
+    unsupported: status.unsupported,
     retry: connection.setup,
     park: () => {
       const element = parking();

@@ -4,9 +4,11 @@ import type { OverlayLayout } from '@/stores/overlayTypes';
 
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
-import { configStore, setConfig } from '@/stores/config';
+import { connectionStatusStore } from '@/stores/connectionStatus';
 import { createOverlayPresets } from '@/stores/overlayDefaults';
 import { selectLayout } from '@/stores/overlayLayout';
+import { getRovOverlay } from '@/stores/rovConfig';
+import { setRovConfig } from '@/tauri/rovConfig';
 
 const [undef] = [] as undefined[];
 
@@ -20,20 +22,21 @@ export const overlayPresets = (): OverlayLayout[] =>
 const [isSwitchingLayout, setIsSwitchingLayout] = createSignal(false);
 
 /**
- * Makes a layout active. One switch at a time, so a quick second choice cannot
- * race the first save; a failed save is reverted and reported by `setConfig`.
+ * Makes a layout active on the ROV, which stores the camera view. One switch at
+ * a time, so a quick second choice cannot race the first save. Offline there is
+ * nowhere to save it, so the choice is ignored.
  */
 const switchOverlayLayout = (layoutId: string): Promise<void> => {
-  if (isSwitchingLayout()) {
+  if (isSwitchingLayout() || !connectionStatusStore.isConnected) {
     return Promise.resolve();
   }
-  const overlay = selectLayout(configStore.overlay, layoutId, overlayPresets());
+  const overlay = selectLayout(getRovOverlay(), layoutId, overlayPresets());
   if (overlay === undef) {
     return Promise.resolve();
   }
 
   setIsSwitchingLayout(true);
-  return setConfig({ overlay })
+  return setRovConfig({ overlay })
     .catch((error: unknown) => {
       logError('Failed to switch overlay layout:', error);
     })

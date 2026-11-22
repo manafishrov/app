@@ -1,7 +1,7 @@
 import { createSignal } from 'solid-js';
 
-import { configStore } from '@/stores/config';
 import { getActiveLayout } from '@/stores/overlayLayout';
+import { getRovOverlay } from '@/stores/rovConfig';
 
 /** Whether the cockpit draws its instruments over the camera. Shared by the
  * cockpit and the view menu, which sits in the desktop title bar. */
@@ -15,7 +15,7 @@ export const toggleInstruments = (): void => {
 /** Whether the camera currently carries the recording timer: widgets are shown
  * and the active layout has the recording widget. */
 export const recordingShownInScene = (): boolean => {
-  const layout = getActiveLayout(configStore.overlay);
+  const layout = getActiveLayout(getRovOverlay());
   return (
     instrumentsShown() &&
     layout !== undef &&

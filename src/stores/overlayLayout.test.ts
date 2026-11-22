@@ -1,5 +1,5 @@
 /* oxlint-disable no-magic-numbers -- Grid coordinates read clearer inline. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   createDefaultOverlayLayout,
@@ -30,6 +30,8 @@ import {
   type OverlayLayout,
   type OverlayWidget,
 } from './overlayTypes';
+
+vi.mock('@/lib/log', () => ({ logWarn: vi.fn() }));
 
 const widget = (overrides: Partial<OverlayWidget> = {}): OverlayWidget => ({
   id: 'battery',
@@ -190,6 +192,18 @@ describe('normaliseLayout', () => {
     const result = normaliseLayout(invalid);
     expect(result.widgets).toMatchObject([{ column: 57, row: 47, columnSpan: 8, rowSpan: 2 }]);
     expect(normaliseLayout(result)).toEqual(result);
+  });
+
+  it('drops buttons for removed ROV controls', () => {
+    const kept = widget({ columnSpan: 10, rowSpan: 2 });
+    const removed = widget({
+      id: 'tuning',
+      type: OverlayWidgetType.capability,
+      columnSpan: 8,
+      rowSpan: 4,
+      options: { sourceId: 'rov.regulatorAutoTuning.start', display: 'button' },
+    });
+    expect(normaliseLayout(layout([kept, removed])).widgets).toEqual([kept]);
   });
 });
 

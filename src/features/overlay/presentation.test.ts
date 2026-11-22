@@ -1,5 +1,5 @@
 /* oxlint-disable no-magic-numbers, id-length -- viewport and camera fixtures */
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import type { OverlayLayout } from '@/stores/overlayTypes';
 
@@ -8,6 +8,8 @@ import { createDefaultOverlayLayout, createPilotingOverlayLayout } from '@/store
 import { getWidgetSizes } from '@/stores/overlayWidgetSizes';
 
 import { presentWidgets } from './presentation';
+
+vi.mock('@/lib/log', () => ({ logError: vi.fn(), logInfo: vi.fn(), logWarn: vi.fn() }));
 
 const DESKTOP = { x: 0, y: 0, width: 1440, height: 872 };
 const DESKTOP_CAMERA = { x: 138.66, y: 0, width: 1162.67, height: 872 };

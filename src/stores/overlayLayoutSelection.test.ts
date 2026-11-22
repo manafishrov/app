@@ -1,19 +1,24 @@
-import { invoke } from '@tauri-apps/api/core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import type { OverlayConfig } from '@/stores/overlayTypes';
 
-import { configStore, setConfigStore } from '@/stores/config';
+import { setConnectionStatusStore } from '@/stores/connectionStatus';
 import { createDefaultOverlayLayout, createPilotingOverlayLayout } from '@/stores/overlayDefaults';
+import { rovConfigStore, setRovConfigStore, type RovConfig } from '@/stores/rovConfig';
 
 import { isSwitchingLayout, switchOverlayLayout } from './overlayLayoutSelection';
 
-const mocks = vi.hoisted(() => ({ createToast: vi.fn() }));
-vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
-vi.mock('@manafishrov/ui/toaster', () => ({ toast: { create: mocks.createToast } }));
+const mocks = vi.hoisted(() => ({
+  setRovConfig: vi.fn<(patch: Partial<RovConfig>) => Promise<void>>(),
+}));
+vi.mock('@/tauri/rovConfig', () => ({ setRovConfig: mocks.setRovConfig }));
 vi.mock('@/lib/log', () => ({ logError: vi.fn() }));
 
-const invokeMock = vi.mocked(invoke);
+/** Stands in for the ROV: it stores what it is sent and confirms it. */
+const confirmSave = (patch: Partial<RovConfig>): Promise<void> => {
+  setRovConfigStore({ ...rovConfigStore, ...patch });
+  return Promise.resolve();
+};
 
 /** An operator from before the Piloting preset: an edited full layout and one of their own. */
 const existing = (): OverlayConfig => ({
@@ -30,67 +35,72 @@ const withPiloting = (): OverlayConfig => ({
 });
 
 beforeEach(() => {
-  setConfigStore({ ...configStore, overlay: existing() });
+  setRovConfigStore({ ...rovConfigStore, overlay: existing() });
+  setConnectionStatusStore({ isConnected: true, delay: 24 });
+  mocks.setRovConfig.mockImplementation(confirmSave);
 });
 
 afterEach(() => {
-  invokeMock.mockReset();
-  mocks.createToast.mockReset();
+  mocks.setRovConfig.mockReset();
 });
 
-it('adds Piloting once when an existing operator picks it, keeping every stored layout', () => {
-  invokeMock.mockResolvedValue(null);
-
-  return switchOverlayLayout('piloting')
+it('adds Piloting once when an existing operator picks it, keeping every stored layout', () =>
+  switchOverlayLayout('piloting')
     .then(() => {
-      const [command, args] = invokeMock.mock.lastCall ?? [];
-      expect(command).toBe('set_config');
-      expect(args).toMatchObject({ payload: { overlay: withPiloting() } });
-      expect(configStore.overlay).toEqual(withPiloting());
+      expect(mocks.setRovConfig).toHaveBeenLastCalledWith({ overlay: withPiloting() });
+      expect(rovConfigStore.overlay).toEqual(withPiloting());
       return switchOverlayLayout('default');
     })
     .then(() => switchOverlayLayout('piloting'))
     .then(() => {
       // Choosing it again uses the saved copy instead of adding another.
-      expect(configStore.overlay).toEqual(withPiloting());
-    });
-});
+      expect(rovConfigStore.overlay).toEqual(withPiloting());
+    }));
 
 it('saves nothing for the layout that is already active', () =>
   switchOverlayLayout('default').then(() => {
-    expect(invokeMock).not.toHaveBeenCalled();
+    expect(mocks.setRovConfig).not.toHaveBeenCalled();
   }));
 
+it('saves nothing while the ROV is offline', () => {
+  setConnectionStatusStore({ isConnected: false, delay: null });
+  return switchOverlayLayout('dive').then(() => {
+    expect(mocks.setRovConfig).not.toHaveBeenCalled();
+  });
+});
+
 it('ignores a second choice while the first is still saving', () => {
-  const saving: ((value: null) => void)[] = [];
-  invokeMock.mockReturnValue(
-    new Promise((resolve) => {
-      saving.push(resolve);
-    }),
+  const saving: (() => void)[] = [];
+  mocks.setRovConfig.mockImplementation(
+    (patch) =>
+      new Promise<void>((resolve) => {
+        saving.push(() => {
+          confirmSave(patch).then(resolve).catch(resolve);
+        });
+      }),
   );
 
   const first = switchOverlayLayout('dive');
   expect(isSwitchingLayout()).toBe(true);
   return switchOverlayLayout('piloting')
     .then(() => {
-      for (const resolve of saving) {
-        resolve(null);
+      for (const confirm of saving) {
+        confirm();
       }
       return first;
     })
     .then(() => {
-      expect(invokeMock).toHaveBeenCalledOnce();
+      expect(mocks.setRovConfig).toHaveBeenCalledOnce();
       expect(isSwitchingLayout()).toBe(false);
-      expect(configStore.overlay).toEqual({ ...existing(), activeLayoutId: 'dive' });
+      expect(rovConfigStore.overlay).toEqual({ ...existing(), activeLayoutId: 'dive' });
     });
 });
 
-it('reverts the selection and reports it when the save fails', () => {
-  invokeMock.mockRejectedValue(new Error('disk full'));
+it('keeps the current layout when the ROV rejects the save', () => {
+  mocks.setRovConfig.mockRejectedValue(new Error('ROV rejected the config'));
 
   return switchOverlayLayout('piloting').then(() => {
-    expect(configStore.overlay).toEqual(existing());
-    expect(mocks.createToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
+    expect(rovConfigStore.overlay).toEqual(existing());
     expect(isSwitchingLayout()).toBe(false);
   });
 });

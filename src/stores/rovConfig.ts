@@ -1,6 +1,9 @@
 import { createStore, reconcile } from 'solid-js/store';
 
+import type { OverlayConfig } from '@/stores/overlayTypes';
+
 import * as m from '@/paraglide/messages';
+import { createDefaultOverlayConfig } from '@/stores/overlayDefaults';
 
 const McuBoard = {
   pico: 'pico',
@@ -159,13 +162,8 @@ type RovConfig = {
   camera: Camera;
   ipAddress: string;
   websocketPort: number;
-};
-
-type RegulatorSuggestions = {
-  pitch: AxisConfig;
-  roll: AxisConfig;
-  yaw: AxisConfig;
-  depth: AxisConfig;
+  /** Camera overlay layout for this ROV; null until one is saved on it. */
+  overlay: OverlayConfig | null;
 };
 
 /* oxlint-disable no-magic-numbers */
@@ -223,13 +221,13 @@ const defaultRovConfig: RovConfig = {
     maxBatteryVoltage: 20.5,
   },
   camera: {
-    // A broadly supported default that leaves headroom for the Pi encoder.
-    width: 1024,
-    height: 768,
+    // The Max preset: the largest 4:3 size the Pi hardware encoder accepts.
+    width: 1440,
+    height: 1080,
     framerate: 30,
     cropFov: false,
-    // Width * height * framerate * 0.15 bits-per-pixel - the same formula camera/constants.ts uses to auto-tune the bitrate live.
-    bitrate: 3_538_944,
+    // Width * height * framerate * 0.3 bits-per-pixel - the same formula camera/constants.ts uses to auto-tune the bitrate live.
+    bitrate: 13_996_800,
     keyframeInterval: 30,
     profile: H264Profile.baseline,
     level: H264Level.level42,
@@ -246,6 +244,7 @@ const defaultRovConfig: RovConfig = {
   },
   ipAddress: '10.10.10.10',
   websocketPort: 9000,
+  overlay: null,
 };
 /* oxlint-enable no-magic-numbers */
 
@@ -255,9 +254,18 @@ const setRovConfigStore = (value: RovConfig): void => {
   setRovConfigStoreInternal(reconcile(value));
 };
 
+/** The ROV's overlay, or the default layout until one is saved on it. */
+const getRovOverlay = (): OverlayConfig =>
+  rovConfigStore.overlay ??
+  createDefaultOverlayConfig({
+    full: m.overlay_layout_full_name(),
+    piloting: m.overlay_layout_piloting_name(),
+  });
+
 export {
   rovConfigStore,
   setRovConfigStore,
+  getRovOverlay,
   FluidType,
   DshotSpeed,
   McuBoard,
@@ -276,6 +284,5 @@ export {
   type NullspaceVectors,
   type Power,
   type Camera,
-  type RegulatorSuggestions,
   type Row,
 };

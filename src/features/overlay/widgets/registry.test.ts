@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   createDefaultOverlayConfig,
@@ -10,6 +10,8 @@ import { normaliseLayout } from '@/stores/overlayLayout';
 import { OverlayWidgetType, type OverlayLayout } from '@/stores/overlayTypes';
 
 import { getOverlayWidgetPlacement, overlayWidgetPlacements } from './definitions';
+
+vi.mock('@/lib/log', () => ({ logWarn: vi.fn() }));
 
 const [undef] = [] as undefined[];
 
@@ -57,8 +59,8 @@ const placements = (layout: OverlayLayout): Placement[] =>
   ]);
 
 /* oxlint-disable no-magic-numbers -- grid coordinates are the data itself */
-// Mirrors `assert_default_overlay_layouts` in `src-tauri/src/models/config.rs`.
-const RUST_PILOTING: Placement[] = [
+// Written out in full so a changed factory layout is a deliberate edit here too.
+const PILOTING: Placement[] = [
   ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topLeft'],
   ['battery', 'batteryLevel', [1, 3, 10, 2], 'topLeft'],
   ['recording', 'recording', [11, 1, 8, 2], 'topLeft'],
@@ -66,11 +68,12 @@ const RUST_PILOTING: Placement[] = [
   ['attitude', 'attitudeScientific', [51, 5, 14, 14], 'topRight'],
   ['depth', 'currentDepth', [55, 43, 10, 6], 'bottomRight'],
 ];
-const RUST_FULL: Placement[] = [
+const FULL: Placement[] = [
   ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topLeft'],
   ['recording', 'recording', [9, 1, 8, 2], 'topLeft'],
   ['stabilization', 'autoStabilization', [1, 22, 11, 3], 'left'],
   ['depth-hold', 'depthHold', [1, 25, 11, 3], 'left'],
+  ['take-photo', 'takePhoto', [1, 28, 8, 4], 'left'],
   ['attitude', 'attitudeScientific', [1, 35, 14, 14], 'bottomLeft'],
   ['thruster-rpm-1', 'thrusterRpm1', [55, 17, 10, 2], 'bottomRight'],
   ['thruster-rpm-2', 'thrusterRpm2', [55, 19, 10, 2], 'bottomRight'],
@@ -92,13 +95,13 @@ const RUST_FULL: Placement[] = [
 describe('factory overlay layouts', () => {
   const config = createDefaultOverlayConfig({ full: 'Full', piloting: 'Piloting' });
 
-  it('matches the Rust-side fresh config', () => {
+  it('starts a fresh ROV on Piloting with both factory layouts', () => {
     expect(config.activeLayoutId).toBe(PILOTING_OVERLAY_LAYOUT_ID);
     expect(config.layouts.map((layout) => [layout.id, layout.name])).toEqual([
       [PILOTING_OVERLAY_LAYOUT_ID, 'Piloting'],
       [DEFAULT_OVERLAY_LAYOUT_ID, 'Full'],
     ]);
-    expect(config.layouts.map((layout) => placements(layout))).toEqual([RUST_PILOTING, RUST_FULL]);
+    expect(config.layouts.map((layout) => placements(layout))).toEqual([PILOTING, FULL]);
   });
 
   it.each(config.layouts)('keeps $name valid and stable on the current grid', (layout) => {

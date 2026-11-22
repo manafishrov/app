@@ -34,21 +34,16 @@ beforeEach(() => {
   setConfigStore(structuredClone(initial));
 });
 
-it('keeps a later overlay edit when the pending layout switch fails', async () => {
+it('keeps a later nested edit when the pending write before it fails', async () => {
   const first = deferred();
   const second = deferred();
   invokeMock.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-  const switched = { ...structuredClone(unwrap(configStore.overlay)), activeLayoutId: 'default' };
-  const switching = setConfig({ overlay: switched });
-  const edited = structuredClone(unwrap(configStore.overlay));
-  const layout = edited.layouts.find((candidate) => candidate.id === 'default');
-  if (!layout) {
-    throw new Error('Full preset is missing');
-  }
-  layout.name = 'Dive layout';
-  const editing = setConfig({ overlay: edited });
+  const switched = { ...structuredClone(unwrap(configStore.detection)), showLabels: false };
+  const switching = setConfig({ detection: switched });
+  const edited = { ...structuredClone(unwrap(configStore.detection)), showTrackIds: true };
+  const editing = setConfig({ detection: edited });
   const concurrentCalls = invokeMock.mock.calls.length;
-  const optimistic = structuredClone(unwrap(configStore.overlay));
+  const optimistic = structuredClone(unwrap(configStore.detection));
   // Under the old implementation B could complete before A failed.
   second.resolve(null);
   await Promise.resolve();
@@ -57,12 +52,12 @@ it('keeps a later overlay edit when the pending layout switch fails', async () =
   const results = await Promise.allSettled([switching, editing]);
 
   expect(results).toMatchObject([{ status: 'rejected', reason: failure }, { status: 'fulfilled' }]);
-  expect(configStore.overlay).toEqual(edited);
+  expect(configStore.detection).toEqual(edited);
   expect(optimistic).toEqual(edited);
   expect(concurrentCalls).toBe(1);
   expect(invokeMock.mock.lastCall).toEqual([
     'set_config',
-    { payload: { ...initial, overlay: edited } },
+    { payload: { ...initial, detection: edited } },
   ]);
   expect(mocks.createToast).toHaveBeenCalledOnce();
 });

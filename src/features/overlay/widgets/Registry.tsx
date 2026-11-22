@@ -14,6 +14,7 @@ import BatteryFullIcon from '~icons/material-symbols/battery-full';
 import ThermostatIcon from '~icons/material-symbols/device-thermostat';
 import ExploreIcon from '~icons/material-symbols/explore';
 import FiberManualRecordIcon from '~icons/material-symbols/fiber-manual-record';
+import PhotoCameraIcon from '~icons/material-symbols/photo-camera';
 import StraightenIcon from '~icons/material-symbols/straighten';
 import TuneIcon from '~icons/material-symbols/tune';
 import ViewInArIcon from '~icons/material-symbols/view-in-ar';
@@ -25,6 +26,7 @@ import {
   type ActionDescriptor,
   type ReadingDescriptor,
 } from '@/stores/capabilities';
+import { removedCapabilityIds } from '@/stores/overlayLayout';
 import {
   OverlayWidgetType,
   type OverlayWidget,
@@ -36,6 +38,7 @@ import { AttitudeStyle } from '../attitudeStyle';
 import { BatteryIndicator } from '../BatteryIndicator';
 import { ConnectionStatusIndicator } from '../ConnectionStatusIndicator';
 import { DepthIndicator } from '../DepthIndicator';
+import { PhotoIndicator } from '../PhotoIndicator';
 import { RecordingIndicator } from '../RecordingIndicator';
 import { StabilizationIndicator } from '../StabilizationIndicator';
 import { TemperatureIndicator } from '../TemperatureIndicator';
@@ -116,6 +119,11 @@ const entries: Record<OverlayWidgetType, RegistryEntry> = {
     label: () => m.overlay_widget_depth_hold(),
     Icon: TuneIcon,
     Render: () => <StabilizationIndicator depthHold={true} />,
+  },
+  [OverlayWidgetType.takePhoto]: {
+    label: () => m.overlay_widget_take_photo(),
+    Icon: PhotoCameraIcon,
+    Render: () => <PhotoIndicator />,
   },
   [OverlayWidgetType.thrusterRpm1]: thrusterEntry(0),
   [OverlayWidgetType.thrusterRpm2]: thrusterEntry(1),
@@ -239,6 +247,25 @@ const actionDefinition = (
   };
 };
 
+/** ROV readings and actions that a built-in element already shows. */
+const builtInCapabilityIds: ReadonlySet<string> = new Set([
+  'rov.autoStabilization',
+  'rov.autoStabilization.toggle',
+  'rov.depthHold',
+  'rov.depthHold.toggle',
+  'rov.photo.capture',
+  'rov.depth',
+  'rov.desiredDepth',
+  'rov.waterTemperature',
+  'rov.electronicsTemperature',
+  'rov.batteryPercentage',
+  'rov.currentDraw',
+  'rov.workIndicatorPercentage',
+]);
+
+const isOffered = (id: string): boolean =>
+  !builtInCapabilityIds.has(id) && !removedCapabilityIds.has(id);
+
 /** Device capabilities use the same placements and renderer as every other widget. */
 export const availableWidgetDefinitions = (): readonly OverlayWidgetDefinition[] => {
   const base = definitionsByType.get(OverlayWidgetType.capability);
@@ -247,9 +274,10 @@ export const availableWidgetDefinitions = (): readonly OverlayWidgetDefinition[]
   }
   const readings = capabilityStore.catalog.readings
     .filter((reading) => ['boolean', 'number', 'string', 'numberArray'].includes(reading.valueType))
+    .filter((reading) => isOffered(reading.id))
     .map((reading) => readingDefinition(base, reading));
   const actions = capabilityStore.catalog.actions
-    .filter((action) => action.inputType === 'none')
+    .filter((action) => action.inputType === 'none' && isOffered(action.id))
     .map((action) => actionDefinition(base, action));
   return [
     ...definitions.filter((definition) => definition.type !== OverlayWidgetType.capability),

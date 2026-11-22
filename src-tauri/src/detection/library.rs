@@ -16,6 +16,7 @@ use sha2::{Digest, Sha256};
 use tokio_util::sync::CancellationToken;
 
 use super::model::{DetectionModel, ExecutionProviderPreference, ModelDescription};
+use super::providers::NOT_ONNX_MODEL;
 
 const ID_LENGTH: usize = 16;
 static MUTATIONS: Mutex<()> = Mutex::new(());
@@ -178,9 +179,13 @@ fn import_named_into(
   if size == 0 || size > 512 * 1024 * 1024 {
     return Err("Detection model files must be between 1 byte and 512 MiB".into());
   }
-  let staged = tempfile::NamedTempFile::new_in(dir).map_err(|error| error.to_string())?;
-  fs::copy(source, staged.path()).map_err(|error| format!("Could not copy the model: {error}"))?;
-  let id = hash_file(staged.path())?;
+  // Close the staging file before ONNX Runtime opens it: on Windows it refuses
+  // files that another handle has open for writing.
+  let staged = tempfile::NamedTempFile::new_in(dir)
+    .map_err(|error| error.to_string())?
+    .into_temp_path();
+  fs::copy(source, &staged).map_err(|error| format!("Could not copy the model: {error}"))?;
+  let id = hash_file(&staged)?;
   let model_path = dir.join(format!("{id}.onnx"));
   let info_path = dir.join(format!("{id}.json"));
   if model_path.is_file()
@@ -198,13 +203,22 @@ fn import_named_into(
     str::to_owned,
   );
 
-  let (mut model, _) = DetectionModel::load(staged.path(), ExecutionProviderPreference::Cpu)?;
+  // Import only checks the model, so report a file that is not ONNX as such
+  // instead of as a failure to start the CPU backend.
+  let (mut model, _) =
+    DetectionModel::load(&staged, ExecutionProviderPreference::Cpu).map_err(|error| {
+      if error.contains(NOT_ONNX_MODEL) {
+        NOT_ONNX_MODEL.to_string()
+      } else {
+        error
+      }
+    })?;
   model.validate()?;
 
   let info = DetectionModelInfo {
     id,
     name,
-    file_size: fs::metadata(staged.path()).map_or(0, |metadata| metadata.len()),
+    file_size: fs::metadata(&staged).map_or(0, |metadata| metadata.len()),
     imported_at: SystemTime::now()
       .duration_since(UNIX_EPOCH)
       .map_or(0, |elapsed| elapsed.as_millis() as u64),
@@ -274,7 +288,10 @@ mod tests {
     let source = tempfile::NamedTempFile::new()?;
     fs::write(source.path(), b"not an ONNX model")?;
     let dir = tempfile::tempdir()?;
-    assert!(import_into(source.path(), dir.path()).is_err());
+    assert_eq!(
+      import_into(source.path(), dir.path()).unwrap_err(),
+      "This file is not a valid ONNX model."
+    );
     assert_eq!(fs::read_dir(dir.path())?.count(), 0);
     Ok(())
   }

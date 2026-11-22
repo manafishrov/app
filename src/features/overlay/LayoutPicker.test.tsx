@@ -1,17 +1,30 @@
 // @vitest-environment happy-dom
-import { invoke } from '@tauri-apps/api/core';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { isTextEntryTarget } from '@/input/keyboard';
-import { configStore, setConfigStore } from '@/stores/config';
+import { setConnectionStatusStore } from '@/stores/connectionStatus';
 import { createDefaultOverlayLayout } from '@/stores/overlayDefaults';
+import {
+  getRovOverlay,
+  rovConfigStore,
+  setRovConfigStore,
+  type RovConfig,
+} from '@/stores/rovConfig';
 
 import { LayoutPicker } from './LayoutPicker';
 
-vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn().mockResolvedValue(null) }));
-vi.mock('@manafishrov/ui/toaster', () => ({ toast: { create: vi.fn() } }));
+const mocks = vi.hoisted(() => ({
+  setRovConfig: vi.fn<(patch: Partial<RovConfig>) => Promise<void>>(),
+}));
+vi.mock('@/tauri/rovConfig', () => ({ setRovConfig: mocks.setRovConfig }));
 vi.mock('@/lib/log', () => ({ logError: vi.fn() }));
+
+/** Stands in for the ROV: it stores what it is sent and confirms it. */
+const confirmSave = (patch: Partial<RovConfig>): Promise<void> => {
+  setRovConfigStore({ ...rovConfigStore, ...patch });
+  return Promise.resolve();
+};
 
 const LONG_NAME = 'Night survey with the forward camera tilted and every reading shown';
 const host = document.createElement('div');
@@ -29,8 +42,10 @@ const radio = (value: string): HTMLInputElement => {
 
 beforeEach(() => {
   document.body.append(host);
-  setConfigStore({
-    ...configStore,
+  setConnectionStatusStore({ isConnected: true, delay: 24 });
+  mocks.setRovConfig.mockImplementation(confirmSave);
+  setRovConfigStore({
+    ...rovConfigStore,
     overlay: {
       activeLayoutId: 'default',
       layouts: [
@@ -44,7 +59,7 @@ beforeEach(() => {
 afterEach(() => {
   dispose();
   host.remove();
-  vi.mocked(invoke).mockClear();
+  mocks.setRovConfig.mockReset();
 });
 
 it('offers stored layouts by name and Piloting until it is saved', () => {
@@ -67,15 +82,22 @@ it('switches layout and lets the cockpit reveal hidden instruments', () => {
 
   return vi
     .waitFor(() => {
-      expect(configStore.overlay.activeLayoutId).toBe('piloting');
+      expect(getRovOverlay().activeLayoutId).toBe('piloting');
     })
     .then(() => {
       expect(onSelect).toHaveBeenCalledOnce();
-      expect(configStore.overlay.layouts.map((layout) => layout.id)).toEqual([
+      expect(getRovOverlay().layouts.map((layout) => layout.id)).toEqual([
         'default',
         'survey',
         'piloting',
       ]);
       expect(radio('piloting').checked).toBe(true);
     });
+});
+
+it('cannot switch layout while the ROV that stores it is offline', () => {
+  setConnectionStatusStore({ isConnected: false, delay: null });
+  dispose = render(() => <LayoutPicker />, host);
+
+  expect(radio('piloting').disabled).toBe(true);
 });

@@ -8,13 +8,13 @@ import { render } from 'solid-js/web';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { receiveCapabilityCatalog, resetCapabilities } from '@/stores/capabilities';
-import { configStore, setConfigStore } from '@/stores/config';
 import { setConnectionStatusStore } from '@/stores/connectionStatus';
 import { desiredDepthPopupStore, openDesiredDepthPopup } from '@/stores/desiredDepthPopup';
 import { setDetectionStore } from '@/stores/detection';
 import catalog from '@/stores/fixtures/capabilityCatalog.json';
 import { isInputSuppressed } from '@/stores/inputState';
 import { createDefaultOverlayConfig, createPilotingOverlayLayout } from '@/stores/overlayDefaults';
+import { getRovOverlay, rovConfigStore, setRovConfigStore } from '@/stores/rovConfig';
 import { invokeAction } from '@/tauri/capabilities';
 
 import { Route } from './index';
@@ -77,8 +77,8 @@ const strokeRect = vi.fn();
 beforeEach(() => {
   document.body.append(host);
   setDetectionStore('frame', null);
-  setConfigStore({
-    ...configStore,
+  setRovConfigStore({
+    ...rovConfigStore,
     overlay: createDefaultOverlayConfig({ full: 'Full', piloting: 'Piloting' }),
   });
   setConnectionStatusStore({ isConnected: true, delay: 24 });
@@ -143,7 +143,7 @@ it.each([
 
   const frame = cameraFrame();
   expect(frame.querySelector('video')).not.toBeNull();
-  const initialConfig = JSON.stringify(configStore.overlay);
+  const initialConfig = JSON.stringify(getRovOverlay());
   const primaryIds = ['connection-status', 'battery', 'stabilization', 'depth'];
   for (const id of primaryIds) {
     expect(frame.querySelector(`[data-widget-id="${id}"]`)).not.toBeNull();
@@ -152,7 +152,7 @@ it.each([
     createPilotingOverlayLayout('Piloting').widgets.length,
   );
   expect(host.querySelector('.cockpit-instruments, .cockpit-modes, .cockpit-hud')).toBeNull();
-  expect(JSON.stringify(configStore.overlay)).toBe(initialConfig);
+  expect(JSON.stringify(getRovOverlay())).toBe(initialConfig);
   sizeOverlay(frame);
   setDetectionStore('frame', {
     capturedAt: Date.now(),
@@ -219,7 +219,7 @@ it('opens depth hold from the depth instrument by pointer and keyboard entry', (
     });
 });
 it('renders a saved custom layout without adding primary widgets or changing its configuration', () => {
-  const [layout] = configStore.overlay.layouts;
+  const [layout] = getRovOverlay().layouts;
   if (!layout) {
     throw new Error('Default layout missing');
   }
@@ -227,8 +227,8 @@ it('renders a saved custom layout without adding primary widgets or changing its
   if (!widget) {
     throw new Error('Depth widget missing');
   }
-  setConfigStore({
-    ...configStore,
+  setRovConfigStore({
+    ...rovConfigStore,
     overlay: {
       activeLayoutId: 'custom',
       layouts: [
@@ -242,16 +242,16 @@ it('renders a saved custom layout without adding primary widgets or changing its
       ],
     },
   });
-  const saved = JSON.stringify(configStore.overlay);
+  const saved = JSON.stringify(getRovOverlay());
   dispose = render(() => <HomePage />, host);
   expect(host.querySelectorAll('[data-widget-id]')).toHaveLength(1);
   const target = host.querySelector('[data-widget-id="my-target"]');
   expect(target).not.toBeNull();
-  expect(JSON.stringify(configStore.overlay)).toBe(saved);
+  expect(JSON.stringify(getRovOverlay())).toBe(saved);
 });
 
 it('does not suppress piloting inputs for keyboard target entry when the layout has no target widget', () => {
-  setConfigStore({ ...configStore, overlay: { activeLayoutId: 'empty', layouts: [] } });
+  setRovConfigStore({ ...rovConfigStore, overlay: { activeLayoutId: 'empty', layouts: [] } });
   dispose = render(() => <HomePage />, host);
   openDesiredDepthPopup();
   expect(desiredDepthPopupStore.isOpen).toBe(false);

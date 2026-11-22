@@ -10,13 +10,14 @@ import {
 } from '@manafishrov/ui/radio-group';
 
 import * as m from '@/paraglide/messages';
-import { configStore } from '@/stores/config';
+import { connectionStatusStore } from '@/stores/connectionStatus';
 import { getActiveLayout, getLayoutChoices } from '@/stores/overlayLayout';
 import {
   isSwitchingLayout,
   overlayPresets,
   switchOverlayLayout,
 } from '@/stores/overlayLayoutSelection';
+import { getRovOverlay } from '@/stores/rovConfig';
 
 const [undef] = [] as undefined[];
 
@@ -28,7 +29,7 @@ type LayoutPickerProps = {
 };
 
 const activeId = (): string | null => {
-  const active = getActiveLayout(configStore.overlay);
+  const active = getActiveLayout(getRovOverlay());
   return active === undef ? null : active.id;
 };
 
@@ -37,7 +38,7 @@ const activeId = (): string | null => {
  * radio's own input, so arrow keys pick a layout instead of piloting.
  */
 export const LayoutPicker: Component<LayoutPickerProps> = (props) => {
-  const choices = createMemo(() => getLayoutChoices(configStore.overlay, overlayPresets()));
+  const choices = createMemo(() => getLayoutChoices(getRovOverlay(), overlayPresets()));
 
   return (
     <RadioGroup
@@ -47,6 +48,7 @@ export const LayoutPicker: Component<LayoutPickerProps> = (props) => {
       )}
       value={activeId()}
       readOnly={isSwitchingLayout()}
+      disabled={!connectionStatusStore.isConnected}
       aria-busy={isSwitchingLayout()}
       onValueChange={(details) => {
         if (details.value === null) {

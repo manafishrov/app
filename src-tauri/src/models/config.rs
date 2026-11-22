@@ -159,6 +159,10 @@ pub struct KeyboardBindings {
   pub desired_depth_decrease: Option<KeyboardInput>,
   pub record: Option<KeyboardInput>,
   pub object_detection: Option<KeyboardInput>,
+  // Field-level default: configs saved before photos existed keep it unbound
+  // instead of taking P, which they may already use for the depth popup.
+  #[serde(default)]
+  pub take_photo: Option<KeyboardInput>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -187,6 +191,7 @@ pub struct GamepadBindings {
   pub desired_depth_decrease: Option<GamepadInput>,
   pub record: Option<GamepadInput>,
   pub object_detection: Option<GamepadInput>,
+  pub take_photo: Option<GamepadInput>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -196,110 +201,6 @@ pub struct CustomActionBinding {
   pub action_id: String,
   pub keyboard: Option<KeyboardInput>,
   pub gamepad: HashMap<String, Option<GamepadInput>>,
-}
-
-/// Every element that can be placed on the camera overlay. An element is shown
-/// if and only if a layout places it, so there are no enable/disable flags.
-#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub enum OverlayWidgetType {
-  Capability,
-  ConnectionStatus,
-  Recording,
-  WorkIndicator,
-  AttitudeScientific,
-  #[serde(rename = "attitudeModel3D")]
-  AttitudeModel3D,
-  AttitudeClassic,
-  AutoStabilization,
-  DepthHold,
-  CurrentDepth,
-  DesiredDepth,
-  WaterTemperature,
-  ElectronicsTemperature,
-  BatteryLevel,
-  CurrentDraw,
-  ThrusterRpm1,
-  ThrusterRpm2,
-  ThrusterRpm3,
-  ThrusterRpm4,
-  ThrusterRpm5,
-  ThrusterRpm6,
-  ThrusterRpm7,
-  ThrusterRpm8,
-}
-
-/// Where a widget's content sits inside the grid rectangle it occupies.
-#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub enum OverlayAnchor {
-  TopLeft,
-  Top,
-  TopRight,
-  Left,
-  Center,
-  Right,
-  BottomLeft,
-  Bottom,
-  BottomRight,
-}
-
-/// Per-instance widget settings. Every field is optional so new options never
-/// invalidate a stored layout, and so a widget type can ignore the ones that do
-/// not apply to it.
-#[derive(Serialize, Deserialize, Clone, Default)]
-#[serde(rename_all = "camelCase", default, deny_unknown_fields)]
-pub struct OverlayWidgetOptions {
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub source_id: Option<String>,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub source_kind: Option<String>,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub label: Option<String>,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub display: Option<String>,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub minimum: Option<f64>,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub maximum: Option<f64>,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub decay_seconds: Option<f64>,
-}
-
-#[derive(Serialize, Deserialize, Clone)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct OverlayWidget {
-  /// Stable instance id, so the same type can be placed more than once.
-  pub id: String,
-  #[serde(rename = "type")]
-  pub widget_type: OverlayWidgetType,
-  /// 1-based grid anchor cell.
-  pub column: u16,
-  pub row: u16,
-  pub column_span: u16,
-  pub row_span: u16,
-  pub anchor: OverlayAnchor,
-  #[serde(default)]
-  pub options: OverlayWidgetOptions,
-}
-
-#[derive(Serialize, Deserialize, Clone)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct OverlayLayout {
-  pub id: String,
-  pub name: String,
-  /// Grid resolution this layout was authored against, so the frontend can
-  /// rescale placements if the constants ever change.
-  pub columns: u16,
-  pub rows: u16,
-  pub widgets: Vec<OverlayWidget>,
-}
-
-#[derive(Serialize, Deserialize, Clone)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct OverlayConfig {
-  pub active_layout_id: String,
-  pub layouts: Vec<OverlayLayout>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -312,11 +213,11 @@ pub struct UpdateCheckConfig {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Config {
   pub app_version: String,
-  /// Fully user-arranged camera overlay. Stored app-side because it is an
-  /// operator/workstation preference, and because the overlay has to render
-  /// before any ROV is connected.
-  pub overlay: OverlayConfig,
   pub video_directory: String,
+  // Where photos from the ROV are saved. Defaulted so configs saved before
+  // photos existed still load.
+  #[serde(default = "default_photo_directory")]
+  pub photo_directory: String,
   #[serde(flatten)]
   pub update_checks: UpdateCheckConfig,
   pub ip_address: String,
@@ -413,6 +314,24 @@ fn default_video_directory() -> String {
   }
 }
 
+fn default_photo_directory() -> String {
+  // As for videos: a picker token on mobile, where empty means the platform
+  // default (Pictures/Manafish on Android, the app's Files folder on iOS).
+  if cfg!(any(target_os = "android", target_os = "ios")) {
+    String::new()
+  } else if cfg!(target_os = "windows") {
+    format!(
+      "{}\\Pictures\\Manafish",
+      std::env::var("USERPROFILE").unwrap_or_else(|_| "C:\\Users\\Default".to_string())
+    )
+  } else {
+    format!(
+      "{}/Pictures/Manafish",
+      std::env::var("HOME").unwrap_or_else(|_| "/home/user".to_string())
+    )
+  }
+}
+
 fn default_keyboard_input(key: KeyboardKey) -> KeyboardInput {
   KeyboardInput {
     key,
@@ -442,267 +361,13 @@ impl Default for KeyboardBindings {
       action2_negative: Some(default_keyboard_input(KeyboardKey::Digit4)),
       auto_stabilization: Some(default_keyboard_input(KeyboardKey::KeyU)),
       depth_hold: Some(default_keyboard_input(KeyboardKey::KeyO)),
-      desired_depth_entry: Some(default_keyboard_input(KeyboardKey::KeyP)),
+      desired_depth_entry: Some(default_keyboard_input(KeyboardKey::KeyT)),
       desired_depth_increase: Some(default_keyboard_input(KeyboardKey::ArrowUp)),
       desired_depth_decrease: Some(default_keyboard_input(KeyboardKey::ArrowDown)),
       record: Some(default_keyboard_input(KeyboardKey::KeyR)),
       object_detection: Some(default_keyboard_input(KeyboardKey::KeyV)),
+      take_photo: Some(default_keyboard_input(KeyboardKey::KeyP)),
     }
-  }
-}
-
-/// The full layout keeps the original id so stored configs still point at it.
-pub const DEFAULT_OVERLAY_LAYOUT_ID: &str = "default";
-pub const PILOTING_OVERLAY_LAYOUT_ID: &str = "piloting";
-pub const OVERLAY_GRID_COLUMNS: u16 = 64;
-pub const OVERLAY_GRID_ROWS: u16 = 48;
-
-fn overlay_widget(
-  id: &str,
-  widget_type: OverlayWidgetType,
-  column: u16,
-  row: u16,
-  column_span: u16,
-  row_span: u16,
-  anchor: OverlayAnchor,
-) -> OverlayWidget {
-  OverlayWidget {
-    id: id.to_string(),
-    widget_type,
-    column,
-    row,
-    column_span,
-    row_span,
-    anchor,
-    options: OverlayWidgetOptions::default(),
-  }
-}
-
-fn default_thruster_widgets() -> Vec<OverlayWidget> {
-  vec![
-    overlay_widget(
-      "thruster-rpm-1",
-      OverlayWidgetType::ThrusterRpm1,
-      55,
-      17,
-      10,
-      2,
-      OverlayAnchor::BottomRight,
-    ),
-    overlay_widget(
-      "thruster-rpm-2",
-      OverlayWidgetType::ThrusterRpm2,
-      55,
-      19,
-      10,
-      2,
-      OverlayAnchor::BottomRight,
-    ),
-    overlay_widget(
-      "thruster-rpm-3",
-      OverlayWidgetType::ThrusterRpm3,
-      55,
-      21,
-      10,
-      2,
-      OverlayAnchor::BottomRight,
-    ),
-    overlay_widget(
-      "thruster-rpm-4",
-      OverlayWidgetType::ThrusterRpm4,
-      55,
-      23,
-      10,
-      2,
-      OverlayAnchor::BottomRight,
-    ),
-    overlay_widget(
-      "thruster-rpm-5",
-      OverlayWidgetType::ThrusterRpm5,
-      55,
-      25,
-      10,
-      2,
-      OverlayAnchor::BottomRight,
-    ),
-    overlay_widget(
-      "thruster-rpm-6",
-      OverlayWidgetType::ThrusterRpm6,
-      55,
-      27,
-      10,
-      2,
-      OverlayAnchor::BottomRight,
-    ),
-    overlay_widget(
-      "thruster-rpm-7",
-      OverlayWidgetType::ThrusterRpm7,
-      55,
-      29,
-      10,
-      2,
-      OverlayAnchor::BottomRight,
-    ),
-    overlay_widget(
-      "thruster-rpm-8",
-      OverlayWidgetType::ThrusterRpm8,
-      55,
-      31,
-      10,
-      2,
-      OverlayAnchor::BottomRight,
-    ),
-  ]
-}
-
-/// Operator-approved defaults, mirrored in src/stores/overlayDefaults.ts.
-pub fn default_overlay_widgets() -> Vec<OverlayWidget> {
-  let mut widgets = vec![
-    overlay_widget(
-      "connection-status",
-      OverlayWidgetType::ConnectionStatus,
-      1,
-      1,
-      8,
-      2,
-      OverlayAnchor::TopLeft,
-    ),
-    overlay_widget("recording", OverlayWidgetType::Recording, 9, 1, 8, 2, OverlayAnchor::TopLeft),
-    overlay_widget(
-      "stabilization",
-      OverlayWidgetType::AutoStabilization,
-      1,
-      22,
-      11,
-      3,
-      OverlayAnchor::Left,
-    ),
-    overlay_widget("depth-hold", OverlayWidgetType::DepthHold, 1, 25, 11, 3, OverlayAnchor::Left),
-    overlay_widget(
-      "attitude",
-      OverlayWidgetType::AttitudeScientific,
-      1,
-      35,
-      14,
-      14,
-      OverlayAnchor::BottomLeft,
-    ),
-    overlay_widget(
-      "depth",
-      OverlayWidgetType::CurrentDepth,
-      35,
-      43,
-      10,
-      6,
-      OverlayAnchor::BottomLeft,
-    ),
-    overlay_widget(
-      "water-temperature",
-      OverlayWidgetType::WaterTemperature,
-      45,
-      45,
-      10,
-      2,
-      OverlayAnchor::Right,
-    ),
-    overlay_widget(
-      "electronics-temperature",
-      OverlayWidgetType::ElectronicsTemperature,
-      45,
-      47,
-      10,
-      2,
-      OverlayAnchor::Right,
-    ),
-    overlay_widget(
-      "current-draw",
-      OverlayWidgetType::CurrentDraw,
-      55,
-      45,
-      10,
-      2,
-      OverlayAnchor::Right,
-    ),
-    overlay_widget("battery", OverlayWidgetType::BatteryLevel, 55, 47, 10, 2, OverlayAnchor::Right),
-    overlay_widget("work", OverlayWidgetType::WorkIndicator, 1, 33, 8, 2, OverlayAnchor::Right),
-  ];
-  widgets.splice(5..5, default_thruster_widgets());
-  widgets
-}
-
-/// Only what a pilot needs at a glance: link and battery in the top-left corner
-/// with recording beside them, stabilization, attitude, and depth with its hold
-/// state in the bottom-right corner.
-/// Mirrored in src/stores/overlayDefaults.ts.
-fn piloting_overlay_widgets() -> Vec<OverlayWidget> {
-  vec![
-    overlay_widget(
-      "connection-status",
-      OverlayWidgetType::ConnectionStatus,
-      1,
-      1,
-      8,
-      2,
-      OverlayAnchor::TopLeft,
-    ),
-    overlay_widget("battery", OverlayWidgetType::BatteryLevel, 1, 3, 10, 2, OverlayAnchor::TopLeft),
-    overlay_widget("recording", OverlayWidgetType::Recording, 11, 1, 8, 2, OverlayAnchor::TopLeft),
-    overlay_widget(
-      "stabilization",
-      OverlayWidgetType::AutoStabilization,
-      1,
-      22,
-      11,
-      3,
-      OverlayAnchor::Left,
-    ),
-    overlay_widget(
-      "attitude",
-      OverlayWidgetType::AttitudeScientific,
-      51,
-      5,
-      14,
-      14,
-      OverlayAnchor::TopRight,
-    ),
-    overlay_widget(
-      "depth",
-      OverlayWidgetType::CurrentDepth,
-      55,
-      43,
-      10,
-      6,
-      OverlayAnchor::BottomRight,
-    ),
-  ]
-}
-
-fn overlay_layout(id: &str, name: &str, widgets: Vec<OverlayWidget>) -> OverlayLayout {
-  OverlayLayout {
-    id: id.to_string(),
-    // Localised in the frontend; a stored layout keeps whatever the user
-    // renamed it to.
-    name: name.to_string(),
-    columns: OVERLAY_GRID_COLUMNS,
-    rows: OVERLAY_GRID_ROWS,
-    widgets,
-  }
-}
-
-/// The full layout with every instrument, which the legacy migration rebuilds.
-#[must_use]
-pub fn full_overlay_layout(widgets: Vec<OverlayWidget>) -> OverlayLayout {
-  overlay_layout(DEFAULT_OVERLAY_LAYOUT_ID, "Full", widgets)
-}
-
-/// Fresh installs get both factory layouts and start on the compact one.
-pub fn default_overlay_config() -> OverlayConfig {
-  OverlayConfig {
-    active_layout_id: PILOTING_OVERLAY_LAYOUT_ID.to_string(),
-    layouts: vec![
-      overlay_layout(PILOTING_OVERLAY_LAYOUT_ID, "Piloting", piloting_overlay_widgets()),
-      full_overlay_layout(default_overlay_widgets()),
-    ],
   }
 }
 
@@ -710,8 +375,8 @@ impl Default for Config {
   fn default() -> Self {
     Config {
       app_version: current_app_version(),
-      overlay: default_overlay_config(),
       video_directory: default_video_directory(),
+      photo_directory: default_photo_directory(),
       update_checks: UpdateCheckConfig {
         check_for_app_updates_on_startup: true,
       },
@@ -735,22 +400,9 @@ mod tests {
   use super::*;
 
   /// # Panics
-  /// Panics if capability references or display settings cannot survive a local save.
+  /// Panics if a capability binding cannot survive a local save.
   #[test]
-  fn capability_configuration_round_trip_preserves_unavailable_sources() {
-    let widget = serde_json::json!({
-      "id": "water", "type": "capability", "column": 2, "row": 3,
-      "columnSpan": 6, "rowSpan": 6, "anchor": "center",
-      "options": { "sourceId": "uninstalled.water", "sourceKind": "reading",
-        "label": "Water sensor", "display": "ping", "decaySeconds": 0.5,
-        "minimum": 0.0, "maximum": 1.0 }
-    });
-    let parsed = serde_json::from_value::<OverlayWidget>(widget.clone());
-    assert!(parsed.is_ok(), "Capability widget rejected: {:?}", parsed.as_ref().err());
-    let Ok(parsed) = parsed else {
-      return;
-    };
-    assert_eq!(serde_json::to_value(parsed).ok(), Some(widget));
+  fn capability_binding_round_trip_preserves_action_id() {
     let binding = serde_json::json!({"id": "binding", "actionId": "dispenser.dispense",
       "keyboard": null, "gamepad": {}});
     let parsed = serde_json::from_value::<CustomActionBinding>(binding.clone());
@@ -785,129 +437,6 @@ mod tests {
     assert_f32_eq(input.max_value, 1.0);
   }
 
-  fn widget_type_name(widget_type: OverlayWidgetType) -> &'static str {
-    match widget_type {
-      OverlayWidgetType::Capability => "capability",
-      OverlayWidgetType::ConnectionStatus => "connectionStatus",
-      OverlayWidgetType::Recording => "recording",
-      OverlayWidgetType::WorkIndicator => "workIndicator",
-      OverlayWidgetType::AttitudeScientific => "attitudeScientific",
-      OverlayWidgetType::AttitudeModel3D => "attitudeModel3D",
-      OverlayWidgetType::AttitudeClassic => "attitudeClassic",
-      OverlayWidgetType::AutoStabilization => "autoStabilization",
-      OverlayWidgetType::DepthHold => "depthHold",
-      OverlayWidgetType::CurrentDepth => "currentDepth",
-      OverlayWidgetType::DesiredDepth => "desiredDepth",
-      OverlayWidgetType::WaterTemperature => "waterTemperature",
-      OverlayWidgetType::ElectronicsTemperature => "electronicsTemperature",
-      OverlayWidgetType::BatteryLevel => "batteryLevel",
-      OverlayWidgetType::CurrentDraw => "currentDraw",
-      OverlayWidgetType::ThrusterRpm1 => "thrusterRpm1",
-      OverlayWidgetType::ThrusterRpm2 => "thrusterRpm2",
-      OverlayWidgetType::ThrusterRpm3 => "thrusterRpm3",
-      OverlayWidgetType::ThrusterRpm4 => "thrusterRpm4",
-      OverlayWidgetType::ThrusterRpm5 => "thrusterRpm5",
-      OverlayWidgetType::ThrusterRpm6 => "thrusterRpm6",
-      OverlayWidgetType::ThrusterRpm7 => "thrusterRpm7",
-      OverlayWidgetType::ThrusterRpm8 => "thrusterRpm8",
-    }
-  }
-
-  /// Mirrored by `factory overlay layouts` in
-  /// `src/features/overlay/widgets/registry.test.ts`. If a layout changes,
-  /// change the `TypeScript` one in the same commit.
-  ///
-  /// # Panics
-  /// Panics if a factory layout drifts from the frontend's copy.
-  fn assert_overlay_layout(
-    config: &Config,
-    id: &str,
-    name: &str,
-    expected: &[(&str, &str, [u16; 4], &str)],
-  ) {
-    let Some(layout) = config.overlay.layouts.iter().find(|layout| layout.id == id) else {
-      panic!("default config has the {id} layout");
-    };
-
-    assert_eq!(layout.name, name);
-    assert_eq!(layout.columns, OVERLAY_GRID_COLUMNS);
-    assert_eq!(layout.rows, OVERLAY_GRID_ROWS);
-
-    let placement: Vec<(&str, &str, [u16; 4], String)> = layout
-      .widgets
-      .iter()
-      .map(|widget| {
-        (
-          widget.id.as_str(),
-          widget_type_name(widget.widget_type),
-          [
-            widget.column, widget.row, widget.column_span, widget.row_span,
-          ],
-          serde_json::to_value(widget.anchor)
-            .ok()
-            .and_then(|anchor| anchor.as_str().map(str::to_string))
-            .unwrap_or_default(),
-        )
-      })
-      .collect();
-    let expected: Vec<(&str, &str, [u16; 4], String)> = expected
-      .iter()
-      .map(|(id, kind, rect, anchor)| (*id, *kind, *rect, (*anchor).to_string()))
-      .collect();
-    assert_eq!(placement, expected);
-
-    // Every widget stays inside the grid.
-    for widget in &layout.widgets {
-      assert!(widget.column >= 1 && widget.row >= 1);
-      assert!(widget.column + widget.column_span - 1 <= layout.columns);
-      assert!(widget.row + widget.row_span - 1 <= layout.rows);
-    }
-  }
-
-  /// # Panics
-  /// Panics if the factory layouts drift from the frontend's copies.
-  fn assert_default_overlay_layouts(config: &Config) {
-    assert_overlay_layout(
-      config,
-      PILOTING_OVERLAY_LAYOUT_ID,
-      "Piloting",
-      &[
-        ("connection-status", "connectionStatus", [1, 1, 8, 2], "topLeft"),
-        ("battery", "batteryLevel", [1, 3, 10, 2], "topLeft"),
-        ("recording", "recording", [11, 1, 8, 2], "topLeft"),
-        ("stabilization", "autoStabilization", [1, 22, 11, 3], "left"),
-        ("attitude", "attitudeScientific", [51, 5, 14, 14], "topRight"),
-        ("depth", "currentDepth", [55, 43, 10, 6], "bottomRight"),
-      ],
-    );
-    assert_overlay_layout(
-      config,
-      DEFAULT_OVERLAY_LAYOUT_ID,
-      "Full",
-      &[
-        ("connection-status", "connectionStatus", [1, 1, 8, 2], "topLeft"),
-        ("recording", "recording", [9, 1, 8, 2], "topLeft"),
-        ("stabilization", "autoStabilization", [1, 22, 11, 3], "left"),
-        ("depth-hold", "depthHold", [1, 25, 11, 3], "left"),
-        ("attitude", "attitudeScientific", [1, 35, 14, 14], "bottomLeft"),
-        ("thruster-rpm-1", "thrusterRpm1", [55, 17, 10, 2], "bottomRight"),
-        ("thruster-rpm-2", "thrusterRpm2", [55, 19, 10, 2], "bottomRight"),
-        ("thruster-rpm-3", "thrusterRpm3", [55, 21, 10, 2], "bottomRight"),
-        ("thruster-rpm-4", "thrusterRpm4", [55, 23, 10, 2], "bottomRight"),
-        ("thruster-rpm-5", "thrusterRpm5", [55, 25, 10, 2], "bottomRight"),
-        ("thruster-rpm-6", "thrusterRpm6", [55, 27, 10, 2], "bottomRight"),
-        ("thruster-rpm-7", "thrusterRpm7", [55, 29, 10, 2], "bottomRight"),
-        ("thruster-rpm-8", "thrusterRpm8", [55, 31, 10, 2], "bottomRight"),
-        ("depth", "currentDepth", [35, 43, 10, 6], "bottomLeft"),
-        ("water-temperature", "waterTemperature", [45, 45, 10, 2], "right"),
-        ("electronics-temperature", "electronicsTemperature", [45, 47, 10, 2], "right"),
-        ("current-draw", "currentDraw", [55, 45, 10, 2], "right"),
-        ("battery", "batteryLevel", [55, 47, 10, 2], "right"),
-        ("work", "workIndicator", [1, 33, 8, 2], "right"),
-      ],
-    );
-  }
-
   /// # Panics
   /// Panics if any default config value differs from the expected defaults.
   #[test]
@@ -915,11 +444,6 @@ mod tests {
     let config = Config::default();
 
     assert_eq!(config.app_version, current_app_version());
-    assert_eq!(config.overlay.active_layout_id, PILOTING_OVERLAY_LAYOUT_ID);
-    let layout_ids: Vec<&str> =
-      config.overlay.layouts.iter().map(|layout| layout.id.as_str()).collect();
-    assert_eq!(layout_ids, vec![PILOTING_OVERLAY_LAYOUT_ID, DEFAULT_OVERLAY_LAYOUT_ID]);
-    assert_default_overlay_layouts(&config);
     assert!(config.update_checks.check_for_app_updates_on_startup);
     assert_eq!(config.ip_address, "10.10.10.10");
     assert_eq!(config.webrtc_signaling_api_port, 1984);
@@ -994,7 +518,7 @@ mod tests {
       matches!(key, KeyboardKey::KeyO)
     });
     assert_keyboard_binding(config.keyboard.desired_depth_entry.as_ref(), |key| {
-      matches!(key, KeyboardKey::KeyP)
+      matches!(key, KeyboardKey::KeyT)
     });
     assert_keyboard_binding(config.keyboard.desired_depth_increase.as_ref(), |key| {
       matches!(key, KeyboardKey::ArrowUp)
@@ -1005,6 +529,39 @@ mod tests {
     assert_keyboard_binding(config.keyboard.record.as_ref(), |key| {
       matches!(key, KeyboardKey::KeyR)
     });
+    assert_keyboard_binding(config.keyboard.take_photo.as_ref(), |key| {
+      matches!(key, KeyboardKey::KeyP)
+    });
+    assert!(config.photo_directory.contains("Pictures"));
+    assert!(config.photo_directory.contains("Manafish"));
+  }
+
+  /// # Panics
+  /// Panics if a config saved before photos existed gains a photo key, which
+  /// could clash with P already bound to the desired depth popup.
+  #[test]
+  fn configs_saved_before_photos_load_with_photo_key_unbound() {
+    let mut raw = serde_json::to_value(Config::default()).unwrap_or_default();
+    let Some(keyboard) = raw.get_mut("keyboard").and_then(serde_json::Value::as_object_mut) else {
+      panic!("serialized config has keyboard bindings");
+    };
+    let _ = keyboard.remove("takePhoto");
+    let Some(object) = raw.as_object_mut() else {
+      panic!("serialized config is an object");
+    };
+    let _ = object.remove("photoDirectory");
+
+    let config = serde_json::from_value::<Config>(raw);
+    assert!(
+      config.is_ok(),
+      "old config failed to load: {:?}",
+      config.err().map(|e| e.to_string())
+    );
+    let Ok(config) = config else {
+      return;
+    };
+    assert!(config.keyboard.take_photo.is_none());
+    assert!(config.photo_directory.contains("Manafish"));
   }
 
   /// # Panics
@@ -1035,6 +592,7 @@ mod tests {
     assert!(bindings.desired_depth_increase.is_none());
     assert!(bindings.desired_depth_decrease.is_none());
     assert!(bindings.record.is_none());
+    assert!(bindings.take_photo.is_none());
   }
 
   /// # Panics
@@ -1051,8 +609,8 @@ mod tests {
     };
 
     assert!(serialized.get("appVersion").is_some());
-    assert!(serialized.get("overlay").is_some());
     assert!(serialized.get("videoDirectory").is_some());
+    assert!(serialized.get("photoDirectory").is_some());
     assert!(serialized.get("app_version").is_none());
     assert!(serialized.get("video_directory").is_none());
 

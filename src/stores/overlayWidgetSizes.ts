@@ -1,5 +1,7 @@
 import type { OverlayWidget, OverlayWidgetOptions, OverlayWidgetType } from './overlayTypes';
 
+import { capabilityStore } from './capabilities';
+
 export type WidgetFootprint = { columns: number; rows: number };
 export type WidgetSizeName = 'small' | 'medium' | 'large';
 /** A footprint and the scale its content is drawn at inside it. */
@@ -42,6 +44,9 @@ const target = sizes([9, 3], [11, 4], [14, 5]);
 const attitude = sizes([10, 10], [14, 14], [20, 20]);
 const light = sizes([10, 2], [12, 2], [16, 3]);
 
+/** A number list shown as text only fits on the widest line. */
+const listText = [named('medium', [48, 2])] as const;
+
 /** Capability widgets take the shape of how they display their source. */
 const capabilityDisplaySizes: Record<CapabilityDisplay, WidgetSizes> = {
   text: reading,
@@ -74,6 +79,7 @@ export const overlayWidgetSizes: Record<OverlayWidgetType, WidgetSizes> = {
   thrusterRpm8: reading,
   autoStabilization: mode,
   depthHold: mode,
+  takePhoto: pressable,
   currentDepth: depth,
   desiredDepth: target,
   waterTemperature: reading,
@@ -88,12 +94,21 @@ const sizesByDisplay = new Map<string, WidgetSizes>(Object.entries(capabilityDis
 
 const [undef] = [] as undefined[];
 
+const isNumberList = (options: OverlayWidgetOptions | undefined): boolean =>
+  options !== undef &&
+  capabilityStore.catalog.readings.some(
+    (entry) => entry.id === options.sourceId && entry.valueType === 'numberArray',
+  );
+
 /** Small, medium and large footprints; capability widgets depend on their display. */
 export const getWidgetSizes = (
   widget: Pick<OverlayWidget, 'type'> & { options?: OverlayWidgetOptions },
 ): readonly WidgetSize[] => {
   const display =
     widget.type === 'capability' && widget.options !== undef ? widget.options.display : undef;
+  if (display === 'text' && isNumberList(widget.options)) {
+    return listText;
+  }
   const byDisplay = display === undef ? undef : sizesByDisplay.get(display);
   return byDisplay ?? sizesByType.get(widget.type) ?? [];
 };

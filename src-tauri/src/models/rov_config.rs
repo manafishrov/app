@@ -135,11 +135,11 @@ pub struct Camera {
 impl Default for Camera {
   fn default() -> Self {
     Self {
-      width: 1024,
-      height: 768,
+      width: 1440,
+      height: 1080,
       framerate: 30,
       crop_fov: false,
-      bitrate: 3_538_944,
+      bitrate: 13_996_800,
       keyframe_interval: 30,
       profile: H264Profile::Baseline,
       level: H264Level::Level42,
@@ -177,18 +177,13 @@ pub struct RovConfig {
   pub camera: Camera,
   pub ip_address: String,
   pub websocket_port: u16,
+  /// Camera overlay layout. Its schema and defaults belong to the frontend;
+  /// `None` until one is saved on the ROV.
+  #[serde(default)]
+  pub overlay: Option<serde_json::Value>,
 }
 
 pub type ThrusterTest = u8;
-
-#[derive(Deserialize, Serialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct RegulatorSuggestions {
-  pub pitch: AxisConfig,
-  pub roll: AxisConfig,
-  pub yaw: AxisConfig,
-  pub depth: AxisConfig,
-}
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
@@ -225,6 +220,8 @@ pub struct PartialRovConfig {
   pub ip_address: Option<String>,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub websocket_port: Option<u16>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub overlay: Option<serde_json::Value>,
 }
 
 #[cfg(test)]
@@ -338,6 +335,7 @@ mod tests {
       camera: sample_camera(),
       ip_address: "10.10.10.10".to_string(),
       websocket_port: 9000,
+      overlay: Some(json!({"activeLayoutId": "default", "layouts": []})),
     }
   }
 
@@ -502,8 +500,8 @@ mod tests {
       return;
     };
 
-    assert_eq!(deserialized.camera.width, 1024);
-    assert_eq!(deserialized.camera.height, 768);
+    assert_eq!(deserialized.camera.width, 1440);
+    assert_eq!(deserialized.camera.height, 1080);
     assert_eq!(deserialized.camera.framerate, 30);
   }
 
@@ -566,6 +564,7 @@ mod tests {
     assert!(partial.power.is_none());
     assert!(partial.ip_address.is_none());
     assert!(partial.websocket_port.is_none());
+    assert!(partial.overlay.is_none());
 
     let serialized = serde_json::to_value(&partial);
     assert!(serialized.is_ok(), "PartialRovConfig serialization failed: {serialized:?}");

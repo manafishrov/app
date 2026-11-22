@@ -25,14 +25,13 @@ type DefaultPlacement = [
 /* oxlint-disable no-magic-numbers -- grid coordinates are the data itself */
 /**
  * Instruments sit around the edge, leaving the camera centre clear.
- *
- * Mirrored in `src-tauri/src/models/config.rs`; keep the two in step.
  */
 const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
   ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topLeft],
   ['recording', OverlayWidgetType.recording, 9, 1, 8, 2, OverlayAnchor.topLeft],
   ['stabilization', OverlayWidgetType.autoStabilization, 1, 22, 11, 3, OverlayAnchor.left],
   ['depth-hold', OverlayWidgetType.depthHold, 1, 25, 11, 3, OverlayAnchor.left],
+  ['take-photo', OverlayWidgetType.takePhoto, 1, 28, 8, 4, OverlayAnchor.left],
   ['attitude', OverlayWidgetType.attitudeScientific, 1, 35, 14, 14, OverlayAnchor.bottomLeft],
   ['thruster-rpm-1', OverlayWidgetType.thrusterRpm1, 55, 17, 10, 2, OverlayAnchor.bottomRight],
   ['thruster-rpm-2', OverlayWidgetType.thrusterRpm2, 55, 19, 10, 2, OverlayAnchor.bottomRight],
@@ -62,8 +61,6 @@ const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
  * Only what a pilot needs at a glance: link and battery in the top-left corner
  * with recording beside them, stabilization, attitude, and depth with its hold
  * state in the bottom-right corner.
- *
- * Mirrored in `src-tauri/src/models/config.rs`; keep the two in step.
  */
 const PILOTING_PLACEMENTS: readonly DefaultPlacement[] = [
   ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topLeft],

@@ -6,6 +6,7 @@ pub mod detection;
 #[cfg(desktop)]
 pub mod firmware;
 pub mod gamepad;
+pub mod photos;
 pub mod recording;
 pub mod rov;
 
@@ -27,13 +28,15 @@ pub use firmware::{
   list_firmware_releases, list_flash_drives, prepare_flash, signal_flash_image,
 };
 pub use gamepad::{gamepad_vibrate, start_gamepad_stream};
+#[cfg(mobile)]
+pub use photos::describe_photo_directory;
+pub use photos::receive_photos;
 pub use recording::{append_recording_chunk, save_recording};
 #[cfg(mobile)]
 pub use recording::{describe_video_directory, pick_video_directory};
 pub use rov::{
-  cancel_regulator_auto_tuning, cancel_thruster_test, confirm_rov_config, flash_esc_firmware,
-  flash_mcu_firmware, import_rov_config, request_rov_config, set_rov_config,
-  start_regulator_auto_tuning, start_thruster_test,
+  cancel_thruster_test, confirm_rov_config, flash_esc_firmware, flash_mcu_firmware,
+  import_rov_config, request_rov_config, set_rov_config, start_thruster_test,
 };
 
 pub mod capabilities;
