@@ -105,6 +105,8 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 /* A stick's name sits in its corner, which the knob never reaches, so nothing
    comes between a stick and the slider above it. */
 .touch-stick-label { position: absolute; top: 9%; left: 13%; z-index: 1; padding: 0; pointer-events: none; }
+/* Each name takes its stick's outer corner, so the pair mirrors. */
+.touch-cluster--turn .touch-stick-label { left: auto; right: 13%; }
 .touch-label-long { display: none; }
 .touch-label-short { display: inline; }
 .touch-stick, .touch-roll { width: var(--stick-size); }
