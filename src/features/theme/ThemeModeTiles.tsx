@@ -1,27 +1,39 @@
 import type { Component } from 'solid-js';
 
 import { cn, Theme, useTheme } from '@manafishrov/ui';
+import CheckIcon from '~icons/material-symbols/check-circle';
+import SystemIcon from '~icons/material-symbols/computer-outline';
+import DarkIcon from '~icons/material-symbols/dark-mode-outline';
+import LightIcon from '~icons/material-symbols/light-mode-outline';
 
 import * as m from '@/paraglide/messages';
 
 import { activeColors } from './store';
 import { ThemeWireframe } from './ThemeWireframe';
 
-type ModeOption = { mode: Theme; title: () => string; label: () => string };
+type ModeOption = {
+  mode: Theme;
+  Icon: Component<{ class?: string }>;
+  title: () => string;
+  label: () => string;
+};
 
 const MODES: ModeOption[] = [
   {
     mode: Theme.system,
+    Icon: SystemIcon,
     title: () => m.theme_mode_system(),
     label: () => m.theme_mode_system_label(),
   },
   {
     mode: Theme.light,
+    Icon: LightIcon,
     title: () => m.theme_mode_light(),
     label: () => m.theme_mode_light_label(),
   },
   {
     mode: Theme.dark,
+    Icon: DarkIcon,
     title: () => m.theme_mode_dark(),
     label: () => m.theme_mode_dark_label(),
   },
@@ -57,17 +69,28 @@ export const ThemeModeTiles: Component = () => {
             aria-label={option.label()}
             aria-pressed={theme() === option.mode}
             class={cn(
-              'flex cursor-pointer flex-col gap-1.5 rounded-xl border p-2 text-xs font-medium transition-colors outline-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-foreground/60',
+              'group flex cursor-pointer flex-col gap-2 rounded-xl border p-2 text-left transition-colors outline-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-foreground/60',
               theme() === option.mode
-                ? 'border-transparent bg-accent/50 text-foreground ring-2 ring-ring ring-inset'
-                : 'border-border bg-card text-muted-foreground hover:bg-muted',
+                ? 'border-transparent bg-accent/50 ring-2 ring-ring ring-inset'
+                : 'border-border bg-card hover:bg-muted',
             )}
             onClick={() => {
               setTheme(option.mode);
             }}
           >
             <ModeWireframe mode={option.mode} />
-            <span>{option.title()}</span>
+            <span
+              class={cn(
+                'flex items-center gap-1.5 px-1 pb-0.5 text-sm font-medium',
+                theme() === option.mode ? 'text-foreground' : 'text-muted-foreground',
+              )}
+            >
+              <option.Icon class='size-4' />
+              <span class='flex-1'>{option.title()}</span>
+              <Show when={theme() === option.mode}>
+                <CheckIcon class='size-4 text-primary' />
+              </Show>
+            </span>
           </button>
         )}
       </For>
