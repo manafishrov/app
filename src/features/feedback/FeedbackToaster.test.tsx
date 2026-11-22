@@ -6,7 +6,6 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { closeDesiredDepthPopup, openDesiredDepthPopup } from '@/stores/desiredDepthPopup';
 
 import { FeedbackToaster } from './FeedbackToaster';
-import { feedbackMessages } from './history';
 import { setFeedbackCamera } from './scene';
 
 vi.mock('@tanstack/solid-router', () => ({
@@ -43,7 +42,7 @@ const mount = (): void => {
   setFeedbackCamera(camera);
   cleanup = render(() => <FeedbackToaster />, host);
 };
-it('queues simultaneous feedback, promotes the next message, and preserves shown feedback for inspection', () => {
+it('queues simultaneous feedback and promotes the next message', () => {
   mount();
   toast.create({ id: 'first', title: 'Command failed', duration: Infinity });
   toast.create({ id: 'second', title: 'Recording interrupted', duration: Infinity });
@@ -57,9 +56,6 @@ it('queues simultaneous feedback, promotes the next message, and preserves shown
       return vi.waitFor(() => {
         expect(document.querySelectorAll('.feedback-card')).toHaveLength(1);
         expect(element('.feedback-card').textContent).toContain('Recording interrupted');
-        expect(feedbackMessages().map((message) => message.title)).toEqual(
-          expect.arrayContaining(['Command failed', 'Recording interrupted']),
-        );
       });
     });
 });

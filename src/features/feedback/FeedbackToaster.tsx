@@ -10,8 +10,6 @@ import { isMobile } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
 import { desiredDepthPopupStore } from '@/stores/desiredDepthPopup';
 
-import { rememberFeedback } from './history';
-import { MessageHistory } from './MessageHistory';
 import { sceneFeedbackRegion, type Region } from './region';
 import { feedbackCamera } from './scene';
 
@@ -117,7 +115,6 @@ const FeedbackItem: Component<{ item: Accessor<ToastOptions> }> = (props) => (
           </Toast.ActionTrigger>
         )}
       </Show>
-      <MessageHistory details />
       <Toast.CloseTrigger
         class={buttonVariants({ variant: 'outline', class: 'min-h-11 min-w-11' })}
         aria-label={m.feedback_dismiss()}
@@ -134,7 +131,6 @@ export const FeedbackToaster: Component = () => {
   toast.attrs.overlap = false;
   onCleanup(
     toast.subscribe((value: unknown) => {
-      rememberFeedback(value);
       // Creation publishes before insertion. Pause after insertion so new feedback
       // Cannot expire unseen while an editor is open.
       if (
