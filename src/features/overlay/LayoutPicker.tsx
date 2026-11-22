@@ -1,6 +1,5 @@
 import type { Component } from 'solid-js';
 
-import { cn } from '@manafishrov/ui';
 import {
   RadioGroup,
   RadioGroupItem,
@@ -17,8 +16,6 @@ import { getRovOverlay } from '@/stores/rovOverlay';
 const [undef] = [] as undefined[];
 
 type LayoutPickerProps = {
-  /** Lay the choices out in a wrapping row instead of a column. */
-  inline?: boolean;
   /** Runs when the operator picks a different layout. */
   onSelect?: () => void;
 };
@@ -37,10 +34,7 @@ export const LayoutPicker: Component<LayoutPickerProps> = (props) => {
 
   return (
     <RadioGroup
-      class={cn(
-        'layout-picker gap-1',
-        props.inline === true && 'flex flex-wrap items-center gap-x-6 gap-y-1',
-      )}
+      class='layout-picker gap-1'
       value={activeId()}
       onValueChange={(details) => {
         if (details.value === null) {
@@ -55,7 +49,7 @@ export const LayoutPicker: Component<LayoutPickerProps> = (props) => {
       <RadioGroupLabel class='mb-0 text-xs text-muted-foreground'>
         {m.overlay_layout_choice_label()}
       </RadioGroupLabel>
-      <div class={cn('flex min-w-0', props.inline === true ? 'flex-wrap gap-x-6' : 'flex-col')}>
+      <div class='flex min-w-0 flex-col'>
         <For each={choices()}>
           {(layout) => (
             <RadioGroupItem value={layout.id} class='min-h-(--hit) min-w-0 cursor-pointer'>

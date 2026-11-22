@@ -23,7 +23,6 @@ const TargetReading: Component = () => (
   <DesiredDepthPopover class='overlay-reading-action'>
     <Measurement
       class='overlay-reading'
-      emphasis='target'
       label={
         <span class='inline-flex items-center gap-1'>
           {m.overlay_depth_target_short()}

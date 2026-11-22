@@ -41,8 +41,9 @@ const DIAGRAM_MINIMUM: Record<WidgetSizeName, number> = { small: 96, medium: 120
 const isToggle = (widget: OverlayWidget): boolean =>
   widget.type === 'autoStabilization' || widget.type === 'depthHold' || widget.type === 'takePhoto';
 
+/** On a mouse the target depth is a reading like its neighbours; touch needs it taller. */
 const isPressable = (widget: OverlayWidget): boolean =>
-  widget.type === 'desiredDepth' ||
+  (widget.type === 'desiredDepth' && isMobile) ||
   (widget.type === 'capability' && widget.options.sourceKind === 'action');
 
 /** A diagram's readable side, and for controls the smallest comfortable hit area. */

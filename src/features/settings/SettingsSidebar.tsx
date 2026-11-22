@@ -94,14 +94,9 @@ export const SettingsSidebar: Component = () => {
   };
   return (
     <aside class='settings-nav'>
-      <Link
-        to='/'
-        class='settings-back'
-        aria-label={m.cockpit_back_to_cockpit()}
-        title={m.cockpit_back_to_cockpit()}
-      >
+      <Link to='/' class='settings-back' aria-label={m.common_back()} title={m.common_back()}>
         <ArrowBackIcon aria-hidden='true' />
-        <span>{m.cockpit_back_to_cockpit()}</span>
+        <span>{m.common_back()}</span>
       </Link>
       <div class='settings-nav-title'>{m.common_settings()}</div>
       <SettingsIndex query={query} setQuery={setQuery} close={close} />

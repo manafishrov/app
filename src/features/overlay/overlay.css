@@ -219,30 +219,11 @@
   flex-shrink: 0;
 }
 
-/* Value hierarchy comes from type, not a different box around every reading. */
-[data-widget-type='currentDepth'] .overlay-reading .overlay-value {
-  font-size: calc(18px * var(--widget-text-scale, 1));
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-[data-widget-type='desiredDepth'] .overlay-reading .overlay-value {
-  font-size: calc(16px * var(--widget-text-scale, 1));
-}
-
-/* Link and power are compact pills sized to their text, not to their cells. */
-.overlay-surface.overlay-connection,
-[data-widget-type='batteryLevel'] .overlay-surface,
-[data-widget-type='currentDraw'] .overlay-surface {
+/* The link is a compact pill sized to its text; every reading fills its cells
+   so a row or column of them lines up. */
+.overlay-surface.overlay-connection {
   width: fit-content;
   min-width: 0;
-}
-.overlay-surface.overlay-connection {
-  padding-inline: calc(10 * var(--u, 1px));
-}
-[data-widget-type='batteryLevel'] .overlay-reading,
-[data-widget-type='currentDraw'] .overlay-reading {
-  justify-content: flex-start;
-  gap: calc(4 * var(--u, 1px));
   padding-inline: calc(10 * var(--u, 1px));
 }
 /* The widget gallery centres a pill in its preview. */
@@ -602,9 +583,10 @@
 .instrument-material .overlay-controls .overlay-control {
   border-radius: 1px;
 }
+/* An engaged mode takes the lamp colour, so on and off differ by more than brightness. */
 .instrument-material .overlay-control[data-pressed] {
-  background: color-mix(in srgb, var(--scene-foreground) 10%, var(--scene-surface));
-  color: var(--scene-foreground);
+  background: color-mix(in srgb, var(--instrument-active) 20%, var(--scene-surface));
+  color: var(--instrument-active);
   box-shadow: none;
 }
 
