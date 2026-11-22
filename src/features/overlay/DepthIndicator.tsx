@@ -1,12 +1,12 @@
 import type { Component } from 'solid-js';
 
-import { Measurement } from '@manafishrov/ui/measurement';
 import EditIcon from '~icons/material-symbols/edit-outline';
 
 import * as m from '@/paraglide/messages';
 import { rovTelemetryStore } from '@/stores/rovTelemetry';
 
 import { DesiredDepthPopover } from './DesiredDepthPopover';
+import { Measurement } from './Measurement';
 import { useOverlayContentVisible } from './OverlayPreview';
 
 const CurrentReading: Component = () => (

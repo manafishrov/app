@@ -1,10 +1,9 @@
 import type { Component } from 'solid-js';
 
-import { Measurement } from '@manafishrov/ui/measurement';
-
 import { rovConfigStore } from '@/stores/rovConfig';
 import { rovTelemetryStore } from '@/stores/rovTelemetry';
 
+import { Measurement } from './Measurement';
 import { useOverlayContentVisible } from './OverlayPreview';
 import { thrusterRpmFor } from './thrusterRpm';
 

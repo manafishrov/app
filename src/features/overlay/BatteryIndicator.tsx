@@ -1,6 +1,5 @@
 import type { Component, JSXElement } from 'solid-js';
 
-import { Measurement } from '@manafishrov/ui/measurement';
 import BatteryEmptyIcon from '~icons/material-symbols/battery-0-bar';
 import BatteryLowIcon from '~icons/material-symbols/battery-2-bar';
 import BatteryMediumIcon from '~icons/material-symbols/battery-5-bar';
@@ -10,6 +9,7 @@ import BoltIcon from '~icons/material-symbols/bolt';
 import { rovStatusStore } from '@/stores/rovStatus';
 
 import { formatCurrentDraw } from './currentDraw';
+import { Measurement } from './Measurement';
 import { useOverlayContentVisible } from './OverlayPreview';
 
 const BATTERY_HIGH_THRESHOLD = 70;

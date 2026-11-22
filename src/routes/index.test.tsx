@@ -42,13 +42,6 @@ vi.mock('@/tauri/gamepad', () => ({ playConfirmHaptic: vi.fn() }));
 vi.mock('@/tauri/desiredDepth', () => ({
   setDesiredDepth: vi.fn<() => Promise<void>>().mockResolvedValue(),
 }));
-vi.mock('@/features/cockpit/SceneTools', () => ({
-  SceneTools: (props: { toggle: () => void }): JSXElement => (
-    <div class='scene-tools'>
-      <button onClick={props.toggle}>Show diagnostics</button>
-    </div>
-  ),
-}));
 vi.mock('@tanstack/solid-router', (importOriginal) =>
   importOriginal<typeof SolidRouter>().then((original) => ({
     ...original,

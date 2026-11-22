@@ -1,3 +1,55 @@
+/* One grammar for every reading: label, value, unit. Scale belongs to the containing instrument. */
+.measurement {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.measurement-label,
+.measurement-unit {
+  font-size: calc(11px * var(--measurement-scale, 1));
+  font-weight: 400;
+  color: var(--measurement-muted, var(--muted-foreground));
+}
+.measurement-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.measurement-quantity {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.measurement-value {
+  font-size: calc(14px * var(--measurement-scale, 1));
+  font-weight: 500;
+}
+.measurement[data-emphasis='primary'] .measurement-value {
+  font-size: calc(18px * var(--measurement-scale, 1));
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.measurement[data-emphasis='target'] .measurement-value {
+  font-size: calc(16px * var(--measurement-scale, 1));
+}
+.measurement[data-emphasis='tertiary'] .measurement-value {
+  font-weight: 400;
+  color: var(--measurement-muted, var(--muted-foreground));
+}
+.measurement:not([data-state='ready']) .measurement-value {
+  font-size: calc(11px * var(--measurement-scale, 1));
+  font-weight: 400;
+  color: var(--measurement-muted, var(--muted-foreground));
+}
+
 /* Grid, cells and the layout editor */
 
 .overlay-grid {
@@ -291,12 +343,6 @@
 .overlay-control[data-pressed] {
   background: color-mix(in oklab, var(--color-primary) 12%, transparent);
   color: var(--color-primary);
-}
-.overlay-mode-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .overlay-mode-state {
   margin-left: auto;

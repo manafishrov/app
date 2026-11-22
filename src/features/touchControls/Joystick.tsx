@@ -59,7 +59,7 @@ export const Joystick: Component<JoystickProps> = (props) => {
     >
       <span class='touch-crosshair' aria-hidden='true' />
       <div
-        class='pointer-events-none absolute top-1/2 left-1/2 size-2/5 rounded-full border border-border bg-foreground/50 shadow-md'
+        class='touch-knob pointer-events-none absolute top-1/2 left-1/2 size-2/5 rounded-full border'
         style={{
           transform: `translate(calc(-50% + ${deflection().horizontal * KNOB_OFFSET_PERCENT}%), calc(-50% + ${deflection().vertical * KNOB_OFFSET_PERCENT}%))`,
         }}

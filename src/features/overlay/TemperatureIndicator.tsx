@@ -1,10 +1,9 @@
 import type { Component } from 'solid-js';
 
-import { Measurement } from '@manafishrov/ui/measurement';
-
 import * as m from '@/paraglide/messages';
 import { rovTelemetryStore } from '@/stores/rovTelemetry';
 
+import { Measurement } from './Measurement';
 import { useOverlayContentVisible } from './OverlayPreview';
 const ELECTRONICS_TEMP_WARN = 80;
 const ELECTRONICS_TEMP_CRITICAL = 90;

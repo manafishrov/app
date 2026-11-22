@@ -1,0 +1,8 @@
+/* The theme editor floats over whatever it restyles, so it is glass: the app shows through, blurred. */
+.theme-editor-panel {
+  background: color-mix(in srgb, var(--popover) 88%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+  box-shadow: 0 24px 64px -24px #000a;
+}

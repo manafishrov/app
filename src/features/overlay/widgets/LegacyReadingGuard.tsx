@@ -1,12 +1,11 @@
 import type { Component, JSXElement } from 'solid-js';
 
-import { Measurement } from '@manafishrov/ui/measurement';
-
 import type { OverlayWidgetType } from '@/stores/overlayTypes';
 
 import * as m from '@/paraglide/messages';
 import { capabilityStore, type ReadingDescriptor, type ReadingSample } from '@/stores/capabilities';
 
+import { Measurement } from '../Measurement';
 import { useIsOverlayPreview } from '../OverlayPreview';
 import {
   compactStateLabel,

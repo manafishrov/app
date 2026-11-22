@@ -3,7 +3,6 @@ import { createFileRoute } from '@tanstack/solid-router';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { createSignal, onCleanup, onMount, type JSXElement } from 'solid-js';
 
-import { SceneTools } from '@/features/cockpit/SceneTools';
 import { useSceneGeometry } from '@/features/cockpit/useSceneGeometry';
 import { DetectionOverlay } from '@/features/detection/DetectionOverlay';
 import { setFeedbackCamera } from '@/features/feedback/scene';
@@ -151,10 +150,7 @@ const HomePage = (): JSXElement => {
       </div>
       {/* On desktop these actions live in the title bar. */}
       <Show when={isMobile}>
-        <div class='cockpit-toolbar'>
-          <MobileToolbar />
-          <SceneTools />
-        </div>
+        <MobileToolbar />
         <TouchControls axes={touchAxes} />
       </Show>
     </main>

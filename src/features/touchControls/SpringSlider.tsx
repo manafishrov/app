@@ -34,7 +34,7 @@ const SliderTrack: Component<{ orientation: Orientation; value: number }> = (pro
       {/* The knob stops inside the track, including short auxiliary controls. */}
       <div
         class={cn(
-          'pointer-events-none absolute aspect-square rounded-full border border-border bg-foreground/50 shadow-md',
+          'touch-knob pointer-events-none absolute aspect-square rounded-full border',
           isVertical() ? 'inset-x-1 top-1/2' : 'inset-y-1 left-1/2',
         )}
         style={{

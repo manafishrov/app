@@ -32,7 +32,7 @@ const measureScene = (camera: HTMLDivElement | null): Region | null => {
     },
     [
       ...document.querySelectorAll(
-        '.cockpit-toolbar > *, .touch-cluster, .camera-instruments .overlay-surface',
+        '.cockpit-toolbar, .touch-cluster, .camera-instruments .overlay-surface',
       ),
     ].map((action) => rect(action)),
   );
@@ -57,7 +57,7 @@ const useSceneRegion = (): Accessor<Region | null> => {
             controls.observe(cockpit, { childList: true, subtree: true });
           }
           for (const control of document.querySelectorAll(
-            '.cockpit-toolbar > *, .touch-cluster, .camera-instruments .overlay-surface',
+            '.cockpit-toolbar, .touch-cluster, .camera-instruments .overlay-surface',
           )) {
             observer.observe(control);
           }

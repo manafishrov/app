@@ -4,7 +4,6 @@ import { buttonVariants } from '@manafishrov/ui/button';
 import { Link } from '@tanstack/solid-router';
 import SettingsIcon from '~icons/material-symbols/settings';
 
-import { isMobile } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
 
 import { headerButtonSize } from './buttonSize';
@@ -17,8 +16,5 @@ export const SettingsLink = (props: { isMac: boolean }): JSXElement => (
     title={`${m.common_settings()} (${props.isMac ? '⌘' : 'Ctrl'}+,)`}
   >
     <SettingsIcon aria-hidden='true' />
-    <Show when={isMobile}>
-      <span>{m.common_settings()}</span>
-    </Show>
   </Link>
 );

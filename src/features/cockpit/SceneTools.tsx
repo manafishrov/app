@@ -16,8 +16,6 @@ import { LayoutPicker } from '@/features/overlay/LayoutPicker';
 import * as m from '@/paraglide/messages';
 import { instrumentsShown, toggleInstruments } from '@/stores/cockpitView';
 
-/** `titleBar` styles the trigger as a title bar action instead of a floating scene button. */
-type SceneToolsProps = { titleBar?: boolean };
 const InstrumentsToggle: Component<{ close: () => void }> = (props) => (
   <Button
     variant='ghost'
@@ -50,8 +48,8 @@ const SceneOptions: Component<{ close: () => void }> = (props) => (
     </div>
   </PopoverContent>
 );
-/** In the title bar the menu is a labelled action; over the scene, an icon button. */
-const CompactSceneMenu: Component<{ titleBar: boolean }> = (props) => {
+/** One more action beside the others: labelled in the title bar, an icon in the touch toolbar. */
+export const SceneTools: Component = () => {
   const [open, setOpen] = createSignal(false);
   const close = (): boolean => setOpen(false);
   return (
@@ -64,32 +62,17 @@ const CompactSceneMenu: Component<{ titleBar: boolean }> = (props) => {
     >
       <PopoverTrigger
         asChild={(trigger) => (
-          <Show
-            when={props.titleBar}
-            fallback={
-              <Button
-                {...trigger()}
-                variant='ghost'
-                size='icon'
-                class='scene-tools-trigger cockpit-surface'
-                aria-label={m.cockpit_view_options()}
-                title={m.cockpit_view_options()}
-              >
-                <LayersIcon aria-hidden='true' />
-              </Button>
-            }
+          <Button
+            {...trigger()}
+            variant='outline'
+            size={headerButtonSize}
+            class='header-action'
+            aria-label={m.cockpit_view()}
+            title={m.cockpit_view_options()}
           >
-            <Button
-              {...trigger()}
-              variant='outline'
-              size={headerButtonSize}
-              class='header-action'
-              title={m.cockpit_view_options()}
-            >
-              <LayersIcon aria-hidden='true' />
-              <span>{m.cockpit_view()}</span>
-            </Button>
-          </Show>
+            <LayersIcon aria-hidden='true' />
+            <span>{m.cockpit_view()}</span>
+          </Button>
         )}
       />
       <Portal>
@@ -100,8 +83,3 @@ const CompactSceneMenu: Component<{ titleBar: boolean }> = (props) => {
     </Popover>
   );
 };
-export const SceneTools: Component<SceneToolsProps> = (props) => (
-  <div class='scene-tools'>
-    <CompactSceneMenu titleBar={props.titleBar === true} />
-  </div>
-);

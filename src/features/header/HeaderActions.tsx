@@ -14,7 +14,7 @@ export const HeaderActions: Component<{ isMac: boolean }> = (props) => {
   return (
     <div class='flex items-center gap-1'>
       <Show when={inCockpit()}>
-        <SceneTools titleBar />
+        <SceneTools />
       </Show>
       <RecordingButton />
       <SystemHealthPopover isMac={props.isMac} />
