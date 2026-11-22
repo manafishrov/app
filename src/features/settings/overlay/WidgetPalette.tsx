@@ -117,7 +117,7 @@ const WidgetPalette: Component<WidgetPaletteProps> = (props) => (
     data-widget-gallery
   >
     <div class='flex flex-col gap-1'>
-      <h2 class='text-base font-medium'>{m.overlay_layout_palette_title()}</h2>
+      <h2>{m.overlay_layout_palette_title()}</h2>
       <p class='text-sm text-muted-foreground'>{m.overlay_layout_palette_description()}</p>
     </div>
     <OverlayPreviewProvider palette>
