@@ -8,6 +8,10 @@ import { capabilityStore } from '@/stores/capabilities';
 import { isActionAvailable } from '@/stores/capabilityAvailability';
 import { invokeAction } from '@/tauri/capabilities';
 
+import { actionIcon } from './actionIcons';
+
+const [undef] = [] as undefined[];
+
 type Activation = { press: () => void; release: () => void; held: () => boolean };
 
 const useActivation = (id: () => string, preview: () => boolean): Activation => {
@@ -77,6 +81,13 @@ export const ActionWidget: Component<{ widget: OverlayWidget }> = (props) => {
   const preview = useIsOverlayPreview();
   const id = (): string => props.widget.options.sourceId ?? '';
   const activation = useActivation(id, preview);
+  const hasIcon = (): boolean => actionIcon(props.widget.options.icon) !== undef;
+  /** Without an icon a button always shows a name, falling back to the action's id. */
+  const label = (): string => {
+    const custom = props.widget.options.label;
+    return custom === undef || (custom === '' && !hasIcon()) ? id() : custom;
+  };
+  const name = (): string => (label() === '' ? id() : label());
   const running = (): boolean => {
     const sample = capabilityStore.samples[`${id()}.running`];
     return Boolean(sample && sample.value === true);
@@ -88,7 +99,8 @@ export const ActionWidget: Component<{ widget: OverlayWidget }> = (props) => {
       data-running={running()}
       data-held={activation.held()}
       aria-pressed={running()}
-      title={props.widget.options.label ?? id()}
+      title={name()}
+      aria-label={name()}
       disabled={!preview() && !isActionAvailable(id())}
       onPointerDown={(event) => {
         if (event.button === 0) {
@@ -102,7 +114,16 @@ export const ActionWidget: Component<{ widget: OverlayWidget }> = (props) => {
       onBlur={activation.release}
       {...keyboardHandlers(activation)}
     >
-      <span class='overlay-action-label'>{props.widget.options.label ?? id()}</span>
+      <Show when={actionIcon(props.widget.options.icon)}>
+        {(icon) => {
+          const { Icon } = icon();
+          return <Icon class='overlay-action-icon' />;
+        }}
+      </Show>
+      {/* An icon can stand alone: clearing the label leaves only the icon. */}
+      <Show when={label() !== ''}>
+        <span class='overlay-action-label'>{label()}</span>
+      </Show>
     </button>
   );
 };

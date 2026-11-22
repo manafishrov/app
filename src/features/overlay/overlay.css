@@ -513,6 +513,11 @@
   text-align: center;
   cursor: pointer;
 }
+.overlay-action-icon {
+  flex-shrink: 0;
+  width: calc(18 * var(--u, 1px));
+  height: calc(18 * var(--u, 1px));
+}
 .overlay-action-label {
   display: -webkit-box;
   min-width: 0;

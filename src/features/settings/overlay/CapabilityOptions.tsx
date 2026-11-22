@@ -21,6 +21,7 @@ import {
 
 import type { OverlayWidget, OverlayWidgetOptions } from '@/stores/overlayTypes';
 
+import { ACTION_ICONS, type ActionIconName } from '@/features/overlay/widgets/actionIcons';
 import {
   readingDisplays,
   type CapabilityDisplay,
@@ -41,6 +42,10 @@ const labels: Record<CapabilityDisplay, () => string> = {
   button: () => m.capability_button(),
 };
 type Props = { widget: OverlayWidget; onChange: (options: OverlayWidgetOptions) => void };
+
+const [undef] = [] as undefined[];
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.keys of a const record.
+const ACTION_ICON_NAMES = Object.keys(ACTION_ICONS) as ActionIconName[];
 
 const DisplaySelect: Component<Props> = (props) => {
   const options = (): readonly CapabilityDisplay[] => {
@@ -107,6 +112,65 @@ const NumericOption: Component<
   </TextInput>
 );
 
+const iconButtonClass = (selected: boolean): string =>
+  `flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-md border transition-colors ${
+    selected
+      ? 'border-ring bg-accent text-foreground'
+      : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
+  }`;
+
+const IconChoice: Component<Props & { name: ActionIconName; onChoose: () => void }> = (props) => {
+  const { Icon, label } = ACTION_ICONS[props.name];
+  return (
+    <button
+      type='button'
+      class={iconButtonClass(props.widget.options.icon === props.name)}
+      title={label()}
+      aria-label={label()}
+      aria-pressed={props.widget.options.icon === props.name}
+      onClick={props.onChoose}
+    >
+      <Icon class='size-4.5' />
+    </button>
+  );
+};
+
+/** A grid of icons for an action button, with a first cell for none. */
+const IconPicker: Component<Props> = (props) => {
+  const choose = (icon: ActionIconName | undefined): void => {
+    const { icon: _previous, ...rest } = props.widget.options;
+    props.onChange(icon === undef ? rest : { ...rest, icon });
+  };
+  return (
+    <fieldset class='flex flex-col sm:col-span-2'>
+      <legend class='mb-1.5 text-sm font-medium'>{m.capability_icon()}</legend>
+      <div class='flex flex-wrap gap-1'>
+        <button
+          type='button'
+          class={`${iconButtonClass(props.widget.options.icon === undef)} px-2 text-xs`}
+          aria-pressed={props.widget.options.icon === undef}
+          onClick={() => {
+            choose(undef);
+          }}
+        >
+          {m.capability_icon_none()}
+        </button>
+        <For each={ACTION_ICON_NAMES}>
+          {(name) => (
+            <IconChoice
+              {...props}
+              name={name}
+              onChoose={() => {
+                choose(name);
+              }}
+            />
+          )}
+        </For>
+      </div>
+    </fieldset>
+  );
+};
+
 export const CapabilityOptions: Component<Props> = (props) => (
   <div class='grid w-full grid-cols-1 gap-3 sm:grid-cols-2'>
     <TextInput>
@@ -120,7 +184,7 @@ export const CapabilityOptions: Component<Props> = (props) => (
         />
       </TextInputControl>
     </TextInput>
-    <Show when={props.widget.options.sourceKind !== 'action'}>
+    <Show when={props.widget.options.sourceKind !== 'action'} fallback={<IconPicker {...props} />}>
       <DisplaySelect {...props} />
     </Show>
     <Show when={['bar', 'verticalBar', 'status'].includes(props.widget.options.display ?? '')}>

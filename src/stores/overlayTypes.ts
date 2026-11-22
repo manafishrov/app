@@ -81,6 +81,8 @@ export type OverlayWidgetOptions = {
   minimum?: number;
   maximum?: number;
   decaySeconds?: number;
+  /** Name of an icon shown on an action button; see `ACTION_ICONS`. */
+  icon?: string;
 };
 
 export type OverlayWidget = {
