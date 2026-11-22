@@ -5,9 +5,10 @@
   --instrument-label: var(--muted-foreground);
   --scene-background: var(--instrument-background);
   --scene-foreground: var(--instrument-foreground);
-  --scene-muted: var(--instrument-muted);
+  /* Labels and units over video: dimmer than values, but close enough to read at a glance. */
+  --scene-muted: color-mix(in srgb, var(--instrument-muted) 45%, var(--instrument-foreground));
   /* Instruments let the picture show through, blurred, so they read as part of the scene. */
-  --scene-surface: color-mix(in srgb, var(--instrument) 62%, transparent);
+  --scene-surface: color-mix(in srgb, var(--instrument) 72%, transparent);
   --scene-line: var(--instrument-border);
   --scene-text-shadow: 0 1px 2px #fffb;
   /* Engaged modes and live links. One colour, used only for lamps. */

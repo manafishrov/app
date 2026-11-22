@@ -36,7 +36,7 @@ vi.mock('@/lib/log', () => ({ logWarn: vi.fn() }));
 const widget = (overrides: Partial<OverlayWidget> = {}): OverlayWidget => ({
   id: 'battery',
   // Any one-line reading will do; the id is only a name.
-  type: OverlayWidgetType.waterTemperature,
+  type: OverlayWidgetType.thrusterRpm1,
   column: 1,
   row: 1,
   columnSpan: 2,

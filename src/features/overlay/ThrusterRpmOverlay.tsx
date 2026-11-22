@@ -15,7 +15,6 @@ const ThrusterRpmOverlay: Component<{ index: number }> = (props) => {
     <div class={isVisible() ? 'overlay-surface overlay-readings' : 'hidden'}>
       <Measurement
         class='overlay-reading'
-        emphasis='tertiary'
         title={`T${props.index + 1} · RPM`}
         label={`T${props.index + 1}`}
         value={Math.round(

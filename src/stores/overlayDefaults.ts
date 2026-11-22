@@ -42,28 +42,28 @@ const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
   ['thruster-rpm-6', OverlayWidgetType.thrusterRpm6, 55, 27, 10, 2, OverlayAnchor.bottomRight],
   ['thruster-rpm-7', OverlayWidgetType.thrusterRpm7, 55, 29, 10, 2, OverlayAnchor.bottomRight],
   ['thruster-rpm-8', OverlayWidgetType.thrusterRpm8, 55, 31, 10, 2, OverlayAnchor.bottomRight],
-  ['depth', OverlayWidgetType.currentDepth, 37, 47, 10, 2, OverlayAnchor.bottomRight],
-  ['target-depth', OverlayWidgetType.desiredDepth, 37, 45, 10, 2, OverlayAnchor.bottomRight],
+  ['depth', OverlayWidgetType.currentDepth, 41, 47, 10, 2, OverlayAnchor.bottomRight],
+  ['target-depth', OverlayWidgetType.desiredDepth, 41, 45, 10, 2, OverlayAnchor.bottomRight],
   [
     'water-temperature',
     OverlayWidgetType.waterTemperature,
-    47,
+    51,
     45,
-    10,
+    8,
     2,
     OverlayAnchor.bottomRight,
   ],
   [
     'electronics-temperature',
     OverlayWidgetType.electronicsTemperature,
+    51,
     47,
-    47,
-    10,
+    8,
     2,
     OverlayAnchor.bottomRight,
   ],
-  ['current-draw', OverlayWidgetType.currentDraw, 57, 45, 8, 2, OverlayAnchor.bottomRight],
-  ['battery', OverlayWidgetType.batteryLevel, 57, 47, 8, 2, OverlayAnchor.bottomRight],
+  ['current-draw', OverlayWidgetType.currentDraw, 59, 45, 6, 2, OverlayAnchor.bottomRight],
+  ['battery', OverlayWidgetType.batteryLevel, 59, 47, 6, 2, OverlayAnchor.bottomRight],
   ['work', OverlayWidgetType.workIndicator, 1, 33, 8, 2, OverlayAnchor.right],
 ];
 
@@ -74,8 +74,8 @@ const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
 const VIEWING_PLACEMENTS: readonly DefaultPlacement[] = [
   ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topLeft],
   ['recording', OverlayWidgetType.recording, 9, 1, 8, 2, OverlayAnchor.topLeft],
-  ['depth', OverlayWidgetType.currentDepth, 47, 47, 10, 2, OverlayAnchor.bottomRight],
-  ['battery', OverlayWidgetType.batteryLevel, 57, 47, 8, 2, OverlayAnchor.bottomRight],
+  ['depth', OverlayWidgetType.currentDepth, 49, 47, 10, 2, OverlayAnchor.bottomRight],
+  ['battery', OverlayWidgetType.batteryLevel, 59, 47, 6, 2, OverlayAnchor.bottomRight],
 ];
 /* oxlint-enable no-magic-numbers */
 

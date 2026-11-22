@@ -75,19 +75,19 @@ const PILOTING: Placement[] = [
   ['thruster-rpm-6', 'thrusterRpm6', [55, 27, 10, 2], 'bottomRight'],
   ['thruster-rpm-7', 'thrusterRpm7', [55, 29, 10, 2], 'bottomRight'],
   ['thruster-rpm-8', 'thrusterRpm8', [55, 31, 10, 2], 'bottomRight'],
-  ['depth', 'currentDepth', [37, 47, 10, 2], 'bottomRight'],
-  ['target-depth', 'desiredDepth', [37, 45, 10, 2], 'bottomRight'],
-  ['water-temperature', 'waterTemperature', [47, 45, 10, 2], 'bottomRight'],
-  ['electronics-temperature', 'electronicsTemperature', [47, 47, 10, 2], 'bottomRight'],
-  ['current-draw', 'currentDraw', [57, 45, 8, 2], 'bottomRight'],
-  ['battery', 'batteryLevel', [57, 47, 8, 2], 'bottomRight'],
+  ['depth', 'currentDepth', [41, 47, 10, 2], 'bottomRight'],
+  ['target-depth', 'desiredDepth', [41, 45, 10, 2], 'bottomRight'],
+  ['water-temperature', 'waterTemperature', [51, 45, 8, 2], 'bottomRight'],
+  ['electronics-temperature', 'electronicsTemperature', [51, 47, 8, 2], 'bottomRight'],
+  ['current-draw', 'currentDraw', [59, 45, 6, 2], 'bottomRight'],
+  ['battery', 'batteryLevel', [59, 47, 6, 2], 'bottomRight'],
   ['work', 'workIndicator', [1, 33, 8, 2], 'right'],
 ];
 const VIEWING: Placement[] = [
   ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topLeft'],
   ['recording', 'recording', [9, 1, 8, 2], 'topLeft'],
-  ['depth', 'currentDepth', [47, 47, 10, 2], 'bottomRight'],
-  ['battery', 'batteryLevel', [57, 47, 8, 2], 'bottomRight'],
+  ['depth', 'currentDepth', [49, 47, 10, 2], 'bottomRight'],
+  ['battery', 'batteryLevel', [59, 47, 6, 2], 'bottomRight'],
 ];
 /* oxlint-enable no-magic-numbers */
 

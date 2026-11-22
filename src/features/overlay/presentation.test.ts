@@ -31,7 +31,7 @@ const rectOf = (placements: Map<string, Rect>, id: string): Rect => {
 
 it('renders each widget at exactly its small, medium or large footprint', () => {
   const layout = createDefaultOverlayLayout('Sizes');
-  const reading = layout.widgets.find((widget) => widget.type === 'waterTemperature');
+  const reading = layout.widgets.find((widget) => widget.type === 'thrusterRpm1');
   if (!reading) {
     throw new Error('Missing reading fixture');
   }
@@ -257,10 +257,10 @@ it('keeps readings saved side by side together in their corner, one gutter apart
       ],
     },
   );
-  // The three stacks of readings are one block: 116, 116 and 92 wide, 4 apart, ending 8 from the edge.
-  expect(rectOf(placements, 'depth')).toMatchObject({ x: 180, y: 362 });
-  expect(rectOf(placements, 'water-temperature')).toMatchObject({ x: 300, y: 338 });
-  expect(rectOf(placements, 'current-draw')).toMatchObject({ x: 420, y: 338, width: 92 });
+  // The three stacks of readings are one block: 116, 92 and 68 wide, 4 apart, ending 8 from the edge.
+  expect(rectOf(placements, 'depth')).toMatchObject({ x: 228, y: 362 });
+  expect(rectOf(placements, 'water-temperature')).toMatchObject({ x: 348, y: 338 });
+  expect(rectOf(placements, 'current-draw')).toMatchObject({ x: 444, y: 338, width: 68 });
   for (const rect of placements.values()) {
     expect(Number.isInteger(rect.x) && Number.isInteger(rect.y)).toBe(true);
   }

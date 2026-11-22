@@ -32,6 +32,8 @@ const sizes = (
 const reading = sizes([8, 2], [10, 2], [13, 3]);
 /** One line sized to short content: link, recording and work. */
 const pill = sizes([6, 2], [8, 2], [10, 3]);
+/** An icon and a short value: current and battery. */
+const compact = sizes([5, 2], [6, 2], [8, 3]);
 /** A square icon button: stabilization, depth hold and the shutter. */
 const control = sizes([3, 3], [4, 4], [6, 6]);
 /** A pressable action with a label. */
@@ -78,11 +80,11 @@ export const overlayWidgetSizes: Record<OverlayWidgetType, WidgetSizes> = {
   takePhoto: control,
   currentDepth: reading,
   desiredDepth: reading,
-  waterTemperature: reading,
-  electronicsTemperature: reading,
-  // An icon and a short value need less room than a labelled reading.
-  batteryLevel: pill,
-  currentDraw: pill,
+  // A three-letter label and a temperature fit the narrower line.
+  waterTemperature: pill,
+  electronicsTemperature: pill,
+  batteryLevel: compact,
+  currentDraw: compact,
 };
 /* oxlint-enable no-magic-numbers */
 
