@@ -8,16 +8,28 @@ import {
   type ThemeRole,
 } from './roles';
 
-/** The cockpit is drawn over video, so it looks the same in light and dark. */
+/** Instruments are drawn over video on near-opaque panels, light or dark with the theme. */
 export const COCKPIT_COLORS = {
-  instrument: '#18181b',
-  instrumentBackground: '#09090b',
-  instrumentForeground: '#fafafa',
-  instrumentMuted: '#b4b4bd',
-  instrumentBorder: '#5a5a63',
-  instrumentActive: '#5fcf8e',
-  instrumentWarning: '#e8bb68',
-  instrumentCritical: '#f28c7e',
+  light: {
+    instrument: '#ffffff',
+    instrumentBackground: '#f1f1f3',
+    instrumentForeground: '#18181b',
+    instrumentMuted: '#52525b',
+    instrumentBorder: '#a1a1aa',
+    instrumentActive: '#1f8a52',
+    instrumentWarning: '#875b12',
+    instrumentCritical: '#b73832',
+  },
+  dark: {
+    instrument: '#18181b',
+    instrumentBackground: '#09090b',
+    instrumentForeground: '#fafafa',
+    instrumentMuted: '#b4b4bd',
+    instrumentBorder: '#5a5a63',
+    instrumentActive: '#5fcf8e',
+    instrumentWarning: '#e8bb68',
+    instrumentCritical: '#f28c7e',
+  },
 } as const;
 
 const LIGHT_STATUS = {
@@ -66,7 +78,7 @@ export const STANDARD_COLORS: Record<ThemeAppearance, ThemeColors> = {
     sidebarAccentForeground: '#18181b',
     sidebarBorder: '#dedee3',
     ...LIGHT_STATUS,
-    ...COCKPIT_COLORS,
+    ...COCKPIT_COLORS.light,
   },
   dark: {
     background: '#0c0c0e',
@@ -90,7 +102,7 @@ export const STANDARD_COLORS: Record<ThemeAppearance, ThemeColors> = {
     sidebarAccentForeground: '#fafafa',
     sidebarBorder: '#27272b',
     ...DARK_STATUS,
-    ...COCKPIT_COLORS,
+    ...COCKPIT_COLORS.dark,
   },
 };
 
@@ -214,8 +226,8 @@ const deriveSidebar = (
 /**
  * A whole palette from two colours: the page background and the accent used for
  * primary actions. Text and edges are solved for contrast against the surfaces
- * they sit on. The cockpit keeps its own colours so instruments stay readable
- * over video.
+ * they sit on. The cockpit keeps the standard instrument colours for a light or
+ * dark background, so instruments stay readable over video.
  */
 export const deriveThemeColors = (canvasHex: string, accentHex: string): ThemeColors => {
   const seeds = readSeeds(canvasHex, accentHex);
@@ -235,7 +247,7 @@ export const deriveThemeColors = (canvasHex: string, accentHex: string): ThemeCo
     ring: readableOn(seeds.accent, background, EDGE_CONTRAST),
     ...deriveSidebar(seeds),
     ...(seeds.dark ? DARK_STATUS : LIGHT_STATUS),
-    ...COCKPIT_COLORS,
+    ...COCKPIT_COLORS[seeds.dark ? 'dark' : 'light'],
   };
 };
 

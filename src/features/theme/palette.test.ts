@@ -1,7 +1,7 @@
 /* oxlint-disable no-magic-numbers -- contrast targets and colour fixtures */
 import { describe, expect, it, vi } from 'vitest';
 
-import { contrastRatio, hexToOklch, normaliseHex, oklchToHex } from './color';
+import { contrastRatio, hexToOklch, isDarkColor, normaliseHex, oklchToHex } from './color';
 import {
   applyFamilyColor,
   deriveThemeColors,
@@ -74,13 +74,24 @@ describe('derived palettes', () => {
   });
 });
 
-describe('cockpit colours and built-in themes', () => {
-  it('never restyles the cockpit, which has to stay readable over video', () => {
+describe('cockpit colours', () => {
+  it('gives the cockpit the standard instrument colours for a light or dark background', () => {
     for (const [, canvas, accent] of SEEDS) {
       const colors = deriveThemeColors(canvas, accent);
+      const standard = STANDARD_COLORS[isDarkColor(canvas) ? 'dark' : 'light'];
       for (const role of THEME_ROLES.filter((candidate) => candidate.startsWith('instrument'))) {
-        expect(colors[role]).toBe(STANDARD_COLORS.dark[role]);
+        expect(colors[role]).toBe(standard[role]);
       }
+    }
+  });
+
+  it.each(['light', 'dark'] as const)('keeps %s instruments readable on their panels', (mode) => {
+    const colors = STANDARD_COLORS[mode];
+    for (const role of ['instrumentForeground', 'instrumentMuted'] as const) {
+      expect(contrastRatio(colors[role], colors.instrument)).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const role of ['instrumentActive', 'instrumentWarning', 'instrumentCritical'] as const) {
+      expect(contrastRatio(colors[role], colors.instrument)).toBeGreaterThanOrEqual(3);
     }
   });
 

@@ -8,9 +8,9 @@
   --scene-muted: var(--instrument-muted);
   --scene-surface: color-mix(in srgb, var(--instrument) 94%, transparent);
   --scene-line: var(--instrument-border);
-  --scene-text-shadow: 0 1px 2px #000b;
+  --scene-text-shadow: 0 1px 2px #fffb;
   /* Engaged modes and live links. One colour, used only for lamps. */
-  --instrument-active: #5fcf8e;
+  --instrument-active: #1f8a52;
   --cockpit-gap: 0.5rem;
   --touch-min: 2.75rem;
   /* Compact hit size for a mouse; touch keeps the 44px minimum. */
@@ -22,6 +22,7 @@
   --available-viewport-height: min(var(--visual-viewport-height, 100dvh), calc(100dvh - var(--keyboard-height, 0px)));
 }
 
+.dark { --scene-text-shadow: 0 1px 2px #000b; --instrument-active: #5fcf8e; }
 @media (pointer: coarse) { :root { --hit: var(--touch-min); } }
 html { touch-action: pan-x pan-y; }
 body { font-family: var(--font-sans); }
@@ -85,7 +86,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .touch-heave { width: var(--touch-min); height: 96px; }
 .touch-roll { height: var(--touch-min); }
 .touch-pad { pointer-events: auto; min-width: var(--touch-min); min-height: var(--touch-min); border-color: var(--scene-line); background: var(--scene-surface); }
-.touch-pad[data-active='true'] { border-color: var(--scene-foreground); background: #ffffff18; }
+.touch-pad[data-active='true'] { border-color: var(--scene-foreground); background: color-mix(in srgb, var(--scene-foreground) 10%, transparent); }
 .touch-pad > div:last-child { background: var(--scene-muted); border: 1px solid var(--scene-foreground); box-shadow: none; }
 .touch-pad[data-active='true'] > div:last-child { background: var(--scene-foreground); }
 .touch-crosshair::before, .touch-crosshair::after { content: ''; position: absolute; background: var(--scene-line); }

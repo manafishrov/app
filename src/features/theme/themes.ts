@@ -34,8 +34,8 @@ export const BUILT_IN_THEMES: readonly ThemeDefinition[] = [
     id: preset.id,
     label: preset.label,
     colors: {
-      light: { ...preset.colors.light, ...COCKPIT_COLORS },
-      dark: { ...preset.colors.dark, ...COCKPIT_COLORS },
+      light: { ...preset.colors.light, ...COCKPIT_COLORS.light },
+      dark: { ...preset.colors.dark, ...COCKPIT_COLORS.dark },
     },
   })),
 ];
