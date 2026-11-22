@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createDefaultOverlayLayout,
   createOverlayPresets,
-  createPilotingOverlayLayout,
+  createViewingOverlayLayout,
 } from './overlayDefaults';
 import {
   addWidget,
@@ -208,7 +208,7 @@ describe('normaliseLayout', () => {
 });
 
 const [undef] = [] as undefined[];
-const presets = createOverlayPresets({ full: 'Full', piloting: 'Piloting' });
+const presets = createOverlayPresets({ piloting: 'Piloting', viewing: 'Viewing' });
 const custom = { ...layout([widget({ options: { label: 'Mine' } })]), id: 'dive', name: 'Dive' };
 // An existing user: an edited full layout under the factory id, plus their own.
 const edited = { ...layout([widget({ column: 30 })]), name: 'My default' };
@@ -221,21 +221,21 @@ describe('selectLayout', () => {
     expect(getLayoutChoices(existing, presets).map(({ id, name }) => [id, name])).toEqual([
       ['default', 'My default'],
       ['dive', 'Dive'],
-      ['piloting', 'Piloting'],
+      ['viewing', 'Viewing'],
     ]);
   });
 
   it('adds a missing preset once and leaves every stored layout untouched', () => {
-    const selected = selectLayout(existing, 'piloting', presets);
+    const selected = selectLayout(existing, 'viewing', presets);
     expect(selected).toEqual({
-      activeLayoutId: 'piloting',
-      layouts: [...snapshot.layouts, createPilotingOverlayLayout('Piloting')],
+      activeLayoutId: 'viewing',
+      layouts: [...snapshot.layouts, createViewingOverlayLayout('Viewing')],
     });
     expect(existing).toEqual(snapshot);
 
     const again = selectLayout(
       { activeLayoutId: 'default', layouts: selected === undef ? [] : selected.layouts },
-      'piloting',
+      'viewing',
       presets,
     );
     expect(again).toEqual(selected);
@@ -260,8 +260,8 @@ describe('selectLayout', () => {
 describe('resetLayout', () => {
   it('resets each factory layout to its own preset and others to the full one', () => {
     const full = createDefaultOverlayLayout('');
-    const piloting = { ...createPilotingOverlayLayout('Cockpit'), widgets: [] };
-    expect(resetLayout(piloting, presets, full)).toEqual(createPilotingOverlayLayout('Cockpit'));
+    const piloting = { ...createViewingOverlayLayout('Cockpit'), widgets: [] };
+    expect(resetLayout(piloting, presets, full)).toEqual(createViewingOverlayLayout('Cockpit'));
     expect(resetLayout(edited, presets, full)).toEqual(createDefaultOverlayLayout('My default'));
     expect(resetLayout(custom, presets, full)).toEqual({
       ...createDefaultOverlayLayout('Dive'),

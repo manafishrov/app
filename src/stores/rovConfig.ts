@@ -3,7 +3,6 @@ import { createStore, reconcile } from 'solid-js/store';
 import type { OverlayConfig } from '@/stores/overlayTypes';
 
 import * as m from '@/paraglide/messages';
-import { createDefaultOverlayConfig } from '@/stores/overlayDefaults';
 
 const McuBoard = {
   pico: 'pico',
@@ -254,18 +253,9 @@ const setRovConfigStore = (value: RovConfig): void => {
   setRovConfigStoreInternal(reconcile(value));
 };
 
-/** The ROV's overlay, or the default layout until one is saved on it. */
-const getRovOverlay = (): OverlayConfig =>
-  rovConfigStore.overlay ??
-  createDefaultOverlayConfig({
-    full: m.overlay_layout_full_name(),
-    piloting: m.overlay_layout_piloting_name(),
-  });
-
 export {
   rovConfigStore,
   setRovConfigStore,
-  getRovOverlay,
   FluidType,
   DshotSpeed,
   McuBoard,

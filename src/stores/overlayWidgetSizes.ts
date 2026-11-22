@@ -32,14 +32,10 @@ const sizes = (
 const reading = sizes([8, 2], [10, 2], [13, 3]);
 /** One line sized to short content: link, recording and work. */
 const pill = sizes([6, 2], [8, 2], [10, 3]);
-/** A labelled toggle; touch screens keep it at least 44px tall. */
-const mode = sizes([8, 3], [11, 3], [14, 4]);
-/** Depth's large value with the depth hold state beneath it. */
-const depth = sizes([8, 5], [10, 6], [13, 8]);
-/** A pressable action. */
+/** A square icon button: stabilization, depth hold and the shutter. */
+const control = sizes([3, 3], [4, 4], [6, 6]);
+/** A pressable action with a label. */
 const pressable = sizes([7, 3], [8, 4], [11, 5]);
-/** The target depth, its edit mark and its value on one pressable line. */
-const target = sizes([9, 3], [11, 4], [14, 5]);
 /** Diagrams follow their cells on the image, so these are shares of the image. */
 const attitude = sizes([10, 10], [14, 14], [20, 20]);
 const light = sizes([10, 2], [12, 2], [16, 3]);
@@ -77,11 +73,11 @@ export const overlayWidgetSizes: Record<OverlayWidgetType, WidgetSizes> = {
   thrusterRpm6: reading,
   thrusterRpm7: reading,
   thrusterRpm8: reading,
-  autoStabilization: mode,
-  depthHold: mode,
-  takePhoto: pressable,
-  currentDepth: depth,
-  desiredDepth: target,
+  autoStabilization: control,
+  depthHold: control,
+  takePhoto: control,
+  currentDepth: reading,
+  desiredDepth: reading,
   waterTemperature: reading,
   electronicsTemperature: reading,
   batteryLevel: reading,

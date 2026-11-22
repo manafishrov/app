@@ -60,6 +60,59 @@ export const selectLayout = (
     : { activeLayoutId: layoutId, layouts: [...overlay.layouts, preset] };
 };
 
+/** An id no stored layout or preset uses yet. */
+const freeLayoutId = (taken: readonly string[]): string => {
+  let number = 1;
+  while (taken.includes(`layout-${number}`)) {
+    number += 1;
+  }
+  return `layout-${number}`;
+};
+
+/**
+ * Adds a copy of `source`, which carries the new name, and makes it active. Factory presets
+ * that are not stored yet stay offered, so their ids are never reused.
+ */
+export const addLayout = (
+  overlay: OverlayConfig,
+  source: OverlayLayout & { name: string },
+  presets: readonly OverlayLayout[],
+): OverlayConfig => {
+  const id = freeLayoutId([...overlay.layouts, ...presets].map((layout) => layout.id));
+  return {
+    activeLayoutId: id,
+    layouts: [
+      ...overlay.layouts,
+      {
+        ...source,
+        id,
+        // Copied by hand: the source may be a store proxy, which cannot be cloned.
+        widgets: source.widgets.map((widget) => ({ ...widget, options: { ...widget.options } })),
+      },
+    ],
+  };
+};
+
+export const renameLayout = (
+  overlay: OverlayConfig,
+  layoutId: string,
+  name: string,
+): OverlayConfig => ({
+  ...overlay,
+  layouts: overlay.layouts.map((layout) => (layout.id === layoutId ? { ...layout, name } : layout)),
+});
+
+/** Removes a layout. If it was the active one, the first layout left takes over. */
+export const removeLayout = (overlay: OverlayConfig, layoutId: string): OverlayConfig => {
+  const layouts = overlay.layouts.filter((layout) => layout.id !== layoutId);
+  const [first] = layouts;
+  return {
+    activeLayoutId:
+      overlay.activeLayoutId === layoutId && first !== undef ? first.id : overlay.activeLayoutId,
+    layouts,
+  };
+};
+
 /**
  * The factory placement a layout resets to: its own preset, or the full one
  * (`fallback`) for a layout the user created. Keeps the layout's id and name.

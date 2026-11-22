@@ -1,12 +1,20 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import type { OverlayConfig } from '@/stores/overlayTypes';
 
 import { setConnectionStatusStore } from '@/stores/connectionStatus';
-import { createDefaultOverlayLayout, createPilotingOverlayLayout } from '@/stores/overlayDefaults';
+import { createDefaultOverlayLayout } from '@/stores/overlayDefaults';
 import { rovConfigStore, setRovConfigStore, type RovConfig } from '@/stores/rovConfig';
+import { getRovOverlay } from '@/stores/rovOverlay';
 
-import { isSwitchingLayout, switchOverlayLayout } from './overlayLayoutSelection';
+import {
+  createOverlayLayout,
+  deleteOverlayLayout,
+  isCustomLayout,
+  renameOverlayLayout,
+  switchOverlayLayout,
+} from './overlayLayoutSelection';
 
 const mocks = vi.hoisted(() => ({
   setRovConfig: vi.fn<(patch: Partial<RovConfig>) => Promise<void>>(),
@@ -20,87 +28,84 @@ const confirmSave = (patch: Partial<RovConfig>): Promise<void> => {
   return Promise.resolve();
 };
 
-/** An operator from before the Piloting preset: an edited full layout and one of their own. */
+/** A ROV with an edited Piloting layout and one layout of the operator's own. */
 const existing = (): OverlayConfig => ({
   activeLayoutId: 'default',
   layouts: [
     { ...createDefaultOverlayLayout('Default'), widgets: [] },
-    { ...createDefaultOverlayLayout('Night dive with a very long name'), id: 'dive' },
+    { ...createDefaultOverlayLayout('Night dive'), id: 'dive' },
   ],
 });
 
-const withPiloting = (): OverlayConfig => ({
-  activeLayoutId: 'piloting',
-  layouts: [...existing().layouts, createPilotingOverlayLayout('Piloting')],
-});
+const shownIds = (): string[] => getRovOverlay().layouts.map((layout) => layout.id);
 
 beforeEach(() => {
+  localStorage.clear();
   setRovConfigStore({ ...rovConfigStore, overlay: existing() });
   setConnectionStatusStore({ isConnected: true, delay: 24 });
   mocks.setRovConfig.mockImplementation(confirmSave);
+  switchOverlayLayout('default');
 });
 
 afterEach(() => {
   mocks.setRovConfig.mockReset();
 });
 
-it('adds Piloting once when an existing operator picks it, keeping every stored layout', () =>
-  switchOverlayLayout('piloting')
-    .then(() => {
-      expect(mocks.setRovConfig).toHaveBeenLastCalledWith({ overlay: withPiloting() });
-      expect(rovConfigStore.overlay).toEqual(withPiloting());
-      return switchOverlayLayout('default');
-    })
-    .then(() => switchOverlayLayout('piloting'))
-    .then(() => {
-      // Choosing it again uses the saved copy instead of adding another.
-      expect(rovConfigStore.overlay).toEqual(withPiloting());
-    }));
+it('offers the factory presets the ROV has not stored, after its own layouts', () => {
+  expect(shownIds()).toEqual(['default', 'dive', 'viewing']);
+});
 
-it('saves nothing for the layout that is already active', () =>
-  switchOverlayLayout('default').then(() => {
-    expect(mocks.setRovConfig).not.toHaveBeenCalled();
+it('switches layout on this device only, without saving to the ROV, even offline', () => {
+  setConnectionStatusStore({ isConnected: false, delay: null });
+
+  switchOverlayLayout('viewing');
+
+  expect(getRovOverlay().activeLayoutId).toBe('viewing');
+  expect(localStorage.getItem('manafish:overlay-layout')).toBe('viewing');
+  expect(mocks.setRovConfig).not.toHaveBeenCalled();
+});
+
+it('ignores a layout that does not exist', () => {
+  switchOverlayLayout('missing');
+
+  expect(getRovOverlay().activeLayoutId).toBe('default');
+});
+
+it('adds a copy of the layout in use, saves it to the ROV and shows it', () =>
+  createOverlayLayout('Survey').then(() => {
+    expect(shownIds()).toEqual(['default', 'dive', 'viewing', 'layout-1']);
+    const overlay = getRovOverlay();
+    expect(overlay.activeLayoutId).toBe('layout-1');
+    expect(overlay.layouts.find((layout) => layout.id === 'layout-1')).toMatchObject({
+      name: 'Survey',
+      widgets: [],
+    });
+    expect(mocks.setRovConfig).toHaveBeenCalledOnce();
   }));
 
-it('saves nothing while the ROV is offline', () => {
-  setConnectionStatusStore({ isConnected: false, delay: null });
-  return switchOverlayLayout('dive').then(() => {
-    expect(mocks.setRovConfig).not.toHaveBeenCalled();
-  });
-});
-
-it('ignores a second choice while the first is still saving', () => {
-  const saving: (() => void)[] = [];
-  mocks.setRovConfig.mockImplementation(
-    (patch) =>
-      new Promise<void>((resolve) => {
-        saving.push(() => {
-          confirmSave(patch).then(resolve).catch(resolve);
-        });
-      }),
-  );
-
-  const first = switchOverlayLayout('dive');
-  expect(isSwitchingLayout()).toBe(true);
-  return switchOverlayLayout('piloting')
+it('renames a layout and deletes only the ones the operator made', () =>
+  renameOverlayLayout('dive', 'Wreck dive')
+    .then(() => deleteOverlayLayout('default'))
     .then(() => {
-      for (const confirm of saving) {
-        confirm();
-      }
-      return first;
+      // A factory preset cannot be deleted.
+      expect(isCustomLayout('default')).toBe(false);
+      expect(shownIds()).toEqual(['default', 'dive', 'viewing']);
+      switchOverlayLayout('dive');
+      return deleteOverlayLayout('dive');
     })
     .then(() => {
-      expect(mocks.setRovConfig).toHaveBeenCalledOnce();
-      expect(isSwitchingLayout()).toBe(false);
-      expect(rovConfigStore.overlay).toEqual({ ...existing(), activeLayoutId: 'dive' });
+      expect(shownIds()).toEqual(['default', 'viewing']);
+      // The deleted layout was on screen, so the ROV's own takes over.
+      expect(getRovOverlay().activeLayoutId).toBe('default');
+    }));
+
+it('changes nothing while the ROV that stores the layouts is offline', () => {
+  setConnectionStatusStore({ isConnected: false, delay: null });
+
+  return createOverlayLayout('Survey')
+    .then(() => renameOverlayLayout('dive', 'Renamed'))
+    .then(() => {
+      expect(mocks.setRovConfig).not.toHaveBeenCalled();
+      expect(shownIds()).toEqual(['default', 'dive', 'viewing']);
     });
-});
-
-it('keeps the current layout when the ROV rejects the save', () => {
-  mocks.setRovConfig.mockRejectedValue(new Error('ROV rejected the config'));
-
-  return switchOverlayLayout('piloting').then(() => {
-    expect(rovConfigStore.overlay).toEqual(existing());
-    expect(isSwitchingLayout()).toBe(false);
-  });
 });

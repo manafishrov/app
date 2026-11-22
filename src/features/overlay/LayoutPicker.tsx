@@ -10,14 +10,9 @@ import {
 } from '@manafishrov/ui/radio-group';
 
 import * as m from '@/paraglide/messages';
-import { connectionStatusStore } from '@/stores/connectionStatus';
 import { getActiveLayout, getLayoutChoices } from '@/stores/overlayLayout';
-import {
-  isSwitchingLayout,
-  overlayPresets,
-  switchOverlayLayout,
-} from '@/stores/overlayLayoutSelection';
-import { getRovOverlay } from '@/stores/rovConfig';
+import { overlayPresets, switchOverlayLayout } from '@/stores/overlayLayoutSelection';
+import { getRovOverlay } from '@/stores/rovOverlay';
 
 const [undef] = [] as undefined[];
 
@@ -47,9 +42,6 @@ export const LayoutPicker: Component<LayoutPickerProps> = (props) => {
         props.inline === true && 'flex flex-wrap items-center gap-x-6 gap-y-1',
       )}
       value={activeId()}
-      readOnly={isSwitchingLayout()}
-      disabled={!connectionStatusStore.isConnected}
-      aria-busy={isSwitchingLayout()}
       onValueChange={(details) => {
         if (details.value === null) {
           return;
@@ -57,7 +49,7 @@ export const LayoutPicker: Component<LayoutPickerProps> = (props) => {
         if (props.onSelect !== undef) {
           props.onSelect();
         }
-        switchOverlayLayout(details.value).catch(() => Number.NaN);
+        switchOverlayLayout(details.value);
       }}
     >
       <RadioGroupLabel class='mb-0 text-xs text-muted-foreground'>

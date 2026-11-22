@@ -7,6 +7,7 @@ import * as m from '@/paraglide/messages';
 
 import { GridCanvas } from './GridCanvas';
 import { createLayoutDraft, type LayoutDraft } from './layoutDraft';
+import { LayoutManager } from './LayoutManager';
 import { WidgetInspector } from './WidgetInspector';
 import { WidgetPalette } from './WidgetPalette';
 
@@ -70,6 +71,7 @@ const OverlayLayoutEditor: Component = () => {
     >
       <div class='flex w-full max-w-3xl flex-col gap-2'>
         <LayoutPicker inline />
+        <LayoutManager />
         <div class='min-w-0'>
           <GridCanvas
             layout={draft.layout}

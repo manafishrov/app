@@ -11,7 +11,6 @@ import {
 import { Link } from '@tanstack/solid-router';
 import { Portal } from 'solid-js/web';
 import HeartPulseIcon from '~icons/material-symbols/monitor-heart';
-import WarningIcon from '~icons/material-symbols/warning-outline';
 
 import {
   useReadingFreshness,
@@ -43,14 +42,38 @@ const summaryLabels: Record<HealthSummary, () => string> = {
   healthy: () => m.cockpit_health_healthy(),
 };
 
-const HealthItem = (props: { label: string; healthy: boolean }): JSXElement => (
+type Tone = 'ok' | 'warning' | 'fault' | 'unknown';
+
+/** One glance per system: a coloured dot, read out as a word for screen readers. */
+const StatusDot = (props: { tone: Tone }): JSXElement => (
+  <span class='health-dot' data-tone={props.tone} aria-hidden='true' />
+);
+
+const HealthItem = (props: { label: string; tone: Tone }): JSXElement => (
   <div class='flex min-h-6 items-center justify-between gap-3 text-[0.8125rem]'>
     <span>{props.label}</span>
-    <span class={props.healthy ? 'text-primary' : 'text-warning'}>
-      {props.healthy ? m.cockpit_health_ok() : m.cockpit_health_check()}
+    <StatusDot tone={props.tone} />
+    <span class='sr-only'>
+      {props.tone === 'ok' ? m.cockpit_health_ok() : m.cockpit_health_check()}
     </span>
   </div>
 );
+
+const mcuTones: Record<McuHealth, Tone> = {
+  disconnected: 'fault',
+  protocolFailed: 'warning',
+  initializing: 'warning',
+  identityMissing: 'warning',
+  ready: 'ok',
+};
+const summaryTones: Record<HealthSummary, Tone> = {
+  offline: 'unknown',
+  checking: 'unknown',
+  stale: 'warning',
+  unavailable: 'warning',
+  attention: 'warning',
+  healthy: 'ok',
+};
 
 const HEALTH_READING_IDS = [
   'rov.health',
@@ -100,45 +123,40 @@ const useHealthShortcut = (toggle: () => void): void => {
   });
 };
 
+const health = (): McuHealth => getMcuHealth(rovStatusStore);
+
+/** A fault says what is wrong and where to fix it; a healthy system is only a dot. */
 const McuDetails = (props: { close: () => void }): JSXElement => (
-  <div class='border-t border-border pt-2'>
-    <HealthItem
-      label={m.controls_system_health_mcu()}
-      healthy={getMcuHealth(rovStatusStore) === 'ready'}
-    />
-    <p class='text-xs text-muted-foreground'>
-      {mcuHealthDescriptions[getMcuHealth(rovStatusStore)]()}
-    </p>
-    <Link to='/settings/rov/mcu' class='health-recovery-link mt-1' onClick={props.close}>
-      {m.cockpit_mcu_settings()}
-    </Link>
-  </div>
+  <>
+    <HealthItem label={m.controls_system_health_mcu()} tone={mcuTones[health()]} />
+    <Show when={health() !== 'ready'}>
+      <p class='text-xs text-muted-foreground'>{mcuHealthDescriptions[health()]()}</p>
+      <Link to='/settings/rov/mcu' class='health-recovery-link' onClick={props.close}>
+        {m.cockpit_mcu_settings()}
+      </Link>
+    </Show>
+  </>
 );
 
 const HealthDetails = (props: { close: () => void }): JSXElement => (
-  <div class='space-y-2'>
-    <HealthItem label={m.controls_system_health_imu()} healthy={rovStatusStore.health.imuHealthy} />
+  <div class='space-y-1'>
+    <HealthItem
+      label={m.controls_system_health_imu()}
+      tone={rovStatusStore.health.imuHealthy ? 'ok' : 'fault'}
+    />
     <HealthItem
       label={m.controls_system_health_pressure_sensor()}
-      healthy={rovStatusStore.health.pressureSensorHealthy}
+      tone={rovStatusStore.health.pressureSensorHealthy ? 'ok' : 'fault'}
     />
     <McuDetails close={props.close} />
     <Show when={rovStatusStore.piUndervoltage}>
-      <p class='text-sm text-destructive'>{m.cockpit_undervoltage()}</p>
+      <p class='text-xs text-destructive'>{m.cockpit_undervoltage()}</p>
     </Show>
     <Show when={rovStatusStore.escFirmwareUpdate.recoveryRequired}>
       <Link to='/settings/rov/firmware' class='health-recovery-link' onClick={props.close}>
         {m.cockpit_esc_recovery()}
       </Link>
     </Show>
-    <div class='grid border-t border-border pt-1'>
-      <Link to='/settings/rov/calibration' class='health-recovery-link' onClick={props.close}>
-        {m.settings_rov_calibration()}
-      </Link>
-      <Link to='/settings/rov/power' class='health-recovery-link' onClick={props.close}>
-        {m.settings_rov_power()}
-      </Link>
-    </div>
   </div>
 );
 
@@ -167,7 +185,7 @@ const HealthUnavailable = (props: { close: () => void; summary: HealthSummary })
 const HealthContent = (props: { close: () => void; summary: HealthSummary }): JSXElement => (
   <Portal>
     <PopoverPositioner>
-      <PopoverContent class='max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-3'>
+      <PopoverContent class='max-h-[calc(100dvh-5rem)] w-56 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-3'>
         <PopoverTitle class='mb-2 text-sm font-semibold'>
           {m.controls_system_health_title()}
         </PopoverTitle>
@@ -198,7 +216,7 @@ const HealthContent = (props: { close: () => void; summary: HealthSummary }): JS
   </Portal>
 );
 
-export const SystemHealthPopover = (props: { isMac: boolean; compact?: boolean }): JSXElement => {
+export const SystemHealthPopover = (props: { isMac: boolean }): JSXElement => {
   const [open, setOpen] = createSignal(false);
   const state = useHealthState();
   const summary = (): HealthSummary =>
@@ -224,17 +242,10 @@ export const SystemHealthPopover = (props: { isMac: boolean; compact?: boolean }
             class='header-action health-action'
             data-health={summary()}
             aria-label={`${m.controls_system_health_title()}: ${summaryLabels[summary()]()}`}
-            title={`${m.controls_system_health_title()} (${props.isMac ? '⌘' : 'Ctrl'}+Shift+H)`}
+            title={`${m.controls_system_health_title()}: ${summaryLabels[summary()]()} (${props.isMac ? '⌘' : 'Ctrl'}+Shift+H)`}
           >
-            <Show
-              when={['attention', 'stale', 'unavailable'].includes(summary())}
-              fallback={<HeartPulseIcon aria-hidden='true' />}
-            >
-              <WarningIcon aria-hidden='true' />
-            </Show>
-            <span>
-              {props.compact === true ? m.cockpit_health_short() : summaryLabels[summary()]()}
-            </span>
+            <HeartPulseIcon aria-hidden='true' />
+            <StatusDot tone={summaryTones[summary()]} />
           </Button>
         )}
       />

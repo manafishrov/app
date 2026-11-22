@@ -30,7 +30,7 @@ import {
 } from '@/stores/overlayLayout';
 import { overlayPresets } from '@/stores/overlayLayoutSelection';
 import { fitWidgetSize } from '@/stores/overlayWidgetSizes';
-import { getRovOverlay } from '@/stores/rovConfig';
+import { getRovOverlay } from '@/stores/rovOverlay';
 import { setRovConfig } from '@/tauri/rovConfig';
 
 const [undef] = [] as undefined[];

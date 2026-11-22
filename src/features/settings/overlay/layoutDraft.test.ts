@@ -5,14 +5,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   createDefaultOverlayConfig,
   createDefaultOverlayLayout,
-  createPilotingOverlayLayout,
+  createViewingOverlayLayout,
 } from '@/stores/overlayDefaults';
-import {
-  getRovOverlay,
-  rovConfigStore,
-  setRovConfigStore,
-  type RovConfig,
-} from '@/stores/rovConfig';
+import { rovConfigStore, setRovConfigStore, type RovConfig } from '@/stores/rovConfig';
+import { getRovOverlay } from '@/stores/rovOverlay';
 
 import { createLayoutDraft, type LayoutDraft } from './layoutDraft';
 
@@ -42,7 +38,7 @@ beforeEach(() => {
   mocks.setRovConfig.mockImplementation(confirmSave);
   setRovConfigStore({
     ...rovConfigStore,
-    overlay: createDefaultOverlayConfig({ full: 'Full', piloting: 'Piloting' }),
+    overlay: createDefaultOverlayConfig({ piloting: 'Piloting', viewing: 'Viewing' }),
   });
 });
 
@@ -51,43 +47,44 @@ afterEach(() => {
   mocks.setRovConfig.mockReset();
 });
 
-it('resets Piloting to its own preset rather than the full layout', () => {
+const activate = (layoutId: string): void => {
+  setRovConfigStore({
+    ...rovConfigStore,
+    overlay: { ...getRovOverlay(), activeLayoutId: layoutId },
+  });
+};
+
+it('resets Viewing to its own preset rather than the Piloting one', () => {
+  activate('viewing');
   const draft = draftFor();
   draft.remove('battery');
-  draft.remove('attitude');
+  draft.remove('depth');
 
   draft.reset();
 
-  expect(draft.layout).toEqual(createPilotingOverlayLayout('Piloting'));
-  expect(getRovOverlay().layouts[0]).toEqual(createPilotingOverlayLayout('Piloting'));
-  // The full layout is not touched by resetting Piloting.
-  expect(getRovOverlay().layouts[1]).toEqual(createDefaultOverlayLayout('Full'));
+  expect(draft.layout).toEqual(createViewingOverlayLayout('Viewing'));
+  expect(getRovOverlay().layouts[1]).toEqual(createViewingOverlayLayout('Viewing'));
+  // Piloting is not touched by resetting Viewing.
+  expect(getRovOverlay().layouts[0]).toEqual(createDefaultOverlayLayout('Piloting'));
 });
 
-it('resets the full layout to the full preset', () => {
-  setRovConfigStore({
-    ...rovConfigStore,
-    overlay: { ...getRovOverlay(), activeLayoutId: 'default' },
-  });
+it('resets Piloting to the Piloting preset', () => {
   const draft = draftFor();
   draft.remove('thruster-rpm-1');
 
   draft.reset();
 
-  expect(draft.layout).toEqual(createDefaultOverlayLayout('Full'));
+  expect(draft.layout).toEqual(createDefaultOverlayLayout('Piloting'));
 });
 
 it('drops the widget selection when the edited layout changes', () => {
   const draft = draftFor();
-  draft.setSelectedId('attitude');
-  expect(draft.selectedWidget()).toMatchObject({ id: 'attitude' });
+  draft.setSelectedId('depth');
+  expect(draft.selectedWidget()).toMatchObject({ id: 'depth' });
 
-  // Both layouts have an `attitude`, so a kept selection would point at the wrong one.
-  setRovConfigStore({
-    ...rovConfigStore,
-    overlay: { ...getRovOverlay(), activeLayoutId: 'default' },
-  });
+  // Both layouts have a `depth`, so a kept selection would point at the wrong one.
+  activate('viewing');
 
-  expect(draft.layout.id).toBe('default');
+  expect(draft.layout.id).toBe('viewing');
   expect(draft.selectedId()).toBeUndefined();
 });

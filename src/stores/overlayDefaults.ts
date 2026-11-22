@@ -8,9 +8,9 @@ import {
   type OverlayWidget,
 } from '@/stores/overlayTypes';
 
-/** The full layout keeps the original id so stored configs still point at it. */
+/** Piloting, the layout with every instrument, keeps the original id so stored configs still point at it. */
 export const DEFAULT_OVERLAY_LAYOUT_ID = 'default';
-export const PILOTING_OVERLAY_LAYOUT_ID = 'piloting';
+export const VIEWING_OVERLAY_LAYOUT_ID = 'viewing';
 
 type DefaultPlacement = [
   id: string,
@@ -27,11 +27,11 @@ type DefaultPlacement = [
  * Instruments sit around the edge, leaving the camera centre clear.
  */
 const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
-  ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topLeft],
-  ['recording', OverlayWidgetType.recording, 9, 1, 8, 2, OverlayAnchor.topLeft],
-  ['stabilization', OverlayWidgetType.autoStabilization, 1, 22, 11, 3, OverlayAnchor.left],
-  ['depth-hold', OverlayWidgetType.depthHold, 1, 25, 11, 3, OverlayAnchor.left],
-  ['take-photo', OverlayWidgetType.takePhoto, 1, 28, 8, 4, OverlayAnchor.left],
+  ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topRight],
+  ['recording', OverlayWidgetType.recording, 9, 1, 8, 2, OverlayAnchor.topRight],
+  ['stabilization', OverlayWidgetType.autoStabilization, 1, 22, 3, 3, OverlayAnchor.left],
+  ['depth-hold', OverlayWidgetType.depthHold, 1, 25, 3, 3, OverlayAnchor.left],
+  ['take-photo', OverlayWidgetType.takePhoto, 1, 28, 3, 3, OverlayAnchor.left],
   ['attitude', OverlayWidgetType.attitudeScientific, 1, 35, 14, 14, OverlayAnchor.bottomLeft],
   ['thruster-rpm-1', OverlayWidgetType.thrusterRpm1, 55, 17, 10, 2, OverlayAnchor.bottomRight],
   ['thruster-rpm-2', OverlayWidgetType.thrusterRpm2, 55, 19, 10, 2, OverlayAnchor.bottomRight],
@@ -41,7 +41,8 @@ const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
   ['thruster-rpm-6', OverlayWidgetType.thrusterRpm6, 55, 27, 10, 2, OverlayAnchor.bottomRight],
   ['thruster-rpm-7', OverlayWidgetType.thrusterRpm7, 55, 29, 10, 2, OverlayAnchor.bottomRight],
   ['thruster-rpm-8', OverlayWidgetType.thrusterRpm8, 55, 31, 10, 2, OverlayAnchor.bottomRight],
-  ['depth', OverlayWidgetType.currentDepth, 35, 43, 10, 6, OverlayAnchor.bottomLeft],
+  ['depth', OverlayWidgetType.currentDepth, 35, 47, 10, 2, OverlayAnchor.topLeft],
+  ['target-depth', OverlayWidgetType.desiredDepth, 35, 45, 10, 2, OverlayAnchor.topLeft],
   ['water-temperature', OverlayWidgetType.waterTemperature, 45, 45, 10, 2, OverlayAnchor.right],
   [
     'electronics-temperature',
@@ -58,17 +59,14 @@ const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
 ];
 
 /**
- * Only what a pilot needs at a glance: link and battery in the top-left corner
- * with recording beside them, stabilization, attitude, and depth with its hold
- * state in the bottom-right corner.
+ * For watching rather than flying: the link, recording, battery and depth, tucked
+ * into the corners so the picture stays clear.
  */
-const PILOTING_PLACEMENTS: readonly DefaultPlacement[] = [
+const VIEWING_PLACEMENTS: readonly DefaultPlacement[] = [
   ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topLeft],
-  ['battery', OverlayWidgetType.batteryLevel, 1, 3, 10, 2, OverlayAnchor.topLeft],
-  ['recording', OverlayWidgetType.recording, 11, 1, 8, 2, OverlayAnchor.topLeft],
-  ['stabilization', OverlayWidgetType.autoStabilization, 1, 22, 11, 3, OverlayAnchor.left],
-  ['attitude', OverlayWidgetType.attitudeScientific, 51, 5, 14, 14, OverlayAnchor.topRight],
-  ['depth', OverlayWidgetType.currentDepth, 55, 43, 10, 6, OverlayAnchor.bottomRight],
+  ['recording', OverlayWidgetType.recording, 9, 1, 8, 2, OverlayAnchor.topLeft],
+  ['battery', OverlayWidgetType.batteryLevel, 55, 45, 10, 2, OverlayAnchor.bottomRight],
+  ['depth', OverlayWidgetType.currentDepth, 55, 47, 10, 2, OverlayAnchor.bottomRight],
 ];
 /* oxlint-enable no-magic-numbers */
 
@@ -106,18 +104,18 @@ const createLayout = (
 export const createDefaultOverlayLayout = (name: string): OverlayLayout =>
   createLayout(DEFAULT_OVERLAY_LAYOUT_ID, name, DEFAULT_PLACEMENTS);
 
-export const createPilotingOverlayLayout = (name: string): OverlayLayout =>
-  createLayout(PILOTING_OVERLAY_LAYOUT_ID, name, PILOTING_PLACEMENTS);
+export const createViewingOverlayLayout = (name: string): OverlayLayout =>
+  createLayout(VIEWING_OVERLAY_LAYOUT_ID, name, VIEWING_PLACEMENTS);
 
-export type OverlayPresetNames = { full: string; piloting: string };
+export type OverlayPresetNames = { piloting: string; viewing: string };
 
 /** Factory layouts, by id, so a missing one can be added and a stored one reset to its own. */
 export const createOverlayPresets = (names: OverlayPresetNames): OverlayLayout[] => [
-  createPilotingOverlayLayout(names.piloting),
-  createDefaultOverlayLayout(names.full),
+  createDefaultOverlayLayout(names.piloting),
+  createViewingOverlayLayout(names.viewing),
 ];
 
 export const createDefaultOverlayConfig = (names: OverlayPresetNames): OverlayConfig => ({
-  activeLayoutId: PILOTING_OVERLAY_LAYOUT_ID,
+  activeLayoutId: DEFAULT_OVERLAY_LAYOUT_ID,
   layouts: createOverlayPresets(names),
 });

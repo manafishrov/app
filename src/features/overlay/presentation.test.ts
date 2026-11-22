@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 import type { OverlayLayout } from '@/stores/overlayTypes';
 
 import { intersects, type Rect } from '@/features/cockpit/geometry';
-import { createDefaultOverlayLayout, createPilotingOverlayLayout } from '@/stores/overlayDefaults';
+import { createDefaultOverlayLayout, createViewingOverlayLayout } from '@/stores/overlayDefaults';
 import { getWidgetSizes } from '@/stores/overlayWidgetSizes';
 
 import { presentWidgets } from './presentation';
@@ -103,8 +103,29 @@ const onImage = (rect: Rect, camera: Rect): boolean =>
   rect.x + rect.width <= camera.x + camera.width + 0.01 &&
   rect.y + rect.height <= camera.y + camera.height + 0.01;
 
+/** The slim preset with an attitude diagram in the top-right corner. */
+const withDiagram = (): OverlayLayout => {
+  const layout = createViewingOverlayLayout('Viewing');
+  return {
+    ...layout,
+    widgets: [
+      ...layout.widgets,
+      {
+        id: 'attitude',
+        type: 'attitudeScientific',
+        column: 51,
+        row: 5,
+        columnSpan: 14,
+        rowSpan: 14,
+        anchor: 'topRight',
+        options: {},
+      },
+    ],
+  };
+};
+
 it('keeps desktop instruments on the image where the editor shows them', () => {
-  const layout = createPilotingOverlayLayout('Piloting');
+  const layout = withDiagram();
   const saved = JSON.stringify(layout);
   const placements = presentWidgets(layout, DESKTOP, { reference: DESKTOP_CAMERA });
   for (const [id, rect] of placements) {
@@ -122,7 +143,7 @@ it('keeps desktop instruments on the image where the editor shows them', () => {
 });
 
 it('keeps portrait instruments on the image and clear of the controls', () => {
-  const placements = presentWidgets(createPilotingOverlayLayout('Piloting'), PORTRAIT, {
+  const placements = presentWidgets(withDiagram(), PORTRAIT, {
     reference: PORTRAIT_CAMERA,
     obstacles: PORTRAIT_CONTROLS,
   });
@@ -150,7 +171,7 @@ it('lets only a full image overflow into the space around it instead of overlapp
 });
 
 it('leaves an interior widget where the editor shows it', () => {
-  const layout = createPilotingOverlayLayout('Custom');
+  const layout = createViewingOverlayLayout('Custom');
   const [base] = layout.widgets;
   if (!base) {
     throw new Error('Missing widget fixture');
@@ -166,7 +187,7 @@ it('leaves an interior widget where the editor shows it', () => {
 
 it('places everything inside the editor preview, where the scene is the image', () => {
   const preview = { x: 0, y: 0, width: 350, height: 262.5 };
-  const placements = presentWidgets(createPilotingOverlayLayout('Piloting'), preview);
+  const placements = presentWidgets(createViewingOverlayLayout('Viewing'), preview);
   for (const [id, rect] of placements) {
     expect(rect.x, id).toBeGreaterThanOrEqual(8);
     expect(rect.x + rect.width, id).toBeLessThanOrEqual(342);
@@ -175,7 +196,7 @@ it('places everything inside the editor preview, where the scene is the image', 
 });
 
 it('keeps factory widgets apart and inside compact, phone and tablet scenes', () => {
-  for (const layout of [createDefaultOverlayLayout('Full'), createPilotingOverlayLayout('P')]) {
+  for (const layout of [createDefaultOverlayLayout('Full'), createViewingOverlayLayout('P')]) {
     const saved = JSON.stringify(layout);
     for (const [scene, reference] of SCENES) {
       expect(
@@ -188,7 +209,7 @@ it('keeps factory widgets apart and inside compact, phone and tablet scenes', ()
 });
 
 it('never accepts a clamped stack that would render past the scene', () => {
-  const layout = createPilotingOverlayLayout('Tall');
+  const layout = createViewingOverlayLayout('Tall');
   const [base] = layout.widgets;
   if (!base) {
     throw new Error('Missing widget fixture');
@@ -237,7 +258,7 @@ it('fits a stack into a corner exactly one gutter from a fractionally placed nei
     },
   );
   // Depth is saved at a quarter pixel; power still takes its corner one gutter beside it.
-  expect(rectOf(placements, 'depth')).toMatchObject({ x: 276, y: 314 });
+  expect(rectOf(placements, 'depth')).toMatchObject({ x: 276, y: 362 });
   expect(rectOf(placements, 'current-draw')).toMatchObject({ x: 396, y: 338 });
   for (const rect of placements.values()) {
     expect(Number.isInteger(rect.x) && Number.isInteger(rect.y)).toBe(true);

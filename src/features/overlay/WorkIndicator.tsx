@@ -6,6 +6,7 @@ import { rovTelemetryStore } from '@/stores/rovTelemetry';
 import { useOverlayContentVisible } from './OverlayPreview';
 
 const MAX_PERCENTAGE = 100;
+const GREEN_HUE = 120;
 
 const WorkIndicator: Component = () => {
   const isVisible = useOverlayContentVisible();
@@ -23,7 +24,13 @@ const WorkIndicator: Component = () => {
       <span class='overlay-label'>{m.overlay_work_short()}</span>
       <span class='overlay-value'>{percentage().toFixed(0)}%</span>
       <span class='overlay-work-track' aria-hidden='true'>
-        <span style={{ width: `${percentage()}%` }} />
+        {/* Green when idle, through amber, to red at full effort. */}
+        <span
+          style={{
+            width: `${percentage()}%`,
+            'background-color': `hsl(${GREEN_HUE * (1 - percentage() / MAX_PERCENTAGE)} 70% 45%)`,
+          }}
+        />
       </span>
     </div>
   );

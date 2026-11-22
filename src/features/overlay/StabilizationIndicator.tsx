@@ -1,4 +1,4 @@
-import type { Component } from 'solid-js';
+import type { Component, JSXElement } from 'solid-js';
 
 import { Toggle } from '@manafishrov/ui/toggle';
 import {
@@ -10,6 +10,8 @@ import {
 } from '@manafishrov/ui/tooltip';
 import { Portal } from 'solid-js/web';
 
+import { AutoStabilizationIcon } from '@/components/icons/AutoStabilizationIcon';
+import { DepthHoldIcon } from '@/components/icons/DepthHoldIcon';
 import * as m from '@/paraglide/messages';
 import { configStore } from '@/stores/config';
 import { rovStatusStore } from '@/stores/rovStatus';
@@ -21,15 +23,15 @@ import { useOverlayContentVisible } from './OverlayPreview';
 type OverlayToggleProps = {
   active: boolean;
   label: string;
-  shortLabel: string;
   onToggle: () => void;
+  icon: JSXElement;
 };
 
 const handleToggleError = (): void => {
   // Silently ignore toggle errors (command failure is expected if not connected)
 };
 
-/** The labelled overlay control: stabilization, depth hold and photos. */
+/** The square overlay control button: stabilization, depth hold and photos. */
 const OverlayToggle: Component<OverlayToggleProps> = (props) => (
   <Tooltip positioning={{ placement: 'right' }}>
     <TooltipTrigger
@@ -51,9 +53,8 @@ const OverlayToggle: Component<OverlayToggleProps> = (props) => (
           class='overlay-control'
           tabindex={-1}
         >
-          <span class='overlay-lamp' aria-hidden='true' />
-          <span class='overlay-mode-label' aria-hidden='true'>
-            {props.shortLabel}
+          <span class='overlay-control-icon' aria-hidden='true'>
+            {props.icon}
           </span>
         </Toggle>
       )}
@@ -78,22 +79,22 @@ const StabilizationIndicator: Component<{ depthHold: boolean }> = (props) => {
         <OverlayToggle
           active={rovStatusStore.autoStabilization}
           label={m.controls_stabilization_stabilization()}
-          shortLabel={m.overlay_stabilization_short()}
           onToggle={() => {
             playConfirmHaptic(configStore.selectedGamepadId);
             toggleAutoStabilization().catch(handleToggleError);
           }}
+          icon={<AutoStabilizationIcon class='size-full' />}
         />
       </Show>
       <Show when={props.depthHold}>
         <OverlayToggle
           active={rovStatusStore.depthHold}
           label={m.controls_stabilization_depth_hold()}
-          shortLabel={m.overlay_depth_hold_short()}
           onToggle={() => {
             playConfirmHaptic(configStore.selectedGamepadId);
             toggleDepthHold().catch(handleToggleError);
           }}
+          icon={<DepthHoldIcon class='size-full' />}
         />
       </Show>
     </div>

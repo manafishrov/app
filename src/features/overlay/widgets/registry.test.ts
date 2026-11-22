@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   createDefaultOverlayConfig,
-  createPilotingOverlayLayout,
+  createViewingOverlayLayout,
   DEFAULT_OVERLAY_LAYOUT_ID,
-  PILOTING_OVERLAY_LAYOUT_ID,
+  VIEWING_OVERLAY_LAYOUT_ID,
 } from '@/stores/overlayDefaults';
 import { normaliseLayout } from '@/stores/overlayLayout';
 import { OverlayWidgetType, type OverlayLayout } from '@/stores/overlayTypes';
@@ -61,19 +61,11 @@ const placements = (layout: OverlayLayout): Placement[] =>
 /* oxlint-disable no-magic-numbers -- grid coordinates are the data itself */
 // Written out in full so a changed factory layout is a deliberate edit here too.
 const PILOTING: Placement[] = [
-  ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topLeft'],
-  ['battery', 'batteryLevel', [1, 3, 10, 2], 'topLeft'],
-  ['recording', 'recording', [11, 1, 8, 2], 'topLeft'],
-  ['stabilization', 'autoStabilization', [1, 22, 11, 3], 'left'],
-  ['attitude', 'attitudeScientific', [51, 5, 14, 14], 'topRight'],
-  ['depth', 'currentDepth', [55, 43, 10, 6], 'bottomRight'],
-];
-const FULL: Placement[] = [
-  ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topLeft'],
-  ['recording', 'recording', [9, 1, 8, 2], 'topLeft'],
-  ['stabilization', 'autoStabilization', [1, 22, 11, 3], 'left'],
-  ['depth-hold', 'depthHold', [1, 25, 11, 3], 'left'],
-  ['take-photo', 'takePhoto', [1, 28, 8, 4], 'left'],
+  ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topRight'],
+  ['recording', 'recording', [9, 1, 8, 2], 'topRight'],
+  ['stabilization', 'autoStabilization', [1, 22, 3, 3], 'left'],
+  ['depth-hold', 'depthHold', [1, 25, 3, 3], 'left'],
+  ['take-photo', 'takePhoto', [1, 28, 3, 3], 'left'],
   ['attitude', 'attitudeScientific', [1, 35, 14, 14], 'bottomLeft'],
   ['thruster-rpm-1', 'thrusterRpm1', [55, 17, 10, 2], 'bottomRight'],
   ['thruster-rpm-2', 'thrusterRpm2', [55, 19, 10, 2], 'bottomRight'],
@@ -83,25 +75,32 @@ const FULL: Placement[] = [
   ['thruster-rpm-6', 'thrusterRpm6', [55, 27, 10, 2], 'bottomRight'],
   ['thruster-rpm-7', 'thrusterRpm7', [55, 29, 10, 2], 'bottomRight'],
   ['thruster-rpm-8', 'thrusterRpm8', [55, 31, 10, 2], 'bottomRight'],
-  ['depth', 'currentDepth', [35, 43, 10, 6], 'bottomLeft'],
+  ['depth', 'currentDepth', [35, 47, 10, 2], 'topLeft'],
+  ['target-depth', 'desiredDepth', [35, 45, 10, 2], 'topLeft'],
   ['water-temperature', 'waterTemperature', [45, 45, 10, 2], 'right'],
   ['electronics-temperature', 'electronicsTemperature', [45, 47, 10, 2], 'right'],
   ['current-draw', 'currentDraw', [55, 45, 10, 2], 'right'],
   ['battery', 'batteryLevel', [55, 47, 10, 2], 'right'],
   ['work', 'workIndicator', [1, 33, 8, 2], 'right'],
 ];
+const VIEWING: Placement[] = [
+  ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topLeft'],
+  ['recording', 'recording', [9, 1, 8, 2], 'topLeft'],
+  ['battery', 'batteryLevel', [55, 45, 10, 2], 'bottomRight'],
+  ['depth', 'currentDepth', [55, 47, 10, 2], 'bottomRight'],
+];
 /* oxlint-enable no-magic-numbers */
 
 describe('factory overlay layouts', () => {
-  const config = createDefaultOverlayConfig({ full: 'Full', piloting: 'Piloting' });
+  const config = createDefaultOverlayConfig({ piloting: 'Piloting', viewing: 'Viewing' });
 
   it('starts a fresh ROV on Piloting with both factory layouts', () => {
-    expect(config.activeLayoutId).toBe(PILOTING_OVERLAY_LAYOUT_ID);
+    expect(config.activeLayoutId).toBe(DEFAULT_OVERLAY_LAYOUT_ID);
     expect(config.layouts.map((layout) => [layout.id, layout.name])).toEqual([
-      [PILOTING_OVERLAY_LAYOUT_ID, 'Piloting'],
-      [DEFAULT_OVERLAY_LAYOUT_ID, 'Full'],
+      [DEFAULT_OVERLAY_LAYOUT_ID, 'Piloting'],
+      [VIEWING_OVERLAY_LAYOUT_ID, 'Viewing'],
     ]);
-    expect(config.layouts.map((layout) => placements(layout))).toEqual([PILOTING, FULL]);
+    expect(config.layouts.map((layout) => placements(layout))).toEqual([PILOTING, VIEWING]);
   });
 
   it.each(config.layouts)('keeps $name valid and stable on the current grid', (layout) => {
@@ -114,13 +113,11 @@ describe('factory overlay layouts', () => {
     expect(normaliseLayout(layout)).toEqual(layout);
   });
 
-  it('gives Piloting only the at-a-glance instruments', () => {
-    expect(createPilotingOverlayLayout('Piloting').widgets.map((widget) => widget.type)).toEqual([
+  it('gives Viewing only what someone watching needs', () => {
+    expect(createViewingOverlayLayout('Viewing').widgets.map((widget) => widget.type)).toEqual([
       OverlayWidgetType.connectionStatus,
-      OverlayWidgetType.batteryLevel,
       OverlayWidgetType.recording,
-      OverlayWidgetType.autoStabilization,
-      OverlayWidgetType.attitudeScientific,
+      OverlayWidgetType.batteryLevel,
       OverlayWidgetType.currentDepth,
     ]);
   });

@@ -229,55 +229,6 @@
   font-size: calc(16px * var(--widget-text-scale, 1));
 }
 
-/* Depth is the one large reading; what depth hold is doing sits beneath it. */
-.depth-instrument-action {
-  display: flex;
-  width: 100%;
-  height: 100%;
-}
-.depth-instrument-action > button {
-  height: 100%;
-}
-.depth-instrument {
-  display: grid;
-  align-content: center;
-  gap: 2px;
-  padding: calc(6 * var(--u, 1px)) calc(10 * var(--u, 1px));
-  text-align: left;
-}
-.depth-instrument-value {
-  font-family: var(--font-sans);
-  font-size: calc(26px * var(--widget-text-scale, 1));
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.depth-instrument:not([data-reading-state='ready']) .depth-instrument-value {
-  color: var(--color-muted-foreground);
-}
-.depth-instrument[data-reading-state='stale'] .depth-instrument-value {
-  color: var(--color-warning);
-}
-.depth-instrument-value > .overlay-unit {
-  margin-left: calc(3 * var(--u, 1px));
-  font-size: calc(13px * var(--widget-text-scale, 1));
-  letter-spacing: 0;
-}
-.depth-instrument-hold {
-  display: flex;
-  align-items: center;
-  gap: calc(6 * var(--u, 1px));
-  font-size: calc(11px * var(--widget-text-scale, 1));
-  color: var(--color-muted-foreground);
-  white-space: nowrap;
-}
-.depth-instrument-hold[data-holding='true'] {
-  color: var(--color-foreground);
-}
-.depth-instrument-action > button:hover .depth-instrument {
-  background: color-mix(in srgb, var(--color-foreground) 8%, var(--overlay-surface-fill));
-}
 /* Link and power are compact pills sized to their text, not to their cells. */
 .overlay-surface.overlay-connection,
 [data-widget-type='batteryLevel'] .overlay-surface,
@@ -314,10 +265,9 @@
 .overlay-work-track > span {
   display: block;
   height: 100%;
-  background: currentcolor;
 }
 
-/* Mode toggles are one-line chips: a lit lamp and a bright label when engaged. */
+/* Mode toggles are square icon buttons, tinted when engaged. */
 
 .overlay-controls {
   display: flex;
@@ -326,17 +276,19 @@
   display: flex;
   flex: 1;
   align-items: center;
-  justify-content: flex-start;
-  gap: calc(7 * var(--u, 1px));
+  justify-content: center;
   min-width: 0;
   height: 100%;
-  padding: 0 calc(10 * var(--u, 1px));
+  padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: var(--color-muted-foreground);
-  font-size: calc(12px * var(--widget-text-scale, 1));
-  font-weight: 500;
+}
+.overlay-control-icon {
+  display: inline-flex;
+  width: min(calc(20 * var(--u, 1px)), 70%);
+  aspect-ratio: 1;
 }
 .overlay-controls .overlay-control {
   border-radius: 3px;
@@ -633,8 +585,10 @@
 }
 .instrument-material .overlay-surface {
   --overlay-surface-fill: var(--scene-surface);
-  border-color: transparent;
-  border-radius: 2px;
+  border-color: color-mix(in srgb, var(--scene-line) 45%, transparent);
+  border-radius: 4px;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 .instrument-material .overlay-controls,
 .instrument-material .overlay-action-widget {

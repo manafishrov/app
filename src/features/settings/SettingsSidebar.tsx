@@ -1,27 +1,13 @@
 import type { Accessor, Component, Setter } from 'solid-js';
 
-import { Button } from '@manafishrov/ui/button';
-import {
-  Popover,
-  PopoverContent,
-  PopoverPositioner,
-  PopoverTrigger,
-  PopoverTitle,
-} from '@manafishrov/ui/popover';
 import { TextInput, TextInputControl, TextInputInput } from '@manafishrov/ui/text-input';
-import { Link, useLocation } from '@tanstack/solid-router';
-import { Portal } from 'solid-js/web';
+import { Link } from '@tanstack/solid-router';
 import ArrowBackIcon from '~icons/material-symbols/arrow-back';
 
 import * as m from '@/paraglide/messages';
 import { connectionStatusStore } from '@/stores/connectionStatus';
 
-import {
-  getSettingsGroups,
-  settingsLocationLabel,
-  type SidebarItem,
-  type SettingsGroup,
-} from './settingsSections';
+import { getSettingsGroups, type SidebarItem, type SettingsGroup } from './settingsSections';
 
 type IndexProps = { query: Accessor<string>; setQuery: Setter<string>; close: () => void };
 const SettingsGroupLinks: Component<{
@@ -53,6 +39,7 @@ const SettingsGroupLinks: Component<{
               onClick={props.close}
               activeProps={{ 'aria-current': 'page' }}
               aria-label={item.ariaLabel()}
+              title={item.label()}
             >
               <item.Icon aria-hidden='true' />
               <span>{item.label()}</span>
@@ -96,66 +83,28 @@ const SettingsIndex: Component<IndexProps> = (props) => {
   );
 };
 
-const SectionPicker: Component<IndexProps> = (props) => {
-  const location = useLocation();
-  const [open, setOpen] = createSignal(false);
-  const close = (): void => {
-    setOpen(false);
-    props.close();
-  };
-  return (
-    <Popover
-      open={open()}
-      onOpenChange={(details) => {
-        setOpen(details.open);
-      }}
-      positioning={{ placement: 'bottom-end' }}
-    >
-      <PopoverTrigger
-        asChild={(trigger) => (
-          <Button {...trigger()} variant='outline' class='settings-section-picker'>
-            <span>
-              <span class='instrument-label'>{m.common_settings()}</span>
-              <span>{settingsLocationLabel(location().pathname)}</span>
-            </span>
-            <span aria-hidden='true'>⌄</span>
-          </Button>
-        )}
-      />
-      <Portal>
-        <PopoverPositioner>
-          <PopoverContent class='settings-section-menu'>
-            <PopoverTitle class='mb-3 font-semibold'>{m.settings_sections_label()}</PopoverTitle>
-            <SettingsIndex query={props.query} setQuery={props.setQuery} close={close} />
-          </PopoverContent>
-        </PopoverPositioner>
-      </Portal>
-    </Popover>
-  );
-};
-
+/**
+ * The settings index. On a wide window it is a labelled list with search; on a
+ * narrow one it folds into a slim rail of icons so the page keeps the width.
+ */
 export const SettingsSidebar: Component = () => {
   const [query, setQuery] = createSignal('');
   const close = (): void => {
     setQuery('');
   };
   return (
-    <>
-      <aside class='settings-nav'>
-        <Link to='/' class='settings-back'>
-          <ArrowBackIcon aria-hidden='true' />
-          {m.cockpit_back_to_cockpit()}
-        </Link>
-        <div class='settings-nav-title'>{m.common_settings()}</div>
-        <SettingsIndex query={query} setQuery={setQuery} close={close} />
-      </aside>
-      <header class='settings-mobile-nav'>
-        <Link to='/' class='settings-back' aria-label={m.cockpit_back_to_cockpit()}>
-          <ArrowBackIcon aria-hidden='true' />
-          <span>{m.cockpit_cockpit()}</span>
-        </Link>
-        <SectionPicker query={query} setQuery={setQuery} close={close} />
-      </header>
-    </>
+    <aside class='settings-nav'>
+      <Link
+        to='/'
+        class='settings-back'
+        aria-label={m.cockpit_back_to_cockpit()}
+        title={m.cockpit_back_to_cockpit()}
+      >
+        <ArrowBackIcon aria-hidden='true' />
+        <span>{m.cockpit_back_to_cockpit()}</span>
+      </Link>
+      <div class='settings-nav-title'>{m.common_settings()}</div>
+      <SettingsIndex query={query} setQuery={setQuery} close={close} />
+    </aside>
   );
 };

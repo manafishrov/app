@@ -6,11 +6,15 @@
   --scene-background: var(--instrument-background);
   --scene-foreground: var(--instrument-foreground);
   --scene-muted: var(--instrument-muted);
-  --scene-surface: color-mix(in srgb, var(--instrument) 94%, transparent);
+  /* Instruments let the picture show through, blurred, so they read as part of the scene. */
+  --scene-surface: color-mix(in srgb, var(--instrument) 62%, transparent);
   --scene-line: var(--instrument-border);
   --scene-text-shadow: 0 1px 2px #fffb;
   /* Engaged modes and live links. One colour, used only for lamps. */
   --instrument-active: #1f8a52;
+  --health-ok: #22a35a;
+  --health-warning: #d99a1c;
+  --health-fault: #dc3b34;
   --cockpit-gap: 0.5rem;
   --touch-min: 2.75rem;
   /* Compact hit size for a mouse; touch keeps the 44px minimum. */
@@ -41,7 +45,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .cockpit-toolbar { position: absolute; top: calc(var(--safe-top) + var(--cockpit-gap)); right: calc(var(--safe-right) + var(--cockpit-gap)); z-index: 45; display: flex; align-items: start; gap: var(--cockpit-gap); pointer-events: none; }
 .cockpit-toolbar > * { pointer-events: auto; }
 .cockpit-recording { position: absolute; top: var(--cockpit-gap); left: var(--cockpit-gap); z-index: 1; height: 1.75rem; }
-.cockpit-surface { --primary: var(--scene-foreground); --primary-foreground: var(--scene-background); --foreground: var(--scene-foreground); --warning: var(--instrument-warning); --muted: var(--instrument); color: var(--scene-foreground); background: var(--scene-surface); border-radius: 4px; }
+.cockpit-surface { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); --primary: var(--scene-foreground); --primary-foreground: var(--scene-background); --foreground: var(--scene-foreground); --warning: var(--instrument-warning); --muted: var(--instrument); color: var(--scene-foreground); background: var(--scene-surface); border-radius: 4px; }
 .scene-tools { margin-left: auto; }
 .scene-tools-trigger { width: var(--hit); height: var(--hit); }
 .scene-tools-trigger svg { width: 1.125rem; height: 1.125rem; }
@@ -49,6 +53,8 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .scene-options { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.375rem; max-height: min(var(--available-height, calc(var(--available-viewport-height) - 1rem)), calc(var(--available-viewport-height) - 1rem)); overflow-y: auto; overscroll-behavior: contain; }
 .scene-options .layout-picker { padding: 0.25rem 0.375rem; }
 .scene-options-actions { display: flex; flex-direction: column; margin-top: 0.125rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
+.scene-options-footer { display: flex; gap: 0.25rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
+.scene-options-footer button { flex: 1; min-width: 0; min-height: var(--hit); height: auto; padding-inline: 0.5rem; font-size: 0.75rem; font-weight: 400; color: var(--muted-foreground); }
 .scene-options-actions button, .scene-options-actions a { justify-content: flex-start; width: 100%; min-height: var(--hit); height: auto; padding-inline: 0.5rem; font-size: 0.8125rem; font-weight: 400; }
 .mobile-toolbar { display: flex; align-items: center; }
 .header-action { transition-property: background-color, border-color, box-shadow; width: auto; gap: 0.375rem; padding-inline: 0.5rem; border-color: transparent; background: transparent; }
@@ -56,8 +62,13 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 /* An active recording is the one title bar state that must be seen at a glance. */
 .header-action.recording-action[data-recording='true'] { background: color-mix(in srgb, var(--destructive) 18%, transparent); border-color: color-mix(in srgb, var(--destructive) 45%, transparent); }
 .header-action svg { width: 0.875rem; height: 0.875rem; }
-.health-action[data-health='attention'], .health-action[data-health='stale'], .health-action[data-health='unavailable'] { color: var(--warning); border-color: var(--warning); }
-.health-action[data-health='checking'] { color: var(--muted-foreground); }
+/* System health reads as a dot: green when all is well, amber or red when something needs a look. */
+.health-dot { flex-shrink: 0; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--muted-foreground); }
+.health-dot[data-tone='ok'] { background: var(--health-ok); }
+.health-dot[data-tone='warning'] { background: var(--health-warning); }
+.health-dot[data-tone='fault'] { background: var(--health-fault); }
+.health-action { gap: 0.25rem; }
+.health-action[data-health='attention'], .health-action[data-health='stale'], .health-action[data-health='unavailable'] { border-color: var(--health-warning); }
 .mobile-toolbar > div { gap: 0; }
 .mobile-toolbar .header-action { width: var(--touch-min); height: var(--touch-min); justify-content: center; gap: 0.375rem; padding: 0; border: 0; background: transparent; }
 /* Icons carry the toolbar on touch; every action keeps its accessible name. */
@@ -138,7 +149,6 @@ header:has(:focus-visible) { opacity: 1; }
 .settings-nav-disabled { opacity: 0.5; }
 .settings-nav-disabled:hover { background: transparent; }
 .settings-offline-note { margin: 0.125rem 0.625rem 0.5rem; font-size: 0.6875rem; color: var(--muted-foreground); line-height: 1.5; }
-.settings-mobile-nav { display: none; }
 .settings-main { grid-area: content; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 .settings-page { padding: 1.75rem 2.25rem 4rem; }
 .settings-page h1 { font-size: 1.5rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.025em; outline: none; }
@@ -151,14 +161,15 @@ header:has(:focus-visible) { opacity: 1; }
 .binding-guide-status { margin-top: 0.75rem; font-family: var(--font-mono); font-size: 0.75rem; overflow-wrap: anywhere; }
 
 @media (max-width: 899px) {
-  .settings-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'header' 'content'; padding-inline: var(--safe-left) var(--safe-right); }
-  .settings-nav { display: none; }
-  .settings-mobile-nav { grid-area: header; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; border-bottom: 1px solid var(--border); padding: max(0.5rem, var(--safe-top)) 0.75rem 0.5rem; background: var(--background); }
-  .settings-section-picker { min-height: 3rem; gap: 1rem; min-width: 11rem; justify-content: space-between; text-align: left; }
-  .settings-section-picker > span:first-child { display: flex; flex-direction: column; gap: 0.125rem; }
-  .settings-section-menu { width: min(23rem, calc(100vw - 1.5rem)); max-height: min(38rem, calc(var(--available-viewport-height) - 7rem)); display: flex; flex-direction: column; }
-  .settings-section-menu .settings-index { flex: 1; }
-  .settings-nav-item { min-height: 2.75rem; }
+  /* A narrow window keeps the index as a slim rail of icons beside the page. */
+  .settings-shell { grid-template-columns: auto minmax(0, 1fr); padding-right: var(--safe-right); }
+  .settings-nav { width: calc(3.25rem + var(--safe-left)); padding: max(0.5rem, var(--safe-top)) 0.25rem calc(0.5rem + var(--safe-bottom)) calc(0.25rem + var(--safe-left)); align-items: center; }
+  .settings-nav-title, .settings-search, .settings-offline-note, .settings-nav-group h2, .settings-nav-item > span, .settings-back > span { display: none; }
+  .settings-index { width: 100%; scrollbar-width: none; }
+  .settings-nav-group { display: flex; flex-direction: column; align-items: center; margin-bottom: 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+  .settings-nav-group:last-child { border-bottom: 0; }
+  .settings-back, .settings-nav-item { width: 2.75rem; min-height: 2.75rem; justify-content: center; padding: 0; }
+  .settings-back svg, .settings-nav-item svg { width: 1.25rem; height: 1.25rem; }
   .settings-page { padding: 1.5rem 1.25rem calc(3rem + var(--safe-bottom)); }
   .settings-page button:not([role='radio'], .overlay-remove), .settings-page input:not([type='checkbox']), .settings-page [data-part='trigger'] { min-height: 2.75rem; }
   .settings-page input { font-size: 1rem; }
@@ -200,7 +211,8 @@ html[data-native-keyboard] .depth-adjustment {
   max-height: calc(var(--available-viewport-height) - max(0.5rem, var(--safe-top)) - 0.5rem);
 }
 
-.settings-version { display: flex; flex-direction: column; gap: 0.875rem; padding-block: 1.25rem; margin-bottom: 1.75rem; border-block: 1px solid var(--border); }
+/* Version and updates sit in a card, apart from the settings below. */
+.settings-version { display: flex; flex-direction: column; gap: 0.875rem; padding: 1rem 1.25rem; margin-bottom: 1.75rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--card); }
 .settings-version-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
 .settings-version-heading h2 { font-size: 1rem; font-weight: 600; }
 .settings-theme-choices { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
@@ -211,5 +223,5 @@ html[data-native-keyboard] .depth-adjustment {
   .settings-page h1 { font-size: 1.5rem; }
   .settings-page > div { gap: 1rem; }
   .settings-page h1 + p { margin-top: 0.25rem; line-height: 1.4; }
-  .settings-version { padding-block: 0.75rem; gap: 0.5rem; margin-bottom: 1rem; }
+  .settings-version { padding: 0.75rem 1rem; gap: 0.5rem; margin-bottom: 1rem; }
 }

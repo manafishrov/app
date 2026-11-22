@@ -1,5 +1,7 @@
 import type { Component } from 'solid-js';
 
+import PhotoCameraIcon from '~icons/material-symbols/photo-camera';
+
 import * as m from '@/paraglide/messages';
 import { configStore } from '@/stores/config';
 import { photoStore } from '@/stores/photo';
@@ -18,7 +20,7 @@ const PhotoIndicator: Component = () => {
       <OverlayToggle
         active={photoStore.isCapturing}
         label={m.controls_take_photo()}
-        shortLabel={m.overlay_take_photo_short()}
+        icon={<PhotoCameraIcon class='size-full' />}
         onToggle={() => {
           playConfirmHaptic(configStore.selectedGamepadId);
           takePhoto().catch(() => {

@@ -13,8 +13,10 @@ import { desiredDepthPopupStore, openDesiredDepthPopup } from '@/stores/desiredD
 import { setDetectionStore } from '@/stores/detection';
 import catalog from '@/stores/fixtures/capabilityCatalog.json';
 import { isInputSuppressed } from '@/stores/inputState';
-import { createDefaultOverlayConfig, createPilotingOverlayLayout } from '@/stores/overlayDefaults';
-import { getRovOverlay, rovConfigStore, setRovConfigStore } from '@/stores/rovConfig';
+import { createDefaultOverlayConfig, createDefaultOverlayLayout } from '@/stores/overlayDefaults';
+import { setDeviceLayoutId } from '@/stores/overlayLayoutChoice';
+import { rovConfigStore, setRovConfigStore } from '@/stores/rovConfig';
+import { getRovOverlay } from '@/stores/rovOverlay';
 import { invokeAction } from '@/tauri/capabilities';
 
 import { Route } from './index';
@@ -75,11 +77,13 @@ let dispose = (): void => {
 const strokeRect = vi.fn();
 
 beforeEach(() => {
+  // Phones start on Viewing; these tests look at the full Piloting layout.
+  setDeviceLayoutId('default');
   document.body.append(host);
   setDetectionStore('frame', null);
   setRovConfigStore({
     ...rovConfigStore,
-    overlay: createDefaultOverlayConfig({ full: 'Full', piloting: 'Piloting' }),
+    overlay: createDefaultOverlayConfig({ piloting: 'Piloting', viewing: 'Viewing' }),
   });
   setConnectionStatusStore({ isConnected: true, delay: 24 });
   const primary = new Set([
@@ -149,7 +153,7 @@ it.each([
     expect(frame.querySelector(`[data-widget-id="${id}"]`)).not.toBeNull();
   }
   expect(frame.querySelectorAll('[data-widget-id]')).toHaveLength(
-    createPilotingOverlayLayout('Piloting').widgets.length,
+    createDefaultOverlayLayout('Piloting').widgets.length,
   );
   expect(host.querySelector('.cockpit-instruments, .cockpit-modes, .cockpit-hud')).toBeNull();
   expect(JSON.stringify(getRovOverlay())).toBe(initialConfig);
@@ -192,9 +196,9 @@ it('toggles the existing stabilization widget', () => {
     expect(button.getAttribute('aria-pressed')).toBe(String(!pressed));
   });
 });
-it('opens depth hold from the depth instrument by pointer and keyboard entry', () => {
+it('opens depth hold from the target depth reading by pointer and keyboard entry', () => {
   dispose = render(() => <HomePage />, host);
-  buttonIn('depth').click();
+  buttonIn('target-depth').click();
   return vi
     .waitFor(() => {
       expect(document.querySelectorAll('.depth-adjustment input')).toHaveLength(1);
@@ -208,7 +212,7 @@ it('opens depth hold from the depth instrument by pointer and keyboard entry', (
       primary.click();
       return vi.waitFor(() => {
         expect(invokeAction).toHaveBeenCalledWith('rov.depthHold.set', 'press', true);
-        expect(document.activeElement).toBe(buttonIn('depth'));
+        expect(document.activeElement).toBe(buttonIn('target-depth'));
       });
     })
     .then(() => {
@@ -242,6 +246,7 @@ it('renders a saved custom layout without adding primary widgets or changing its
       ],
     },
   });
+  setDeviceLayoutId('custom');
   const saved = JSON.stringify(getRovOverlay());
   dispose = render(() => <HomePage />, host);
   expect(host.querySelectorAll('[data-widget-id]')).toHaveLength(1);
@@ -251,7 +256,14 @@ it('renders a saved custom layout without adding primary widgets or changing its
 });
 
 it('does not suppress piloting inputs for keyboard target entry when the layout has no target widget', () => {
-  setRovConfigStore({ ...rovConfigStore, overlay: { activeLayoutId: 'empty', layouts: [] } });
+  setRovConfigStore({
+    ...rovConfigStore,
+    overlay: {
+      activeLayoutId: 'empty',
+      layouts: [{ ...createDefaultOverlayLayout('Empty'), id: 'empty', widgets: [] }],
+    },
+  });
+  setDeviceLayoutId('empty');
   dispose = render(() => <HomePage />, host);
   openDesiredDepthPopup();
   expect(desiredDepthPopupStore.isOpen).toBe(false);

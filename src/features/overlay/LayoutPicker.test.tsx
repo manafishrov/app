@@ -5,12 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { isTextEntryTarget } from '@/input/keyboard';
 import { setConnectionStatusStore } from '@/stores/connectionStatus';
 import { createDefaultOverlayLayout } from '@/stores/overlayDefaults';
-import {
-  getRovOverlay,
-  rovConfigStore,
-  setRovConfigStore,
-  type RovConfig,
-} from '@/stores/rovConfig';
+import { switchOverlayLayout } from '@/stores/overlayLayoutSelection';
+import { rovConfigStore, setRovConfigStore, type RovConfig } from '@/stores/rovConfig';
+import { getRovOverlay } from '@/stores/rovOverlay';
 
 import { LayoutPicker } from './LayoutPicker';
 
@@ -41,6 +38,8 @@ const radio = (value: string): HTMLInputElement => {
 };
 
 beforeEach(() => {
+  localStorage.clear();
+  switchOverlayLayout('default');
   document.body.append(host);
   setConnectionStatusStore({ isConnected: true, delay: 24 });
   mocks.setRovConfig.mockImplementation(confirmSave);
@@ -62,42 +61,47 @@ afterEach(() => {
   mocks.setRovConfig.mockReset();
 });
 
-it('offers stored layouts by name and Piloting until it is saved', () => {
+it('offers stored layouts by name and Viewing until it is saved', () => {
   dispose = render(() => <LayoutPicker />, host);
 
   expect(
     [...host.querySelectorAll('[data-part="item-text"]')].map((text) => text.textContent),
-  ).toEqual(['Default', LONG_NAME, 'Piloting']);
+  ).toEqual(['Default', LONG_NAME, 'Viewing']);
   expect(radio('default').checked).toBe(true);
   expect(host.querySelector(`[title="${LONG_NAME}"]`)).not.toBeNull();
   // Keyboard focus lands on the radio input, which piloting input ignores.
-  expect(isTextEntryTarget(radio('piloting'))).toBe(true);
+  expect(isTextEntryTarget(radio('viewing'))).toBe(true);
 });
 
 it('switches layout and lets the cockpit reveal hidden instruments', () => {
   const onSelect = vi.fn();
   dispose = render(() => <LayoutPicker onSelect={onSelect} />, host);
 
-  radio('piloting').click();
+  radio('viewing').click();
 
   return vi
     .waitFor(() => {
-      expect(getRovOverlay().activeLayoutId).toBe('piloting');
+      expect(getRovOverlay().activeLayoutId).toBe('viewing');
     })
     .then(() => {
       expect(onSelect).toHaveBeenCalledOnce();
       expect(getRovOverlay().layouts.map((layout) => layout.id)).toEqual([
         'default',
         'survey',
-        'piloting',
+        'viewing',
       ]);
-      expect(radio('piloting').checked).toBe(true);
+      expect(radio('viewing').checked).toBe(true);
     });
 });
 
-it('cannot switch layout while the ROV that stores it is offline', () => {
+it("still switches layout while the ROV is offline, since the choice is this device's", () => {
   setConnectionStatusStore({ isConnected: false, delay: null });
   dispose = render(() => <LayoutPicker />, host);
 
-  expect(radio('piloting').disabled).toBe(true);
+  radio('viewing').click();
+
+  return vi.waitFor(() => {
+    expect(getRovOverlay().activeLayoutId).toBe('viewing');
+    expect(mocks.setRovConfig).not.toHaveBeenCalled();
+  });
 });

@@ -61,11 +61,14 @@ const SceneOptions: Component<{ close: () => void }> = (props) => (
     <PopoverTitle class='sr-only'>{m.cockpit_view_options()}</PopoverTitle>
     <SceneLayoutPicker />
     <div class='scene-options-actions'>
+      <SceneActions close={props.close} />
+    </div>
+    {/* Reference panels are looked up now and then, so they share one quiet row. */}
+    <div class='scene-options-footer'>
       <MessageHistory compact />
       <Show when={!isMobile}>
         <KeyboardReference />
       </Show>
-      <SceneActions close={props.close} />
     </div>
   </PopoverContent>
 );

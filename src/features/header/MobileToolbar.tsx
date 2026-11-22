@@ -11,7 +11,7 @@ export const MobileToolbar: Component = () => (
   <div class='mobile-toolbar cockpit-surface'>
     <div class='flex items-center gap-2'>
       <SettingsLink isMac={false} />
-      <SystemHealthPopover isMac={false} compact />
+      <SystemHealthPopover isMac={false} />
       <RecordingButton compact showDuration={!recordingShownInScene()} />
     </div>
   </div>

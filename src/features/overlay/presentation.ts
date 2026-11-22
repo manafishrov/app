@@ -38,9 +38,10 @@ const isDiagram = (widget: OverlayWidget): boolean => widget.type.startsWith('at
  * this side so its marks still read. */
 const DIAGRAM_MINIMUM: Record<WidgetSizeName, number> = { small: 96, medium: 120, large: 160 };
 
+const isToggle = (widget: OverlayWidget): boolean =>
+  widget.type === 'autoStabilization' || widget.type === 'depthHold' || widget.type === 'takePhoto';
+
 const isPressable = (widget: OverlayWidget): boolean =>
-  widget.type === 'autoStabilization' ||
-  widget.type === 'depthHold' ||
   widget.type === 'desiredDepth' ||
   (widget.type === 'capability' && widget.options.sourceKind === 'action');
 
@@ -50,6 +51,10 @@ export const minimumPresentation = (widget: OverlayWidget): readonly [number, nu
     const size = widgetSize(widget);
     const side = DIAGRAM_MINIMUM[size === undef ? 'medium' : size.name];
     return [side, side];
+  }
+  if (isToggle(widget)) {
+    // A square button stays square at its comfortable hit size.
+    return [CONTROL_HEIGHT, CONTROL_HEIGHT];
   }
   return [0, isPressable(widget) ? CONTROL_HEIGHT : 0];
 };

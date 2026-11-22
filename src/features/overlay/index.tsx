@@ -1,7 +1,7 @@
 import type { Component } from 'solid-js';
 
 import { getActiveLayout, normaliseLayout } from '@/stores/overlayLayout';
-import { getRovOverlay } from '@/stores/rovConfig';
+import { getRovOverlay } from '@/stores/rovOverlay';
 
 import { OverlayGrid } from './OverlayGrid';
 

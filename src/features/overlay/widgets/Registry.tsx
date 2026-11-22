@@ -176,15 +176,11 @@ const buildDefinitions = (): readonly OverlayWidgetDefinition[] => {
       type,
       ...overlayWidgetPlacements[type],
       ...entry,
-      // Depth shows its own stale state so depth hold stays reachable.
-      Render: (props): JSXElement =>
-        type === OverlayWidgetType.currentDepth ? (
+      Render: (props): JSXElement => (
+        <LegacyReadingGuard type={type} label={entry.label()}>
           <entry.Render widget={props.widget} />
-        ) : (
-          <LegacyReadingGuard type={type} label={entry.label()}>
-            <entry.Render widget={props.widget} />
-          </LegacyReadingGuard>
-        ),
+        </LegacyReadingGuard>
+      ),
     });
   }
 

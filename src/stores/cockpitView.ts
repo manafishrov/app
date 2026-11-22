@@ -1,7 +1,7 @@
 import { createSignal } from 'solid-js';
 
 import { getActiveLayout } from '@/stores/overlayLayout';
-import { getRovOverlay } from '@/stores/rovConfig';
+import { getRovOverlay } from '@/stores/rovOverlay';
 
 /** Whether the cockpit draws its instruments over the camera. Shared by the
  * cockpit and the view menu, which sits in the desktop title bar. */

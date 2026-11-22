@@ -86,40 +86,20 @@ it('offers every widget a small, medium and large size, added at medium', () => 
   }
 });
 
-it('keeps a legacy square toggle or light at its medium shape', () => {
-  for (const side of [3, 4, 6, 8]) {
-    expect(
-      fitWidgetSize({
-        ...widget(OverlayWidgetType.autoStabilization),
-        columnSpan: side,
-        rowSpan: side,
-      }),
-    ).toMatchObject({ columnSpan: 11, rowSpan: 3 });
+it('keeps mode toggles as square icon buttons', () => {
+  for (const type of [
+    OverlayWidgetType.autoStabilization,
+    OverlayWidgetType.depthHold,
+    OverlayWidgetType.takePhoto,
+  ]) {
+    for (const { columns, rows } of overlayWidgetSizes[type]) {
+      expect(columns).toBe(rows);
+    }
+    expect(fitWidgetSize({ ...widget(type), columnSpan: 3, rowSpan: 3 })).toMatchObject({
+      columnSpan: 3,
+      rowSpan: 3,
+    });
   }
-});
-
-const toggle = (id: string, column: number): OverlayWidget => ({
-  ...widget(OverlayWidgetType.autoStabilization),
-  id,
-  column,
-  row: 22,
-  columnSpan: 3,
-  rowSpan: 3,
-});
-
-it('separates neighbouring toggles that both grow when their legacy squares are fitted', () => {
-  const fitted = normaliseLayout(layout([toggle('left', 59), toggle('right', 62)]));
-  const [left, right] = fitted.widgets;
-  if (!left || !right) {
-    throw new Error('Missing toggles');
-  }
-  expect([left.columnSpan, right.columnSpan]).toEqual([11, 11]);
-  const apart =
-    left.column + left.columnSpan <= right.column ||
-    right.column + right.columnSpan <= left.column ||
-    left.row + left.rowSpan <= right.row ||
-    right.row + right.rowSpan <= left.row;
-  expect(apart).toBe(true);
 });
 
 it('offers number lists shown as text only the line that fits every value', () => {

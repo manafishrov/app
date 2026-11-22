@@ -121,8 +121,7 @@ export const LegacyReadingGuard: Component<{
             }
           >
             <Match when={kind() === 'mode'}>
-              <span class='overlay-lamp' aria-hidden='true' />
-              <span class='overlay-mode-label'>{compactLabel(props.type, props.label)}</span>
+              {/* A square toggle only has room for its state; the label is in the name above. */}
               <span class='overlay-mode-state'>{compactStateLabel(state())}</span>
             </Match>
             {/* An empty dial keeps the instrument recognisable without implying a level attitude. */}
