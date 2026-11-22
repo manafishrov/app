@@ -77,17 +77,28 @@ const keyboardHandlers = (activation: Activation): KeyboardHandlers => ({
   },
 });
 
+type ActionFace = { iconName: () => string | undefined; label: () => string; name: () => string };
+
+/** What a button shows: its icon, its visible label and the name read out for it. */
+const actionFace = (props: { widget: OverlayWidget }, id: () => string): ActionFace => {
+  /** The operator's choice for this button, otherwise the icon the script declares. */
+  const iconName = (): string | undefined => {
+    const declared = capabilityStore.catalog.actions.find((action) => action.id === id());
+    return props.widget.options.icon ?? (declared ? (declared.icon ?? undef) : undef);
+  };
+  /** Without an icon a button always shows a name, falling back to the action's id. */
+  const label = (): string => {
+    const custom = props.widget.options.label;
+    return custom === undef || (custom === '' && actionIcon(iconName()) === undef) ? id() : custom;
+  };
+  return { iconName, label, name: () => (label() === '' ? id() : label()) };
+};
+
 export const ActionWidget: Component<{ widget: OverlayWidget }> = (props) => {
   const preview = useIsOverlayPreview();
   const id = (): string => props.widget.options.sourceId ?? '';
   const activation = useActivation(id, preview);
-  const hasIcon = (): boolean => actionIcon(props.widget.options.icon) !== undef;
-  /** Without an icon a button always shows a name, falling back to the action's id. */
-  const label = (): string => {
-    const custom = props.widget.options.label;
-    return custom === undef || (custom === '' && !hasIcon()) ? id() : custom;
-  };
-  const name = (): string => (label() === '' ? id() : label());
+  const { iconName, label, name } = actionFace(props, id);
   const running = (): boolean => {
     const sample = capabilityStore.samples[`${id()}.running`];
     return Boolean(sample && sample.value === true);
@@ -114,7 +125,7 @@ export const ActionWidget: Component<{ widget: OverlayWidget }> = (props) => {
       onBlur={activation.release}
       {...keyboardHandlers(activation)}
     >
-      <Show when={actionIcon(props.widget.options.icon)}>
+      <Show when={actionIcon(iconName())}>
         {(icon) => {
           const { Icon } = icon();
           return <Icon class='overlay-action-icon' />;

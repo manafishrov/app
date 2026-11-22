@@ -135,7 +135,7 @@ const IconChoice: Component<Props & { name: ActionIconName; onChoose: () => void
   );
 };
 
-/** A grid of icons for an action button, with a first cell for none. */
+/** A grid of icons for an action button. Default leaves it to the action's own icon, if its script declares one. */
 const IconPicker: Component<Props> = (props) => {
   const choose = (icon: ActionIconName | undefined): void => {
     const { icon: _previous, ...rest } = props.widget.options;

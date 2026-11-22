@@ -73,7 +73,9 @@ include `await ctx.rov.set_desired_depth(12.0)` and
 `@script.action()` registers `async def name(ctx: Context)`. Triggers are
 `Trigger.ONCE` (default), `HOLD` (repeat while held), and `TOGGLE` (repeat until
 pressed again). List the allowed triggers in `modes`, and set the initial `mode`
-and `interval_ms` (default 250, range 50–3600000). Operators change these in
+and `interval_ms` (default 250, range 50–3600000). Pass `icon=Icon.LIGHT`
+(import `Icon` from `manafish_sdk`) to put an icon on the action's button;
+operators can pick another in View. Operators change these in
 Custom actions and bind actions in Keyboard, Controller, and Appearance. Do one
 operation per call: the firmware repeats it without overlap and stops operator
 actions on disconnect. A typed second argument, such as `value: float`, creates

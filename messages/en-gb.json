@@ -1082,7 +1082,7 @@
   "theme_role_instrument_warning": "Warning lamp",
   "theme_role_instrument_critical": "Critical lamp",
   "capability_icon": "Icon",
-  "capability_icon_none": "No icon",
+  "capability_icon_none": "Default",
   "action_icon_light": "Light",
   "action_icon_torch": "Torch",
   "action_icon_arm": "Arm",

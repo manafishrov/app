@@ -39,8 +39,7 @@ const button = (options: OverlayWidgetOptions): HTMLButtonElement => {
   return element;
 };
 
-beforeEach(() => {
-  document.body.append(host);
+const publishCatalog = (declaredIcon: string | null): void => {
   receiveCapabilityCatalog({
     version: 1,
     customActions: [
@@ -56,9 +55,15 @@ beforeEach(() => {
         mode: 'once',
         intervalMs: 250,
         customActionId: 'lights',
+        icon: declaredIcon,
       },
     ],
   });
+};
+
+beforeEach(() => {
+  document.body.append(host);
+  publishCatalog(null);
 });
 
 afterEach(() => {
@@ -103,4 +108,16 @@ it('looks held from a keyboard press until the key is released', () => {
   expect(element.dataset['held']).toBe('true');
   element.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
   expect(element.dataset['held']).toBe('false');
+});
+
+it('uses the icon its script declares, unless the operator picked another', () => {
+  publishCatalog('sample');
+  const declared = button({ label: 'Lights' });
+  expect(declared.querySelector('.overlay-action-icon')).not.toBeNull();
+  dispose();
+
+  // The declared icon lets the label be cleared, like a chosen one does.
+  const iconOnly = button({ label: '' });
+  expect(iconOnly.querySelector('.overlay-action-label')).toBeNull();
+  expect(iconOnly.querySelector('.overlay-action-icon')).not.toBeNull();
 });
