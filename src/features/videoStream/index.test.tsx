@@ -14,6 +14,7 @@ const RETRY_WINDOW_MS = 10_000;
 const SIGNALING_TIMEOUT_MS = 15_000;
 const RETRY_DELAY_MS = 3000;
 const SIGNALING_ATTEMPTS_AFTER_TIMEOUT = 2;
+const ATTEMPTS_AFTER_ONE_RETRY = 2;
 const host = document.createElement('div');
 let dispose = (): void => {
   host.replaceChildren();
@@ -101,5 +102,38 @@ it('retries a signaling request that never gets an answer', () => {
     })
     .then(() => {
       expect(request).toHaveBeenCalledTimes(SIGNALING_ATTEMPTS_AFTER_TIMEOUT);
+    });
+});
+
+it('keeps the camera status steady while it retries in the background', () => {
+  vi.useFakeTimers();
+  stubPeerConnection();
+  // The first attempt fails at once; the retry is still waiting for an answer.
+  const request = vi
+    .fn(hangUntilAborted)
+    .mockRejectedValueOnce(new TypeError('Network request failed'));
+  vi.stubGlobal('fetch', request);
+
+  dispose = render(
+    () => (
+      <VideoSessionProvider>
+        <VideoStream />
+        <CameraFeedback />
+      </VideoSessionProvider>
+    ),
+    host,
+  );
+
+  return vi
+    .advanceTimersByTimeAsync(0)
+    .then(() => {
+      expect(host.textContent).toContain('Video unavailable');
+      return vi.advanceTimersByTimeAsync(RETRY_DELAY_MS);
+    })
+    .then(() => {
+      expect(request).toHaveBeenCalledTimes(ATTEMPTS_AFTER_ONE_RETRY);
+      expect(host.textContent).toContain('Video unavailable');
+      expect(host.textContent).not.toContain('Connecting to camera');
+      expect(host.textContent).not.toContain('Retry');
     });
 });

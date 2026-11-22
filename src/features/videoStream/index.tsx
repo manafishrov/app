@@ -1,6 +1,5 @@
 import type { Component } from 'solid-js';
 
-import { Button } from '@manafishrov/ui/button';
 import { Link } from '@manafishrov/ui/link';
 import VideocamOffIcon from '~icons/material-symbols/videocam-off-outline';
 
@@ -36,27 +35,14 @@ const VideoFeedback: Component<{ session: VideoSession; preview: boolean }> = (p
             : m.cockpit_video_control_offline()}
         </p>
         <span class='camera-retry-note'>{m.cockpit_video_retry_note()}</span>
-        <div class='flex flex-wrap justify-center gap-2'>
-          <Show when={!props.session.unsupported()}>
-            <Button
-              variant='outline'
-              size='sm'
-              aria-label={m.cockpit_retry_video()}
-              disabled={props.session.loading()}
-              onClick={props.session.retry}
-            >
-              {m.cockpit_retry_video_short()}
-            </Button>
-          </Show>
-          <Link
-            variant='outline'
-            size='sm'
-            to='/settings/app-connection'
-            aria-label={m.cockpit_connection_settings()}
-          >
-            {m.common_settings()}
-          </Link>
-        </div>
+        <Link
+          variant='outline'
+          size='sm'
+          to='/settings/app-connection'
+          aria-label={m.cockpit_connection_settings()}
+        >
+          {m.common_settings()}
+        </Link>
       </div>
     </Show>
   </Show>

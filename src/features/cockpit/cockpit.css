@@ -162,22 +162,11 @@ body:has(.cockpit) header > div {
   line-height: 15px;
   color: var(--instrument-muted);
 }
-.camera-feedback button,
 .camera-feedback a {
   min-height: var(--touch-min);
   font-size: 11px;
   padding-inline: 8px;
-}
-.camera-feedback a {
   background: transparent;
   color: var(--scene-foreground);
   border-color: var(--scene-line);
-}
-.camera-feedback button {
-  background: var(--scene-foreground);
-  color: var(--scene-background);
-  border-color: var(--scene-foreground);
-}
-.camera-feedback button:hover {
-  background: var(--scene-muted);
 }

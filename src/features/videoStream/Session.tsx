@@ -23,7 +23,6 @@ export type VideoSession = {
   error: Accessor<boolean>;
   /** WebRTC is missing on this system; retrying cannot help. */
   unsupported: Accessor<boolean>;
-  retry: () => void;
   park: () => void;
   setParking: (element: HTMLDivElement) => void;
 };
@@ -154,7 +153,6 @@ const createVideoSession = (): VideoSession => {
     loading: status.loading,
     error: status.error,
     unsupported: status.unsupported,
-    retry: connection.setup,
     park: () => {
       const element = parking();
       if (element) {

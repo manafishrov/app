@@ -183,8 +183,9 @@ const createPeerConnection = (context: ConnectContext): RTCPeerConnection => {
 };
 // WebKitGTK throws NotSupportedError when GStreamer lacks webrtcbin; retrying cannot fix that.
 const tryCreatePeerConnection = (context: ConnectContext): RTCPeerConnection | undefined => {
+  // A retry keeps an earlier error so the camera status does not flip every attempt;
+  // Playback clears it.
   context.handlers.setIsLoading(true);
-  context.handlers.setHasError(false);
   try {
     return createPeerConnection(context);
   } catch (error: unknown) {
