@@ -182,6 +182,8 @@ header:has(:focus-visible) { opacity: 1; }
 .feedback-history li[data-type='error'], .feedback-history li[data-type='warning'] { border-left: 2px solid var(--warning); padding-left: 0.75rem; }
 .feedback-history { max-height: min(var(--available-height, calc(var(--available-viewport-height) - 1.5rem)), calc(var(--available-viewport-height) - 1.5rem)); overflow-y: auto; }
 .keyboard-reference-positioner, .feedback-history-positioner { z-index: 70 !important; }
+/* The theme editor floats over whatever it restyles, so it is glass: the app shows through, blurred. */
+.theme-editor-panel { background: color-mix(in srgb, var(--popover) 88%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); border-color: color-mix(in srgb, var(--foreground) 14%, transparent); box-shadow: 0 24px 64px -24px #000a; }
 
 /* Older Android WebViews do not resize visualViewport for the IME. Keep the
    editor and Done in the reported visible area while the scene stays full size. */

@@ -12,10 +12,10 @@ type ThemeColorFieldProps = {
   onChange: (value: string) => void;
 };
 
-/** A swatch that opens the system colour picker. */
+/** A round swatch that opens the system colour picker. */
 const ColorSwatch: Component<ThemeColorFieldProps> = (props) => (
   <label
-    class='relative size-7 cursor-pointer overflow-hidden rounded border border-input focus-within:ring-2 focus-within:ring-ring'
+    class='relative size-6 shrink-0 cursor-pointer overflow-hidden rounded-full border border-foreground/30 shadow-sm transition-transform focus-within:ring-2 focus-within:ring-ring hover:scale-105'
     style={{ background: props.value }}
   >
     <input
@@ -47,7 +47,7 @@ const HexInput: Component<ThemeColorFieldProps> = (props) => {
   return (
     <input
       type='text'
-      class='h-7 w-20 rounded border border-input bg-transparent px-2 font-mono text-xs'
+      class='h-8 w-24 shrink-0 rounded-lg border border-border bg-background px-2.5 font-mono text-xs uppercase outline-none focus:border-ring'
       aria-label={m.theme_color_hex({ name: props.label })}
       spellcheck={false}
       autocomplete='off'
@@ -68,11 +68,9 @@ const HexInput: Component<ThemeColorFieldProps> = (props) => {
 
 /** One colour of a theme: its name, a picker and its hex code. */
 export const ThemeColorField: Component<ThemeColorFieldProps> = (props) => (
-  <div class='flex min-h-8 items-center justify-between gap-2'>
-    <span class='min-w-0 truncate text-sm'>{props.label}</span>
-    <div class='flex shrink-0 items-center gap-1.5'>
-      <ColorSwatch {...props} />
-      <HexInput {...props} />
-    </div>
+  <div class='flex min-h-9 items-center gap-2'>
+    <span class='min-w-0 flex-1 truncate text-sm text-muted-foreground'>{props.label}</span>
+    <ColorSwatch {...props} />
+    <HexInput {...props} />
   </div>
 );

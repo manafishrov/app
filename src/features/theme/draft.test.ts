@@ -101,7 +101,7 @@ it('drops hand-picked colours when advanced mode is turned off', () => {
 it.each([
   ['no name', '   '],
   ['a name without letters or digits', '!!!'],
-  ['a built-in name', 'Fjord'],
+  ['a built-in name', 'Grove'],
   ['a name that is too long', 'x'.repeat(THEME_NAME_MAX_LENGTH + 1)],
 ])('refuses to save with %s', (_reason, name) => {
   const draft = draftFor();
@@ -127,14 +127,14 @@ it('refuses a name another custom theme already has, and CSS that loads files', 
 
 it('renames a theme in place and keeps it selected where it was in use', () => {
   const original = saved(draftFor({ name: 'Old name' }));
-  selectThemeFor('light', 'fjord');
+  selectThemeFor('light', 'grove');
 
   const draft = draftFor({ seed: original, editing: true, name: original.label });
   draft.setName('New name');
   saved(draft);
 
   expect(customThemes().map((theme) => theme.id)).toEqual(['new-name']);
-  expect(themeSelection()).toEqual({ light: 'fjord', dark: 'new-name' });
+  expect(themeSelection()).toEqual({ light: 'grove', dark: 'new-name' });
 });
 
 it('falls back to the standard theme when the theme in use is removed', () => {
@@ -146,14 +146,14 @@ it('falls back to the standard theme when the theme in use is removed', () => {
 });
 
 it('uses a single-appearance theme only for the appearance it has', () => {
-  const [, fjord] = BUILT_IN_THEMES;
-  if (!fjord) {
-    throw new Error('Fjord missing');
+  const [, grove] = BUILT_IN_THEMES;
+  if (!grove) {
+    throw new Error('Preset missing');
   }
   const darkOnly: ThemeDefinition = {
     id: 'x',
     label: 'X',
-    colors: fjord.colors.dark ? { dark: fjord.colors.dark } : {},
+    colors: grove.colors.dark ? { dark: grove.colors.dark } : {},
   };
   const draft = draftFor({ seed: darkOnly, name: 'Dark only' });
 

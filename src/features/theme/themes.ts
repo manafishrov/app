@@ -1,7 +1,8 @@
 import * as m from '@/paraglide/messages';
 
 import { isHexColor } from './color';
-import { deriveThemeColors, STANDARD_COLORS } from './palette';
+import { COCKPIT_COLORS, deriveThemeColors, STANDARD_COLORS } from './palette';
+import { THEME_PRESETS } from './presets';
 import { THEME_ROLES, type ThemeAppearance, type ThemeColors, type ThemeRole } from './roles';
 
 export const THEME_FILE_VERSION = 1;
@@ -20,19 +21,6 @@ export type ThemeDefinition = {
 
 const [undef] = [] as undefined[];
 
-const seeded = (
-  id: string,
-  label: string,
-  seeds: Record<ThemeAppearance, readonly [canvas: string, accent: string]>,
-): ThemeDefinition => ({
-  id,
-  label,
-  colors: {
-    light: deriveThemeColors(...seeds.light),
-    dark: deriveThemeColors(...seeds.dark),
-  },
-});
-
 export const STANDARD_THEME: ThemeDefinition = {
   id: STANDARD_THEME_ID,
   label: 'Manafish',
@@ -42,10 +30,14 @@ export const STANDARD_THEME: ThemeDefinition = {
 /** Themes that ship with the app. They cannot be edited, only duplicated. */
 export const BUILT_IN_THEMES: readonly ThemeDefinition[] = [
   STANDARD_THEME,
-  seeded('fjord', 'Fjord', { light: ['#f1f5f8', '#1f6f9c'], dark: ['#101b24', '#6cb8e6'] }),
-  seeded('kelp', 'Kelp', { light: ['#f3f6f0', '#2f6b45'], dark: ['#121c16', '#86cf9c'] }),
-  seeded('coral', 'Coral', { light: ['#faf4f0', '#b4482f'], dark: ['#201614', '#f09a7e'] }),
-  seeded('abyss', 'Abyss', { light: ['#f2f1f8', '#4b3fa8'], dark: ['#0b0d1a', '#9aa2ff'] }),
+  ...THEME_PRESETS.map((preset): ThemeDefinition => ({
+    id: preset.id,
+    label: preset.label,
+    colors: {
+      light: { ...preset.colors.light, ...COCKPIT_COLORS },
+      dark: { ...preset.colors.dark, ...COCKPIT_COLORS },
+    },
+  })),
 ];
 
 export const isBuiltInThemeId = (id: string): boolean =>

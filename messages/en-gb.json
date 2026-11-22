@@ -1023,6 +1023,7 @@
   "theme_file_error_css": "Theme CSS must be text that loads nothing from outside the app.",
   "theme_editor_create_title": "Create theme",
   "theme_editor_edit_title": "Edit theme",
+  "theme_editor_hint": "Changes preview live",
   "theme_editor_minimize": "Minimise the theme editor",
   "theme_editor_expand": "Expand the theme editor",
   "theme_editor_close": "Close the theme editor",

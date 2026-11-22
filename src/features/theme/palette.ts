@@ -9,7 +9,7 @@ import {
 } from './roles';
 
 /** The cockpit is drawn over video, so it looks the same in light and dark. */
-const COCKPIT_COLORS = {
+export const COCKPIT_COLORS = {
   instrument: '#161b1d',
   instrumentBackground: '#0e1315',
   instrumentForeground: '#f3f4ec',

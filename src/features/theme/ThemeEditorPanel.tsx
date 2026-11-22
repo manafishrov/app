@@ -3,6 +3,7 @@ import type { Component, JSX } from 'solid-js';
 import { Button } from '@manafishrov/ui/button';
 import { toast } from '@manafishrov/ui/toaster';
 import { Portal } from 'solid-js/web';
+import BrushIcon from '~icons/material-symbols/brush-outline';
 import CloseIcon from '~icons/material-symbols/close';
 import ExpandIcon from '~icons/material-symbols/keyboard-arrow-down';
 import CollapseIcon from '~icons/material-symbols/keyboard-arrow-up';
@@ -47,27 +48,22 @@ const saveDraft = (draft: ThemeDraft): void => {
 };
 
 const EditorFooter: Component<{ draft: ThemeDraft; editing: boolean }> = (props) => (
-  <div class='flex flex-col gap-2 border-t border-border p-3'>
-    <Show when={props.draft.error()}>
-      {(error) => (
-        <p role='alert' class='text-xs text-destructive'>
-          {error()}
-        </p>
-      )}
-    </Show>
-    <div class='flex justify-end gap-2'>
-      <Button variant='outline' size='sm' onClick={closeThemeEditor}>
-        {m.theme_editor_cancel()}
-      </Button>
-      <Button
-        size='sm'
-        onClick={() => {
-          saveDraft(props.draft);
-        }}
-      >
-        {props.editing ? m.theme_editor_save() : m.theme_create()}
-      </Button>
-    </div>
+  <div class='flex items-center justify-end gap-2 border-t border-border/70 px-3 py-2'>
+    <Button variant='ghost' size='sm' onClick={closeThemeEditor}>
+      {m.theme_editor_cancel()}
+    </Button>
+    <Button
+      size='sm'
+      disabled={props.draft.name().trim() === ''}
+      onClick={() => {
+        saveDraft(props.draft);
+      }}
+    >
+      <Show when={!props.editing}>
+        <BrushIcon />
+      </Show>
+      {props.editing ? m.theme_editor_save() : m.theme_create()}
+    </Button>
   </div>
 );
 
@@ -80,13 +76,18 @@ type HeaderProps = {
 
 const EditorHeader: Component<HeaderProps> = (props) => (
   <div
-    class='flex cursor-grab touch-none items-center justify-between gap-2 border-b border-border py-1.5 pr-1.5 pl-3 select-none active:cursor-grabbing'
+    class='flex cursor-grab touch-none items-center gap-1 border-b border-border/70 px-3 py-2 select-none active:cursor-grabbing'
     onPointerDown={props.drag.onPointerDown}
     onPointerMove={props.drag.onPointerMove}
     onPointerUp={props.drag.onPointerUp}
     onPointerCancel={props.drag.onPointerUp}
   >
-    <h2 class='text-sm font-semibold'>{props.title}</h2>
+    <div class='flex min-w-0 flex-1 items-baseline gap-2'>
+      <h2 class='shrink-0 text-sm font-medium'>{props.title}</h2>
+      <Show when={!props.minimized}>
+        <p class='truncate text-xs text-muted-foreground'>{m.theme_editor_hint()}</p>
+      </Show>
+    </div>
     <div class='flex items-center'>
       <Button
         variant='ghost'
@@ -95,8 +96,8 @@ const EditorHeader: Component<HeaderProps> = (props) => (
         title={props.minimized ? m.theme_editor_expand() : m.theme_editor_minimize()}
         onClick={props.onToggleMinimized}
       >
-        <Show when={props.minimized} fallback={<CollapseIcon />}>
-          <ExpandIcon />
+        <Show when={props.minimized} fallback={<ExpandIcon />}>
+          <CollapseIcon />
         </Show>
       </Button>
       <Button
@@ -116,7 +117,7 @@ const panelStyle = (drag: PanelDrag): JSX.CSSProperties => {
   const position = drag.position();
   return position
     ? { left: `${position.left}px`, top: `${position.top}px` }
-    : { right: '1rem', top: '2.75rem' };
+    : { right: '1rem', bottom: '1rem' };
 };
 
 /**
@@ -137,7 +138,7 @@ export const ThemeEditorPanel: Component<{ session: ThemeEditorSession }> = (pro
         ref={setPanel}
         aria-label={title()}
         data-theme-editor
-        class='fixed z-[95] flex max-h-[calc(100dvh-3.5rem)] w-[22rem] max-w-[calc(100vw-1rem)] flex-col rounded-lg border border-border bg-popover text-popover-foreground shadow-dialog'
+        class='theme-editor-panel fixed z-[95] flex max-h-[min(42rem,calc(100dvh-4rem))] w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border text-popover-foreground'
         style={panelStyle(drag)}
       >
         <EditorHeader
