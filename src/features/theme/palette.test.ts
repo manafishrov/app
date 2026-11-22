@@ -2,13 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { contrastRatio, hexToOklch, isDarkColor, normaliseHex, oklchToHex } from './color';
-import {
-  applyFamilyColor,
-  deriveThemeColors,
-  isDerivedPalette,
-  rederiveThemeColors,
-  STANDARD_COLORS,
-} from './palette';
+import { applyFamilyColor, deriveThemeColors, isDerivedPalette, STANDARD_COLORS } from './palette';
 import { THEME_FAMILY_GROUPS, THEME_ROLES } from './roles';
 import { BUILT_IN_THEMES } from './themes';
 
@@ -75,13 +69,37 @@ describe('derived palettes', () => {
 });
 
 describe('cockpit colours', () => {
-  it('gives the cockpit the standard instrument colours for a light or dark background', () => {
+  it('carries a theme into the cockpit: its background, surfaces and text', () => {
+    for (const [, canvas, accent] of SEEDS) {
+      const colors = deriveThemeColors(canvas, accent);
+      expect(colors.instrumentBackground).toBe(colors.background);
+      expect(colors.instrument).toBe(colors.card);
+      expect(colors.instrumentForeground).toBe(colors.foreground);
+      expect(contrastRatio(colors.instrumentForeground, colors.instrument)).toBeGreaterThanOrEqual(
+        7,
+      );
+      expect(contrastRatio(colors.instrumentMuted, colors.instrument)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps the status lamps on their standard colours in every theme', () => {
     for (const [, canvas, accent] of SEEDS) {
       const colors = deriveThemeColors(canvas, accent);
       const standard = STANDARD_COLORS[isDarkColor(canvas) ? 'dark' : 'light'];
-      for (const role of THEME_ROLES.filter((candidate) => candidate.startsWith('instrument'))) {
+      for (const role of ['instrumentActive', 'instrumentWarning', 'instrumentCritical'] as const) {
         expect(colors[role]).toBe(standard[role]);
       }
+    }
+  });
+});
+
+describe('cockpit colours of shipped themes', () => {
+  it.each(BUILT_IN_THEMES)('keeps $label readable in the cockpit', (theme) => {
+    for (const colors of Object.values(theme.colors)) {
+      expect(contrastRatio(colors.instrumentForeground, colors.instrument)).toBeGreaterThanOrEqual(
+        7,
+      );
+      expect(contrastRatio(colors.instrumentMuted, colors.instrument)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -95,12 +113,8 @@ describe('cockpit colours', () => {
     }
   });
 
-  it('keeps hand-picked cockpit colours when the rest is derived again', () => {
-    const edited = { ...STANDARD_COLORS.dark, instrumentActive: '#00ffff' };
-    const next = rederiveThemeColors(edited, '#101b24', '#6cb8e6');
-    expect(next.instrumentActive).toBe('#00ffff');
-    expect(next.background).toBe('#101b24');
-    expect(isDerivedPalette(next)).toBe(true);
+  it('recognises a palette that is exactly what its two colours derive', () => {
+    expect(isDerivedPalette(deriveThemeColors('#101b24', '#6cb8e6'))).toBe(true);
     expect(isDerivedPalette(STANDARD_COLORS.dark)).toBe(false);
   });
 

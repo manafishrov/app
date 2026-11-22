@@ -1,7 +1,7 @@
 import * as m from '@/paraglide/messages';
 
 import { isHexColor } from './color';
-import { COCKPIT_COLORS, deriveThemeColors, STANDARD_COLORS } from './palette';
+import { cockpitColorsFor, deriveThemeColors, STANDARD_COLORS } from './palette';
 import { THEME_PRESETS } from './presets';
 import { THEME_ROLES, type ThemeAppearance, type ThemeColors, type ThemeRole } from './roles';
 
@@ -34,8 +34,8 @@ export const BUILT_IN_THEMES: readonly ThemeDefinition[] = [
     id: preset.id,
     label: preset.label,
     colors: {
-      light: { ...preset.colors.light, ...COCKPIT_COLORS.light },
-      dark: { ...preset.colors.dark, ...COCKPIT_COLORS.dark },
+      light: { ...preset.colors.light, ...cockpitColorsFor(preset.colors.light, 'light') },
+      dark: { ...preset.colors.dark, ...cockpitColorsFor(preset.colors.dark, 'dark') },
     },
   })),
 ];

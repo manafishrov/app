@@ -7,12 +7,7 @@ import * as m from '@/paraglide/messages';
 import type { ThemeEditorSession } from './editorSession';
 import type { ThemeAppearance, ThemeColors, ThemeFamily } from './roles';
 
-import {
-  applyFamilyColor,
-  isDerivedPalette,
-  rederiveThemeColors,
-  STANDARD_COLORS,
-} from './palette';
+import { applyFamilyColor, isDerivedPalette, deriveThemeColors, STANDARD_COLORS } from './palette';
 import {
   customThemes,
   removeCustomTheme,
@@ -165,7 +160,7 @@ const createPaletteEditor = (
     clearError();
   };
   const rederive = (background: string, primary: string): void => {
-    setColors(rederiveThemeColors(colors(), background, primary));
+    setColors(deriveThemeColors(background, primary));
   };
   return {
     colors,

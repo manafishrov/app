@@ -54,6 +54,25 @@ const DARK_STATUS = {
   infoForeground: '#152b37',
 } as const;
 
+type CockpitRole = keyof (typeof COCKPIT_COLORS)['dark'];
+
+/**
+ * A theme's cockpit: the camera view's bars use the page background, instrument
+ * panels the card surface, and their text the page's text. The lamps keep the
+ * standard colours for a light or dark panel, since they carry meaning.
+ */
+export const cockpitColorsFor = (
+  base: Pick<ThemeColors, 'background' | 'foreground' | 'mutedForeground' | 'card' | 'border'>,
+  appearance: ThemeAppearance,
+): Record<CockpitRole, string> => ({
+  ...COCKPIT_COLORS[appearance],
+  instrument: base.card,
+  instrumentBackground: base.background,
+  instrumentForeground: base.foreground,
+  instrumentMuted: base.mutedForeground,
+  instrumentBorder: base.border,
+});
+
 /** The colours `@manafishrov/ui` ships, which the Manafish theme leaves untouched. */
 export const STANDARD_COLORS: Record<ThemeAppearance, ThemeColors> = {
   light: {
@@ -226,49 +245,39 @@ const deriveSidebar = (
 /**
  * A whole palette from two colours: the page background and the accent used for
  * primary actions. Text and edges are solved for contrast against the surfaces
- * they sit on. The cockpit keeps the standard instrument colours for a light or
- * dark background, so instruments stay readable over video.
+ * they sit on. The cockpit takes the same surfaces and text, so a theme reaches
+ * the camera view too.
  */
 export const deriveThemeColors = (canvasHex: string, accentHex: string): ThemeColors => {
   const seeds = readSeeds(canvasHex, accentHex);
   const background = oklchToHex(seeds.canvas);
   const primary = oklchToHex(seeds.accent);
   const surfaces = deriveSurfaces(seeds);
+  const foreground = textFor(seeds, background, TEXT_CONTRAST);
+  const mutedForeground = mutedTextFor(seeds, surfaces.muted);
   return {
     background,
-    foreground: textFor(seeds, background, TEXT_CONTRAST),
+    foreground,
     ...surfaces,
     primary,
     primaryForeground: foregroundOn(primary),
     secondaryForeground: textFor(seeds, surfaces.secondary, SURFACE_TEXT_CONTRAST),
-    mutedForeground: mutedTextFor(seeds, surfaces.muted),
+    mutedForeground,
     accentForeground: textFor(seeds, surfaces.accent, SURFACE_TEXT_CONTRAST),
     input: edgeFor(seeds, background),
     ring: readableOn(seeds.accent, background, EDGE_CONTRAST),
     ...deriveSidebar(seeds),
     ...(seeds.dark ? DARK_STATUS : LIGHT_STATUS),
-    ...COCKPIT_COLORS[seeds.dark ? 'dark' : 'light'],
+    ...cockpitColorsFor(
+      { background, foreground, mutedForeground, card: surfaces.card, border: surfaces.border },
+      seeds.dark ? 'dark' : 'light',
+    ),
   };
-};
-
-/** Keeps the cockpit colours of an existing palette when the rest is derived again. */
-export const rederiveThemeColors = (
-  current: ThemeColors,
-  canvasHex: string,
-  accentHex: string,
-): ThemeColors => {
-  const derived: Record<ThemeRole, string> = { ...deriveThemeColors(canvasHex, accentHex) };
-  for (const role of THEME_ROLES) {
-    if (role.startsWith('instrument')) {
-      derived[role] = current[role];
-    }
-  }
-  return derived;
 };
 
 /** Whether a palette is exactly what its background and accent derive. */
 export const isDerivedPalette = (colors: ThemeColors): boolean => {
-  const derived = rederiveThemeColors(colors, colors.background, colors.primary);
+  const derived = deriveThemeColors(colors.background, colors.primary);
   return THEME_ROLES.every((role) => derived[role] === colors[role]);
 };
 
