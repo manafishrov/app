@@ -583,10 +583,10 @@
 .instrument-material .overlay-controls .overlay-control {
   border-radius: 1px;
 }
-/* An engaged mode takes the lamp colour, so on and off differ by more than brightness. */
+/* An engaged mode turns blue, so on and off differ by more than brightness. */
 .instrument-material .overlay-control[data-pressed] {
-  background: color-mix(in srgb, var(--instrument-active) 20%, var(--scene-surface));
-  color: var(--instrument-active);
+  background: color-mix(in srgb, var(--instrument-engaged) 22%, var(--scene-surface));
+  color: var(--instrument-engaged);
   box-shadow: none;
 }
 

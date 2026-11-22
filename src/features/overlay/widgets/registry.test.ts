@@ -61,8 +61,8 @@ const placements = (layout: OverlayLayout): Placement[] =>
 /* oxlint-disable no-magic-numbers -- grid coordinates are the data itself */
 // Written out in full so a changed factory layout is a deliberate edit here too.
 const PILOTING: Placement[] = [
-  ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topRight'],
-  ['recording', 'recording', [9, 1, 8, 2], 'topRight'],
+  ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topLeft'],
+  ['recording', 'recording', [9, 1, 8, 2], 'topLeft'],
   ['stabilization', 'autoStabilization', [1, 22, 3, 3], 'left'],
   ['depth-hold', 'depthHold', [1, 25, 3, 3], 'left'],
   ['take-photo', 'takePhoto', [1, 28, 3, 3], 'left'],
@@ -75,19 +75,19 @@ const PILOTING: Placement[] = [
   ['thruster-rpm-6', 'thrusterRpm6', [55, 27, 10, 2], 'bottomRight'],
   ['thruster-rpm-7', 'thrusterRpm7', [55, 29, 10, 2], 'bottomRight'],
   ['thruster-rpm-8', 'thrusterRpm8', [55, 31, 10, 2], 'bottomRight'],
-  ['depth', 'currentDepth', [35, 47, 10, 2], 'topLeft'],
-  ['target-depth', 'desiredDepth', [35, 45, 10, 2], 'topLeft'],
-  ['water-temperature', 'waterTemperature', [45, 45, 10, 2], 'right'],
-  ['electronics-temperature', 'electronicsTemperature', [45, 47, 10, 2], 'right'],
-  ['current-draw', 'currentDraw', [55, 45, 10, 2], 'right'],
-  ['battery', 'batteryLevel', [55, 47, 10, 2], 'right'],
+  ['depth', 'currentDepth', [37, 47, 10, 2], 'bottomRight'],
+  ['target-depth', 'desiredDepth', [37, 45, 10, 2], 'bottomRight'],
+  ['water-temperature', 'waterTemperature', [47, 45, 10, 2], 'bottomRight'],
+  ['electronics-temperature', 'electronicsTemperature', [47, 47, 10, 2], 'bottomRight'],
+  ['current-draw', 'currentDraw', [57, 45, 8, 2], 'bottomRight'],
+  ['battery', 'batteryLevel', [57, 47, 8, 2], 'bottomRight'],
   ['work', 'workIndicator', [1, 33, 8, 2], 'right'],
 ];
 const VIEWING: Placement[] = [
   ['connection-status', 'connectionStatus', [1, 1, 8, 2], 'topLeft'],
   ['recording', 'recording', [9, 1, 8, 2], 'topLeft'],
-  ['battery', 'batteryLevel', [55, 45, 10, 2], 'bottomRight'],
-  ['depth', 'currentDepth', [55, 47, 10, 2], 'bottomRight'],
+  ['depth', 'currentDepth', [47, 47, 10, 2], 'bottomRight'],
+  ['battery', 'batteryLevel', [57, 47, 8, 2], 'bottomRight'],
 ];
 /* oxlint-enable no-magic-numbers */
 
@@ -117,8 +117,8 @@ describe('factory overlay layouts', () => {
     expect(createViewingOverlayLayout('Viewing').widgets.map((widget) => widget.type)).toEqual([
       OverlayWidgetType.connectionStatus,
       OverlayWidgetType.recording,
-      OverlayWidgetType.batteryLevel,
       OverlayWidgetType.currentDepth,
+      OverlayWidgetType.batteryLevel,
     ]);
   });
 });

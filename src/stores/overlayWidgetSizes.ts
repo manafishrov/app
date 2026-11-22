@@ -80,8 +80,9 @@ export const overlayWidgetSizes: Record<OverlayWidgetType, WidgetSizes> = {
   desiredDepth: reading,
   waterTemperature: reading,
   electronicsTemperature: reading,
-  batteryLevel: reading,
-  currentDraw: reading,
+  // An icon and a short value need less room than a labelled reading.
+  batteryLevel: pill,
+  currentDraw: pill,
 };
 /* oxlint-enable no-magic-numbers */
 

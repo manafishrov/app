@@ -244,7 +244,7 @@ it('overflows a stack taller than a short wide-camera image instead of clipping 
   expect(strayRects(placements, PORTRAIT)).toEqual([]);
 });
 
-it('fits a stack into a corner exactly one gutter from a fractionally placed neighbour', () => {
+it('keeps readings saved side by side together in their corner, one gutter apart', () => {
   const placements = presentWidgets(
     createDefaultOverlayLayout('Full'),
     { x: -162, y: 0, width: 844, height: 390 },
@@ -257,9 +257,10 @@ it('fits a stack into a corner exactly one gutter from a fractionally placed nei
       ],
     },
   );
-  // Depth is saved at a quarter pixel; power still takes its corner one gutter beside it.
-  expect(rectOf(placements, 'depth')).toMatchObject({ x: 276, y: 362 });
-  expect(rectOf(placements, 'current-draw')).toMatchObject({ x: 396, y: 338 });
+  // The three stacks of readings are one block: 116, 116 and 92 wide, 4 apart, ending 8 from the edge.
+  expect(rectOf(placements, 'depth')).toMatchObject({ x: 180, y: 362 });
+  expect(rectOf(placements, 'water-temperature')).toMatchObject({ x: 300, y: 338 });
+  expect(rectOf(placements, 'current-draw')).toMatchObject({ x: 420, y: 338, width: 92 });
   for (const rect of placements.values()) {
     expect(Number.isInteger(rect.x) && Number.isInteger(rect.y)).toBe(true);
   }
