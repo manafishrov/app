@@ -89,14 +89,12 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .mobile-toolbar .recording-action .recording-duration { display: inline; }
 .mobile-toolbar .recording-symbol { color: var(--instrument-critical); }
 .touch-controls { padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); position: absolute; inset: 0; z-index: 40; pointer-events: none; color: var(--scene-foreground); --color-border: var(--scene-line); --color-foreground: var(--scene-foreground); }
-/* Sticks are sized for thumbs, and the camera keeps clear of them: between the
-   sticks in landscape, above them in portrait. */
-.cockpit--touch { --stick-size: clamp(7rem, 32vh, 10rem); --heave-size: clamp(5rem, 24vh, 8rem); --touch-labels: 2.5rem; }
-@media (orientation: landscape) {
-  .cockpit--touch .cockpit-scene { padding-left: calc(var(--stick-size) + 1.5rem + var(--safe-left)); padding-right: calc(var(--stick-size) + 1.5rem + var(--safe-right)); }
-}
+/* Sticks are sized for thumbs. The image is as large as the screen allows: in
+   landscape the sticks float over its corners when there is no band beside it;
+   in portrait it sits above them. */
+.cockpit--touch { --stick-size: clamp(7rem, 32vh, 10rem); --heave-size: clamp(5rem, 24vh, 8rem); }
 @media (orientation: portrait) {
-  .cockpit--touch .cockpit-scene { place-items: start center; padding-top: calc(3.75rem + var(--safe-top)); padding-bottom: calc(var(--stick-size) + var(--heave-size) + var(--touch-labels) + 2.25rem + var(--safe-bottom)); }
+  .cockpit--touch .cockpit-scene { place-items: start center; padding-top: calc(3.75rem + var(--safe-top)); padding-bottom: calc(var(--stick-size) + var(--heave-size) + 3.5rem + var(--safe-bottom)); }
 }
 /* Thumb positions are stable. Widgets and recovery fit around these bounds. */
 .touch-cluster { position: absolute; bottom: max(0.75rem, var(--safe-bottom)); display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
@@ -104,12 +102,15 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .touch-cluster--turn { right: max(0.75rem, var(--safe-right)); }
 .touch-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .touch-axis-label { font-size: 11px; line-height: 16px; color: var(--scene-muted); padding-inline: 4px; text-shadow: var(--scene-text-shadow); white-space: nowrap; }
+/* A stick's name sits in its corner, which the knob never reaches, so nothing
+   comes between a stick and the slider above it. */
+.touch-stick-label { position: absolute; top: 9%; left: 13%; z-index: 1; padding: 0; pointer-events: none; }
 .touch-label-long { display: none; }
 .touch-label-short { display: inline; }
 .touch-stick, .touch-roll { width: var(--stick-size); }
 .touch-heave { width: var(--touch-min); height: var(--heave-size); }
 .touch-roll { height: var(--touch-min); }
-.touch-pad { pointer-events: auto; min-width: var(--touch-min); min-height: var(--touch-min); border-color: var(--scene-line); background: var(--scene-surface); }
+.touch-pad { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); pointer-events: auto; min-width: var(--touch-min); min-height: var(--touch-min); border-color: var(--scene-line); background: var(--scene-surface); }
 .touch-pad[data-active='true'] { border-color: var(--scene-foreground); background: color-mix(in srgb, var(--scene-foreground) 10%, transparent); }
 .touch-pad > div:last-child { background: var(--scene-muted); border: 1px solid var(--scene-foreground); box-shadow: none; }
 .touch-pad[data-active='true'] > div:last-child { background: var(--scene-foreground); }

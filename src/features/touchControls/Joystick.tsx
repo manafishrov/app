@@ -52,7 +52,7 @@ export const Joystick: Component<JoystickProps> = (props) => {
       role='group'
       aria-label={props.label}
       class={cn(
-        'touch-pad relative aspect-square touch-none rounded-full border border-border bg-muted/30',
+        'touch-pad relative aspect-square touch-none rounded-[30%] border border-border bg-muted/30',
         props.class,
       )}
       {...drag}

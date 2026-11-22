@@ -1,14 +1,13 @@
 /* oxlint-disable no-magic-numbers -- physical sizes in pixels */
 import type { OverlayWidget } from '@/stores/overlayTypes';
 
-import { isMobile } from '@/lib/platform';
 import { widgetSize, type WidgetSizeName } from '@/stores/overlayWidgetSizes';
 
 import { WIDGET_CELL_SIZE, WIDGET_GUTTER } from './widgets/WidgetContent';
 
 const [undef] = [] as undefined[];
-/** A 32px button for a mouse and 44px for touch, inside the surface's 1px border. */
-const CONTROL_HEIGHT = isMobile ? 46 : 34;
+/** A 32px button inside the surface's 1px border, the same for mouse and touch. */
+const CONTROL_HEIGHT = 34;
 const HALF = 0.5;
 export const ANCHORS = {
   topLeft: [0, 0],
@@ -31,10 +30,9 @@ const DIAGRAM_MINIMUM: Record<WidgetSizeName, number> = { small: 96, medium: 120
 const isToggle = (widget: OverlayWidget): boolean =>
   widget.type === 'autoStabilization' || widget.type === 'depthHold' || widget.type === 'takePhoto';
 
-/** On a mouse the target depth is a reading like its neighbours; touch needs it taller. */
+/** The target depth is a reading like its neighbours; only action buttons are taller. */
 const isPressable = (widget: OverlayWidget): boolean =>
-  (widget.type === 'desiredDepth' && isMobile) ||
-  (widget.type === 'capability' && widget.options.sourceKind === 'action');
+  widget.type === 'capability' && widget.options.sourceKind === 'action';
 
 /** A diagram's readable side, and for controls the smallest comfortable hit area. */
 export const minimumPresentation = (widget: OverlayWidget): readonly [number, number] => {
