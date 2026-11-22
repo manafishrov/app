@@ -8,14 +8,17 @@ import {
   PopoverTrigger,
   PopoverTitle,
 } from '@manafishrov/ui/popover';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { Portal } from 'solid-js/web';
 import HeartPulseIcon from '~icons/material-symbols/monitor-heart';
+import OpenInNewIcon from '~icons/material-symbols/open-in-new';
 
 import {
   useReadingFreshness,
   type ReadingState,
 } from '@/features/overlay/widgets/readingFreshness';
 import { isTextEntryTarget } from '@/input/keyboard';
+import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { capabilityStore, type ReadingDescriptor, type ReadingSample } from '@/stores/capabilities';
 import { connectionStatusStore } from '@/stores/connectionStatus';
@@ -154,6 +157,23 @@ const HealthDetails = (): JSXElement => (
   </div>
 );
 
+const DEBUG_TREE_URL = 'https://beta.manafishrov.com/debug-tree';
+
+/** Any fault points to the step-by-step guide for finding its cause. */
+const DebugTreeLink = (): JSXElement => (
+  <a
+    class='health-debug-link'
+    href={DEBUG_TREE_URL}
+    onClick={(event) => {
+      event.preventDefault();
+      openUrl(DEBUG_TREE_URL).catch(logError);
+    }}
+  >
+    {m.cockpit_health_debug_tree()}
+    <OpenInNewIcon aria-hidden='true' />
+  </a>
+);
+
 const unavailableDescription = (summary: HealthSummary): string => {
   if (summary === 'checking') {
     return m.cockpit_health_waiting_description();
@@ -185,6 +205,9 @@ const HealthContent = (props: { summary: HealthSummary }): JSXElement => (
             fallback={<HealthUnavailable summary={props.summary} />}
           >
             <HealthDetails />
+            <Show when={props.summary === 'attention'}>
+              <DebugTreeLink />
+            </Show>
           </Show>
         </Show>
       </PopoverContent>

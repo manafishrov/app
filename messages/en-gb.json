@@ -906,6 +906,7 @@
   "cockpit_stop_recording": "Stop",
   "cockpit_health_waiting": "Checking",
   "cockpit_health_attention": "Check systems",
+  "cockpit_health_debug_tree": "Open the debug tree",
   "cockpit_health_healthy": "Systems OK",
   "cockpit_health_ok": "OK",
   "cockpit_health_check": "Check",
