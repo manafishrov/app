@@ -148,6 +148,11 @@ const createVideoSession = (): VideoSession => {
   useSourceChanges(connection.setup);
   useSessionRecording(recording);
   useSessionCleanup(video, connection.dispose, recording);
+  // Without a playing stream WebKit draws a play placeholder in the video. Opacity rather
+  // Than `hidden`, so WebKit still autoplays the next stream.
+  createEffect(() => {
+    video.style.opacity = status.loading() || status.error() || status.unsupported() ? '0' : '';
+  });
   return {
     video,
     loading: status.loading,

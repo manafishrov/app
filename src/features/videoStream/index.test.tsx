@@ -135,5 +135,7 @@ it('keeps the camera status steady while it retries in the background', () => {
       expect(host.textContent).toContain('Video unavailable');
       expect(host.textContent).not.toContain('Connecting to camera');
       expect(host.textContent).not.toContain('Retry');
+      // WebKit's play placeholder must not show through the status.
+      expect(host.querySelector<HTMLVideoElement>('video[style*="opacity: 0"]')).not.toBeNull();
     });
 });
