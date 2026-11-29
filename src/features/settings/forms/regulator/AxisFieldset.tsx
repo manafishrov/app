@@ -6,8 +6,8 @@ import { withForm } from '@manafishrov/ui/form';
 import * as m from '@/paraglide/messages';
 
 import { DEPTH_RATE_STEP, MAX_DEPTH_RATE, MAX_PID_VALUE, MAX_TURN_RATE } from './constants';
-import { FieldResetButton } from './FieldResetButton';
 import { REGULATOR_FORM_DEFAULT_VALUES } from './schema';
+import { SectionResetButton } from './SectionResetButton';
 
 type AxisName = 'pitch' | 'yaw' | 'roll' | 'depth';
 type AxisNumberKey = 'kp' | 'ki' | 'kd';
@@ -16,8 +16,6 @@ type AxisNumberFieldProps = {
   axisName: AxisName;
   fieldName: AxisNumberKey;
   label: string;
-  title: string;
-  defaultValue: number;
 };
 
 type AxisRateFieldProps = {
@@ -33,18 +31,10 @@ type AxisFieldsetProps = {
   defaultKd: number;
 };
 
-type AxisNumberFieldConfig = {
-  fieldName: AxisNumberKey;
-  label: string;
-  defaultValue: number;
-};
-
 const AXIS_NUMBER_FIELD_DEFAULT_PROPS: AxisNumberFieldProps = {
   axisName: 'pitch',
   fieldName: 'kp',
   label: '',
-  title: '',
-  defaultValue: 0,
 };
 
 const AXIS_RATE_CONFIG: Record<
@@ -96,36 +86,22 @@ const AxisNumberField = withForm({
   render: (props) => (
     <props.form.AppField name={`${props.axisName}.${props.fieldName}`}>
       {(field) => (
-        <field.NumberInputField
-          label={props.label}
-          min={0}
-          max={MAX_PID_VALUE}
-          step={1}
-          trailingAddon={
-            <FieldResetButton
-              defaultValue={props.defaultValue}
-              onChange={field().handleChange}
-              label={`${props.title} ${props.label}`}
-            />
-          }
-        />
+        <field.NumberInputField label={props.label} min={0} max={MAX_PID_VALUE} step={1} />
       )}
     </props.form.AppField>
   ),
 });
 
 const renderAxisNumberField = (
-  props: Pick<ComponentProps<typeof AxisNumberField>, 'form'> &
-    Pick<AxisFieldsetProps, 'axisName' | 'title'>,
-  config: AxisNumberFieldConfig,
+  props: Pick<ComponentProps<typeof AxisNumberField>, 'form'> & Pick<AxisFieldsetProps, 'axisName'>,
+  fieldName: AxisNumberKey,
+  label: string,
 ): JSX.Element => (
   <AxisNumberField
     form={props.form}
     axisName={props.axisName}
-    fieldName={config.fieldName}
-    label={config.label}
-    title={props.title}
-    defaultValue={config.defaultValue}
+    fieldName={fieldName}
+    label={label}
   />
 );
 
@@ -151,31 +127,56 @@ const AxisRateField = withForm({
   },
 });
 
+const AxisReset = withForm({
+  defaultValues: REGULATOR_FORM_DEFAULT_VALUES,
+  props: AXIS_FIELDSET_DEFAULT_PROPS,
+  render: (props) => {
+    const values = props.form.useSelector((state) => state.values[props.axisName]);
+    const isDefault = (): boolean =>
+      values().kp === props.defaultKp &&
+      values().ki === props.defaultKi &&
+      values().kd === props.defaultKd;
+    return (
+      <SectionResetButton
+        section={props.title}
+        isDefault={isDefault()}
+        onReset={() => {
+          props.form.setFieldValue(`${props.axisName}.kp`, props.defaultKp);
+          props.form.setFieldValue(`${props.axisName}.ki`, props.defaultKi);
+          props.form.setFieldValue(`${props.axisName}.kd`, props.defaultKd);
+        }}
+      />
+    );
+  },
+});
+
 export const AxisFieldset = withForm({
   defaultValues: REGULATOR_FORM_DEFAULT_VALUES,
   props: AXIS_FIELDSET_DEFAULT_PROPS,
   render: (props) => (
-    <Fieldset>
-      <FieldLegend>{props.title}</FieldLegend>
-      <p class='mb-4 text-sm text-muted-foreground'>{props.description}</p>
-      <div class='space-y-4'>
-        {renderAxisNumberField(props, {
-          fieldName: 'kp',
-          label: m.regulator_pid_kp(),
-          defaultValue: props.defaultKp,
-        })}
-        {renderAxisNumberField(props, {
-          fieldName: 'ki',
-          label: m.regulator_pid_ki(),
-          defaultValue: props.defaultKi,
-        })}
-        {renderAxisNumberField(props, {
-          fieldName: 'kd',
-          label: m.regulator_pid_kd(),
-          defaultValue: props.defaultKd,
-        })}
-        <AxisRateField form={props.form} axisName={props.axisName} />
-      </div>
-    </Fieldset>
+    // A fieldset positions children below its legend, so the wrapper anchors the reset to the heading.
+    <div class='relative'>
+      <AxisReset
+        form={props.form}
+        title={props.title}
+        description={props.description}
+        axisName={props.axisName}
+        defaultKp={props.defaultKp}
+        defaultKi={props.defaultKi}
+        defaultKd={props.defaultKd}
+      />
+      <Fieldset>
+        <FieldLegend>{props.title}</FieldLegend>
+        <p class='mb-4 text-sm text-muted-foreground'>{props.description}</p>
+        <div class='space-y-4'>
+          <div class='grid max-w-lg grid-cols-3 gap-3'>
+            {renderAxisNumberField(props, 'kp', m.regulator_pid_kp())}
+            {renderAxisNumberField(props, 'ki', m.regulator_pid_ki())}
+            {renderAxisNumberField(props, 'kd', m.regulator_pid_kd())}
+          </div>
+          <AxisRateField form={props.form} axisName={props.axisName} />
+        </div>
+      </Fieldset>
+    </div>
   ),
 });

@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createDefaultOverlayLayout } from '@/stores/overlayDefaults';
-import { OverlayWidgetType } from '@/stores/overlayTypes';
+import {
+  createDefaultOverlayConfig,
+  createViewingOverlayLayout,
+  DEFAULT_OVERLAY_LAYOUT_ID,
+  VIEWING_OVERLAY_LAYOUT_ID,
+} from '@/stores/overlayDefaults';
+import { normaliseLayout } from '@/stores/overlayLayout';
+import { OverlayWidgetType, type OverlayLayout } from '@/stores/overlayTypes';
 
 import { getOverlayWidgetPlacement, overlayWidgetPlacements } from './definitions';
 
@@ -42,52 +48,77 @@ describe('overlay widget placements', () => {
   });
 });
 
-describe('default overlay layout', () => {
-  const layout = createDefaultOverlayLayout('Default');
+type Placement = [id: string, type: string, rect: number[], anchor: string];
 
-  it('only places widget types the registry knows', () => {
+const placements = (layout: OverlayLayout): Placement[] =>
+  layout.widgets.map((widget) => [
+    widget.id,
+    widget.type,
+    [widget.column, widget.row, widget.columnSpan, widget.rowSpan],
+    widget.anchor,
+  ]);
+
+/* oxlint-disable no-magic-numbers -- grid coordinates are the data itself */
+// Written out in full so a changed factory layout is a deliberate edit here too.
+const PILOTING: Placement[] = [
+  ['connection-status', 'connectionStatus', [1, 1, 9, 2], 'topLeft'],
+  ['recording', 'recording', [10, 1, 8, 2], 'topLeft'],
+  ['stabilization', 'autoStabilization', [1, 22, 3, 3], 'left'],
+  ['depth-hold', 'depthHold', [1, 25, 3, 3], 'left'],
+  ['take-photo', 'takePhoto', [1, 28, 3, 3], 'left'],
+  ['attitude', 'attitudeScientific', [1, 35, 14, 14], 'bottomLeft'],
+  ['thruster-rpm-1', 'thrusterRpm1', [55, 17, 10, 2], 'bottomRight'],
+  ['thruster-rpm-2', 'thrusterRpm2', [55, 19, 10, 2], 'bottomRight'],
+  ['thruster-rpm-3', 'thrusterRpm3', [55, 21, 10, 2], 'bottomRight'],
+  ['thruster-rpm-4', 'thrusterRpm4', [55, 23, 10, 2], 'bottomRight'],
+  ['thruster-rpm-5', 'thrusterRpm5', [55, 25, 10, 2], 'bottomRight'],
+  ['thruster-rpm-6', 'thrusterRpm6', [55, 27, 10, 2], 'bottomRight'],
+  ['thruster-rpm-7', 'thrusterRpm7', [55, 29, 10, 2], 'bottomRight'],
+  ['thruster-rpm-8', 'thrusterRpm8', [55, 31, 10, 2], 'bottomRight'],
+  ['depth', 'currentDepth', [41, 47, 10, 2], 'bottomRight'],
+  ['target-depth', 'desiredDepth', [41, 45, 10, 2], 'bottomRight'],
+  ['water-temperature', 'waterTemperature', [51, 45, 8, 2], 'bottomRight'],
+  ['electronics-temperature', 'electronicsTemperature', [51, 47, 8, 2], 'bottomRight'],
+  ['current-draw', 'currentDraw', [59, 45, 6, 2], 'bottomRight'],
+  ['battery', 'batteryLevel', [59, 47, 6, 2], 'bottomRight'],
+  ['work', 'workIndicator', [1, 33, 8, 2], 'right'],
+];
+const VIEWING: Placement[] = [
+  ['connection-status', 'connectionStatus', [1, 1, 9, 2], 'topLeft'],
+  ['recording', 'recording', [10, 1, 8, 2], 'topLeft'],
+  ['depth', 'currentDepth', [49, 47, 10, 2], 'bottomRight'],
+  ['battery', 'batteryLevel', [59, 47, 6, 2], 'bottomRight'],
+];
+/* oxlint-enable no-magic-numbers */
+
+describe('factory overlay layouts', () => {
+  const config = createDefaultOverlayConfig({ piloting: 'Piloting', viewing: 'Viewing' });
+
+  it('starts a fresh ROV on Piloting with both factory layouts', () => {
+    expect(config.activeLayoutId).toBe(DEFAULT_OVERLAY_LAYOUT_ID);
+    expect(config.layouts.map((layout) => [layout.id, layout.name])).toEqual([
+      [DEFAULT_OVERLAY_LAYOUT_ID, 'Piloting'],
+      [VIEWING_OVERLAY_LAYOUT_ID, 'Viewing'],
+    ]);
+    expect(config.layouts.map((layout) => placements(layout))).toEqual([PILOTING, VIEWING]);
+  });
+
+  it.each(config.layouts)('keeps $name valid and stable on the current grid', (layout) => {
     for (const widget of layout.widgets) {
       expect(getOverlayWidgetPlacement(widget.type)).not.toBe(undef);
     }
-  });
-
-  it('keeps every widget inside the grid', () => {
-    for (const widget of layout.widgets) {
-      expect(widget.column).toBeGreaterThanOrEqual(1);
-      expect(widget.row).toBeGreaterThanOrEqual(1);
-      expect(widget.column + widget.columnSpan - 1).toBeLessThanOrEqual(layout.columns);
-      expect(widget.row + widget.rowSpan - 1).toBeLessThanOrEqual(layout.rows);
-    }
-  });
-
-  it('gives every widget a unique id', () => {
     const ids = layout.widgets.map((widget) => widget.id);
     expect(new Set(ids).size).toBe(ids.length);
+    // Saved geometry rules leave a factory layout exactly as defined.
+    expect(normaliseLayout(layout)).toEqual(layout);
   });
 
-  it('keeps the default placement order', () => {
-    expect(layout.widgets.map((widget) => [widget.id, widget.type])).toEqual([
-      ['connection-status', OverlayWidgetType.connectionStatus],
-      ['recording', OverlayWidgetType.recording],
-      ['stabilization', OverlayWidgetType.autoStabilization],
-      ['depth-hold', OverlayWidgetType.depthHold],
-      ['take-photo', OverlayWidgetType.takePhoto],
-      ['attitude', OverlayWidgetType.attitudeScientific],
-      ['thruster-rpm-1', OverlayWidgetType.thrusterRpm1],
-      ['thruster-rpm-2', OverlayWidgetType.thrusterRpm2],
-      ['thruster-rpm-3', OverlayWidgetType.thrusterRpm3],
-      ['thruster-rpm-4', OverlayWidgetType.thrusterRpm4],
-      ['thruster-rpm-5', OverlayWidgetType.thrusterRpm5],
-      ['thruster-rpm-6', OverlayWidgetType.thrusterRpm6],
-      ['thruster-rpm-7', OverlayWidgetType.thrusterRpm7],
-      ['thruster-rpm-8', OverlayWidgetType.thrusterRpm8],
-      ['depth', OverlayWidgetType.currentDepth],
-      ['target-depth', OverlayWidgetType.desiredDepth],
-      ['water-temperature', OverlayWidgetType.waterTemperature],
-      ['electronics-temperature', OverlayWidgetType.electronicsTemperature],
-      ['current-draw', OverlayWidgetType.currentDraw],
-      ['battery', OverlayWidgetType.batteryLevel],
-      ['work', OverlayWidgetType.workIndicator],
+  it('gives Viewing only what someone watching needs', () => {
+    expect(createViewingOverlayLayout('Viewing').widgets.map((widget) => widget.type)).toEqual([
+      OverlayWidgetType.connectionStatus,
+      OverlayWidgetType.recording,
+      OverlayWidgetType.currentDepth,
+      OverlayWidgetType.batteryLevel,
     ]);
   });
 });

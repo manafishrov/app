@@ -25,6 +25,8 @@ export const actionDescriptorSchema = z.object({
   mode: actionModeSchema,
   intervalMs: z.number().nonnegative(),
   customActionId: z.string().nullable(),
+  /** An icon the script suggests for this action; absent on firmware that predates it. */
+  icon: z.string().nullish(),
 });
 export type ActionDescriptor = z.infer<typeof actionDescriptorSchema>;
 

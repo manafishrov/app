@@ -5,12 +5,11 @@ import { useNavigate } from '@tanstack/solid-router';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
 import { ManafishLogo } from '@/components/icons/ManafishLogo';
+import { isTextEntryTarget } from '@/input/keyboard';
 import * as m from '@/paraglide/messages';
 
 import { getIsMac } from './getIsMac';
-import { RecordingButton } from './RecordingButton';
-import { SettingsLink } from './SettingsLink';
-import { SystemHealthPopover } from './SystemHealthPopover';
+import { HeaderActions } from './HeaderActions';
 
 const FULLSCREEN_UPDATE_DELAY = 100;
 
@@ -26,7 +25,9 @@ const WindowButton: Component<{
     tabIndex={-1}
     onClick={props.onClick}
     disabled={!props.isFocused}
-    class={`relative flex h-3 w-3 items-center justify-center rounded-full transition-colors outline-none ${
+    // The 12px circle is the visual; `before:` grows the hit area to 20×24px, reaching
+    // Halfway into the 8px gap so neighbouring buttons meet without overlapping.
+    class={`relative flex h-3 w-3 items-center justify-center rounded-full transition-colors outline-none before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-[''] ${
       props.isFocused ? `cursor-pointer ${props.focusedColor}` : 'bg-border'
     }`}
     aria-label={props.ariaLabel}
@@ -132,7 +133,7 @@ const createUpdateFullscreenState =
 
 const setupKeyboardListener = (navigate: (opts: { to: string }) => Promise<void>): (() => void) => {
   const handleKeyDown = (event: KeyboardEvent): void => {
-    if ((event.ctrlKey || event.metaKey) && event.key === ',') {
+    if (!isTextEntryTarget(event.target) && (event.ctrlKey || event.metaKey) && event.key === ',') {
       event.preventDefault();
       navigate({ to: '/settings' }).catch(ignoreError);
     }
@@ -279,11 +280,7 @@ export const Header: Component = () => {
           {m.header_app_name()}
         </span>
 
-        <div class='flex items-center gap-1'>
-          <RecordingButton />
-          <SystemHealthPopover isMac={isMac()} />
-          <SettingsLink isMac={isMac()} />
-        </div>
+        <HeaderActions isMac={isMac()} />
       </div>
     </header>
   );

@@ -20,13 +20,13 @@ const PhotoIndicator: Component = () => {
       <OverlayToggle
         active={photoStore.isCapturing}
         label={m.controls_take_photo()}
+        icon={<PhotoCameraIcon class='size-full' />}
         onToggle={() => {
           playConfirmHaptic(configStore.selectedGamepadId);
           takePhoto().catch(() => {
             // Failures are reported by takePhoto itself.
           });
         }}
-        icon={<PhotoCameraIcon class='size-full' />}
       />
     </div>
   );

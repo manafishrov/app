@@ -1,4 +1,4 @@
-import { createListCollection } from '@ark-ui/solid/collection';
+import { createListCollection } from '@manafishrov/ui';
 
 import * as m from '@/paraglide/messages';
 import { DshotSpeed, McuBoard, ThrusterProtocol } from '@/stores/rovConfig';

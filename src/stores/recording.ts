@@ -2,6 +2,7 @@ import { createStore } from 'solid-js/store';
 
 type RecordingState = {
   isRecording: boolean;
+  isFinalizing: boolean;
   startTime: number | undefined;
   webrtcConnected: boolean;
 };
@@ -10,6 +11,7 @@ const [undef] = [] as (number | undefined)[];
 
 const defaultRecordingState: RecordingState = {
   isRecording: false,
+  isFinalizing: false,
   startTime: undef,
   webrtcConnected: false,
 };

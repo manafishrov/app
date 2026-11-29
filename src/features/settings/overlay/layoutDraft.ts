@@ -22,14 +22,16 @@ import {
   normaliseLayout,
   removeWidget,
   replaceLayout,
+  resetLayout,
   resizeWidget,
   updateWidget,
   type GridCell,
   type GridSpan,
 } from '@/stores/overlayLayout';
+import { overlayPresets } from '@/stores/overlayLayoutSelection';
 import { fitWidgetSize } from '@/stores/overlayWidgetSizes';
-import { getRovOverlay } from '@/stores/rovConfig';
-import { setRovConfig } from '@/tauri';
+import { getRovOverlay } from '@/stores/rovOverlay';
+import { setRovConfig } from '@/tauri/rovConfig';
 
 const [undef] = [] as undefined[];
 
@@ -125,8 +127,8 @@ const createPlacementOperations = (context: DraftContext): PlacementOperations =
     },
 
     reset: () => {
-      const layout = current();
-      apply({ ...createDefaultOverlayLayout(layout.name), id: layout.id }, true);
+      // A factory layout returns to its own preset; one the user made returns to the full one.
+      apply(resetLayout(current(), overlayPresets(), createDefaultOverlayLayout('')), true);
       context.setSelectedId(undef);
     },
   };
@@ -174,6 +176,22 @@ const createSelectionOperations = (context: DraftContext): SelectionOperations =
   };
 };
 
+/** Widget ids repeat across layouts, so a selection must not follow a switch. */
+const clearSelectionOnSwitch = (setSelectedId: Setter<string | undefined>): void => {
+  createEffect(
+    on(
+      () => {
+        const active = getActiveLayout(getRovOverlay());
+        return active === undef ? undef : active.id;
+      },
+      () => {
+        setSelectedId(undef);
+      },
+      { defer: true },
+    ),
+  );
+};
+
 /** Saves layouts to the ROV and counts the saves it has not confirmed yet. */
 const createLayoutSaver = (): {
   pendingSaves: Accessor<number>;
@@ -214,6 +232,8 @@ export const createLayoutDraft = (): LayoutDraft => {
       setDraft('layout', reconcile(normaliseLayout(active)));
     }
   });
+
+  clearSelectionOnSwitch(setSelectedId);
 
   const selectedWidget = createMemo(() => {
     const id = selectedId();

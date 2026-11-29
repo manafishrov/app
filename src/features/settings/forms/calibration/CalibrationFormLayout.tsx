@@ -208,7 +208,7 @@ const PinSetupRows: Component<PinSetupProps> = (props) => (
             </div>
           </TableCell>
           <TableCell class='w-20 text-right'>
-            <span class='font-mono'>
+            <span class='font-sans'>
               {formatSignalQuality(rovTelemetryStore.thrusterSignalQualities[index()])}
             </span>
           </TableCell>

@@ -117,6 +117,6 @@ it('renders numbered values for any custom array and keeps null unavailable in p
     version: 1,
     samples: [{ id: 'water.channels', value: null, sequence: 2, timestamp: Date.now() }],
   });
-  expect(host.querySelectorAll('.overlay-array-cell')).toHaveLength(0);
-  expect(host.textContent).toContain('Unavailable');
+  expect(host.textContent).toBe('ChannelsN/A');
+  expect(host.innerHTML).toContain('Unavailable');
 });

@@ -6,6 +6,7 @@ import DeleteIcon from '~icons/material-symbols/delete';
 import DownloadIcon from '~icons/material-symbols/download';
 import RefreshIcon from '~icons/material-symbols/refresh';
 
+import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { capabilityStore } from '@/stores/capabilities';
 import { requestCapability, saveCsv } from '@/tauri/capabilities';
@@ -97,7 +98,7 @@ const CsvFiles: Component<{
     </Show>
     <Show when={props.files.error}>
       <p role='alert' class='text-sm text-destructive'>
-        {String(props.files.error)}
+        {m.custom_action_scripts_csv_load_failed()}
       </p>
     </Show>
     <Show when={props.files.state !== 'errored' && !props.files.loading}>
@@ -115,7 +116,15 @@ const CsvFiles: Component<{
 
 export const CsvLoggingPage: Component = () => {
   const operation = createOperation();
-  const [files, { refetch }] = createResource(() => capabilityStore.connected, listCsvFiles);
+  // The page shows a plain failure; the parse or transport detail goes to the log.
+  const [files, { refetch }] = createResource(
+    () => capabilityStore.connected,
+    () =>
+      listCsvFiles().catch((error: unknown) => {
+        logError('Failed to list CSV files', error);
+        throw error;
+      }),
+  );
   const [deleteName, setDeleteName] = createSignal('');
   const remove = (): void => {
     const name = deleteName();

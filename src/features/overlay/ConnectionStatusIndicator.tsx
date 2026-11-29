@@ -4,10 +4,13 @@ import * as m from '@/paraglide/messages';
 import { connectionStatusStore } from '@/stores/connectionStatus';
 
 const ConnectionStatusIndicator: Component = () => (
-  <div class='overlay-surface overlay-reading'>
+  <div class='overlay-surface overlay-reading overlay-connection'>
     <span class='flex items-center gap-2'>
       <span
-        class={`size-1.5 shrink-0 rounded-full ${connectionStatusStore.isConnected ? 'bg-emerald-500' : 'bg-destructive'}`}
+        class='overlay-lamp'
+        data-lit=''
+        data-tone={connectionStatusStore.isConnected ? 'ok' : 'critical'}
+        aria-hidden='true'
       />
       <span class='overlay-value'>
         {connectionStatusStore.isConnected

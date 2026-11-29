@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "android-insets",
+  "description": "Report window occlusion to the main Android view without shrinking its scene.",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": ["manafish-mobile:allow-start-window-insets"]
+}

@@ -6,12 +6,17 @@ import { HeadContent, Outlet, createRootRoute } from '@tanstack/solid-router';
 
 import { CompatibilityWarningAlertDialog } from '@/features/compatibility/CompatibilityWarningAlertDialog';
 import { createDetectionController } from '@/features/detection/controller';
+import { FeedbackToaster } from '@/features/feedback/FeedbackToaster';
 import { Header } from '@/features/header';
+import { ThemeRuntime } from '@/features/theme/ThemeRuntime';
+import { VideoSessionProvider } from '@/features/videoStream/Session';
 import { loadCompatibility } from '@/lib/compatibility';
 import { disableContextMenu } from '@/lib/contextMenu';
 import { logError } from '@/lib/log';
+import { trackNativeInsets } from '@/lib/mobileInsets';
 import { disablePageZoom } from '@/lib/pageZoom';
-import { isMobile } from '@/lib/platform';
+import { isAndroid, isMobile } from '@/lib/platform';
+import { trackVisualViewport } from '@/lib/visualViewport';
 import * as m from '@/paraglide/messages';
 import { getLocale } from '@/paraglide/runtime';
 import { configStore } from '@/stores/config';
@@ -54,6 +59,12 @@ const RootLayout: Component = () => {
 
   onMount(() => {
     cleanupFns.push(disablePageZoom());
+    if (isMobile) {
+      cleanupFns.push(trackVisualViewport());
+    }
+    if (isAndroid) {
+      cleanupFns.push(trackNativeInsets());
+    }
     setTimeout(closeSplashscreen, 0);
     loadCompatibility().catch(logError);
     setupAppListeners(cleanupFns);
@@ -70,12 +81,18 @@ const RootLayout: Component = () => {
       <HeadContent />
       <ThemeProvider>
         <LocaleProvider locale={getLocale()}>
-          <Show when={!isMobile}>
-            <Header />
+          <VideoSessionProvider>
+            <Show when={!isMobile}>
+              <Header />
+            </Show>
+            <Outlet />
+          </VideoSessionProvider>
+          {/* Mobile feedback stays inside the camera scene; desktop keeps the library toast. */}
+          <Show when={isMobile} fallback={<Toaster />}>
+            <FeedbackToaster />
           </Show>
-          <Outlet />
-          <Toaster />
           <CompatibilityWarningAlertDialog />
+          <ThemeRuntime />
         </LocaleProvider>
       </ThemeProvider>
     </>

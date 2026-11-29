@@ -1,7 +1,7 @@
 import type { Component } from 'solid-js';
 
 import { getActiveLayout, normaliseLayout } from '@/stores/overlayLayout';
-import { getRovOverlay } from '@/stores/rovConfig';
+import { getRovOverlay } from '@/stores/rovOverlay';
 
 import { OverlayGrid } from './OverlayGrid';
 
@@ -14,7 +14,7 @@ const Overlay: Component = () => {
   });
 
   return (
-    <div class='pointer-events-none absolute inset-0 overflow-hidden'>
+    <div class='camera-instruments instrument-material pointer-events-none absolute inset-0'>
       <Show when={layout()}>{(resolved) => <OverlayGrid layout={resolved()} />}</Show>
     </div>
   );

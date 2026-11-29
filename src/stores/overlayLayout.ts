@@ -24,6 +24,109 @@ const clamp = (value: number, min: number, max: number): number =>
 export const getActiveLayout = (overlay: OverlayConfig): OverlayLayout | undefined =>
   overlay.layouts.find((layout) => layout.id === overlay.activeLayoutId) ?? overlay.layouts[0];
 
+/**
+ * Every stored layout, in stored order, then any factory preset the user has
+ * not saved yet. A stored layout always wins over the preset with its id, so
+ * choosing it never replaces the user's edits.
+ */
+export const getLayoutChoices = (
+  overlay: OverlayConfig,
+  presets: readonly OverlayLayout[],
+): OverlayLayout[] => [
+  ...overlay.layouts,
+  ...presets.filter((preset) => !overlay.layouts.some((layout) => layout.id === preset.id)),
+];
+
+/**
+ * Activates a layout, adding the factory preset once if it is not stored yet.
+ * Stored layouts are passed through untouched. Undefined when the id is
+ * unknown or already active.
+ */
+export const selectLayout = (
+  overlay: OverlayConfig,
+  layoutId: string,
+  presets: readonly OverlayLayout[],
+): OverlayConfig | undefined => {
+  const active = getActiveLayout(overlay);
+  if (active !== undef && active.id === layoutId) {
+    return undef;
+  }
+  if (overlay.layouts.some((layout) => layout.id === layoutId)) {
+    return { ...overlay, activeLayoutId: layoutId };
+  }
+  const preset = presets.find((layout) => layout.id === layoutId);
+  return preset === undef
+    ? undef
+    : { activeLayoutId: layoutId, layouts: [...overlay.layouts, preset] };
+};
+
+/** An id no stored layout or preset uses yet. */
+const freeLayoutId = (taken: readonly string[]): string => {
+  let number = 1;
+  while (taken.includes(`layout-${number}`)) {
+    number += 1;
+  }
+  return `layout-${number}`;
+};
+
+/**
+ * Adds a copy of `source`, which carries the new name, and makes it active. Factory presets
+ * that are not stored yet stay offered, so their ids are never reused.
+ */
+export const addLayout = (
+  overlay: OverlayConfig,
+  source: OverlayLayout & { name: string },
+  presets: readonly OverlayLayout[],
+): OverlayConfig => {
+  const id = freeLayoutId([...overlay.layouts, ...presets].map((layout) => layout.id));
+  return {
+    activeLayoutId: id,
+    layouts: [
+      ...overlay.layouts,
+      {
+        ...source,
+        id,
+        // Copied by hand: the source may be a store proxy, which cannot be cloned.
+        widgets: source.widgets.map((widget) => ({ ...widget, options: { ...widget.options } })),
+      },
+    ],
+  };
+};
+
+export const renameLayout = (
+  overlay: OverlayConfig,
+  layoutId: string,
+  name: string,
+): OverlayConfig => ({
+  ...overlay,
+  layouts: overlay.layouts.map((layout) => (layout.id === layoutId ? { ...layout, name } : layout)),
+});
+
+/** Removes a layout. If it was the active one, the first layout left takes over. */
+export const removeLayout = (overlay: OverlayConfig, layoutId: string): OverlayConfig => {
+  const layouts = overlay.layouts.filter((layout) => layout.id !== layoutId);
+  const [first] = layouts;
+  return {
+    activeLayoutId:
+      overlay.activeLayoutId === layoutId && first !== undef ? first.id : overlay.activeLayoutId,
+    layouts,
+  };
+};
+
+/**
+ * The factory placement a layout resets to: its own preset, or the full one
+ * (`fallback`) for a layout the user created. Keeps the layout's id and name.
+ */
+export const resetLayout = (
+  layout: OverlayLayout,
+  presets: readonly OverlayLayout[],
+  fallback: OverlayLayout,
+): OverlayLayout => ({
+  ...(presets.find((preset) => preset.id === layout.id) ?? fallback),
+  id: layout.id,
+  name: layout.name,
+});
+
 /** Keep a widget's rectangle fully inside the grid. */
 export const clampWidget = (widget: OverlayWidget, layout: OverlayLayout): OverlayWidget => {
   const columnSpan = clamp(widget.columnSpan, 1, layout.columns);
@@ -149,7 +252,10 @@ const separateRefitWidgets = (
       before !== undef &&
       before.type === widget.type &&
       (before.columnSpan !== widget.columnSpan || before.rowSpan !== widget.rowSpan);
-    if (refit && others.some((other) => overlaps(widget, other) && !overlaps(before, other))) {
+    // Both may have grown, so an overlap is new unless their saved rectangles already met.
+    const newlyOverlaps = (other: OverlayWidget): boolean =>
+      overlaps(widget, other) && !overlaps(before ?? widget, saved.get(other.id) ?? other);
+    if (refit && others.some((other) => newlyOverlaps(other))) {
       widgets[index] = { ...widget, ...nearestFreeCell(widget, others) };
     }
   }

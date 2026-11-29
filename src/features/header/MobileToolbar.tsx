@@ -1,14 +1,18 @@
 import type { Component } from 'solid-js';
 
+import { SceneTools } from '@/features/cockpit/SceneTools';
+import { recordingShownInScene } from '@/stores/cockpitView';
+
 import { RecordingButton } from './RecordingButton';
 import { SettingsLink } from './SettingsLink';
 import { SystemHealthPopover } from './SystemHealthPopover';
 
 /** The title bar actions, floating over the camera view on mobile. */
 export const MobileToolbar: Component = () => (
-  <div class='absolute top-[max(0.75rem,var(--main-inset-top))] right-[max(0.75rem,var(--main-inset-right))] z-50 flex flex-col items-center gap-2 portrait:flex-row'>
+  <div class='cockpit-toolbar cockpit-surface'>
     <SettingsLink isMac={false} />
     <SystemHealthPopover isMac={false} />
-    <RecordingButton />
+    <RecordingButton compact showDuration={!recordingShownInScene()} />
+    <SceneTools />
   </div>
 );

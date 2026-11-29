@@ -1,17 +1,18 @@
 import { OverlayAnchor, OverlayWidgetType, type OverlayWidgetOptions } from '@/stores/overlayTypes';
 import {
+  defaultWidgetSize,
   getWidgetSizes,
   overlayWidgetSizes,
-  type WidgetFootprint,
+  type WidgetSize,
 } from '@/stores/overlayWidgetSizes';
 
 const [undef] = [] as undefined[];
 
-export type { WidgetFootprint } from '@/stores/overlayWidgetSizes';
+export type { WidgetFootprint, WidgetSize } from '@/stores/overlayWidgetSizes';
 export type OverlayWidgetPlacement = {
   defaultColumnSpan: number;
   defaultRowSpan: number;
-  sizes: readonly WidgetFootprint[];
+  sizes: readonly WidgetSize[];
   defaultAnchor: OverlayAnchor;
   defaultOptions: OverlayWidgetOptions;
 };
@@ -19,8 +20,8 @@ export type OverlayWidgetPlacement = {
 const placement = (type: OverlayWidgetType): OverlayWidgetPlacement => {
   const sizes = overlayWidgetSizes[type];
   return {
-    defaultColumnSpan: sizes[0].columns,
-    defaultRowSpan: sizes[0].rows,
+    defaultColumnSpan: sizes[1].columns,
+    defaultRowSpan: sizes[1].rows,
     sizes,
     defaultAnchor: OverlayAnchor.topLeft,
     defaultOptions: {},
@@ -65,9 +66,12 @@ export const sizedPlacement = (
   type: OverlayWidgetType,
   options: OverlayWidgetOptions,
 ): Pick<OverlayWidgetPlacement, 'defaultColumnSpan' | 'defaultRowSpan' | 'sizes'> => {
-  const sizes = getWidgetSizes({ type, options });
-  const [first] = sizes;
-  return first === undef
+  const medium = defaultWidgetSize({ type, options });
+  return medium === undef
     ? base
-    : { defaultColumnSpan: first.columns, defaultRowSpan: first.rows, sizes };
+    : {
+        defaultColumnSpan: medium.columns,
+        defaultRowSpan: medium.rows,
+        sizes: getWidgetSizes({ type, options }),
+      };
 };

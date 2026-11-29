@@ -60,3 +60,10 @@ it('keeps a recording sample available in the widget gallery', () => {
   expect(host.textContent).toContain('00:00');
   expect(host.textContent).not.toContain('Standby');
 });
+
+it('immediately shows existing elapsed time when recording widgets become visible again', () => {
+  vi.useFakeTimers();
+  setRecordingStore({ isRecording: true, startTime: Date.now() - ELAPSED_TIME_MS });
+  dispose = render(() => <RecordingIndicator />, host);
+  expect(host.textContent).toContain('01:01');
+});

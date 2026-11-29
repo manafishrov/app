@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createListCollection } from '@ark-ui/solid/collection';
+import { createListCollection } from '@manafishrov/ui';
 import { FieldLegend, Fieldset } from '@manafishrov/ui/field';
 
 import * as m from '@/paraglide/messages';

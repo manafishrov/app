@@ -14,7 +14,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.core.view.updateLayoutParams
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -29,6 +28,11 @@ import org.json.JSONObject
 
 @InvokeArg
 class GamepadStreamArgs {
+  lateinit var channel: Channel
+}
+
+@InvokeArg
+class WindowInsetsStreamArgs {
   lateinit var channel: Channel
 }
 
@@ -82,47 +86,82 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
   private val gamepads = GamepadInput(activity)
   private val rovNetwork = RovNetwork(activity)
   private val storage = DocumentStorage(activity)
+  private var webView: WebView? = null
+  private var windowInsetsChannel: Channel? = null
   @Volatile private var localNetworkRequested = false
 
   override fun load(webView: WebView) {
+    this.webView = webView
     val window = activity.window
     // The ROV stops its thrusters when control input stops, so the screen
     // must not sleep while piloting.
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    hideSystemBars()
-    window.attributes =
-      window.attributes.apply {
-        layoutInDisplayCutoutMode =
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-          } else {
-            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-          }
-      }
-    // Keep the web content clear of bars the user swipes in and the on-screen
-    // keyboard. Edge-to-edge windows do not resize for the keyboard by
-    // themselves. The web view still covers camera cutouts and reports them
-    // to CSS as env(safe-area-inset-*), so each screen decides whether to
-    // avoid them.
-    ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
-      val covered =
-        insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-      view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-        setMargins(covered.left, covered.top, covered.right, covered.bottom)
-      }
-      ViewCompat.onApplyWindowInsets(view, insets.inset(covered))
+    WindowCompat.setDecorFitsSystemWindows(window, false)
+    window.attributes = window.attributes.apply {
+      layoutInDisplayCutoutMode =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        } else {
+          WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
     }
+    window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+    hideSystemBars()
+    // WebView forwards cutouts/bars to CSS env(safe-area-inset-*) and IME
+    // changes to visualViewport. Pass every update through, including zeros
+    // when the keyboard closes; consuming it leaves stale viewport insets.
+    // This survives navigation/reload without injecting page JavaScript.
+    ViewCompat.setOnApplyWindowInsetsListener(webView) { _, insets ->
+      webView.post { sendWindowInsets() }
+      insets
+    }
+    webView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> sendWindowInsets() }
+    webView.post { ViewCompat.requestApplyInsets(webView) }
     gamepads.attach(window)
   }
 
   override fun onResume() {
     FilePickerService.stop(activity)
     hideSystemBars()
+    webView?.let { ViewCompat.requestApplyInsets(it) }
   }
 
   override fun onDestroy() {
+    windowInsetsChannel = null
+    webView = null
     gamepads.detach()
     rovNetwork.release()
+  }
+
+  // A page subscribes after each load, replacing the previous page's channel.
+  // This also supports WebView <136 (no CSS safe areas) and <139 (no IME
+  // visual viewport). Native pixels are converted using the WebView width.
+  @Command
+  fun startWindowInsets(invoke: Invoke) {
+    val args = invoke.parseArgs(WindowInsetsStreamArgs::class.java)
+    activity.runOnUiThread {
+      windowInsetsChannel = args.channel
+      sendWindowInsets()
+      webView?.let { ViewCompat.requestApplyInsets(it) }
+      invoke.resolve()
+    }
+  }
+
+  private fun sendWindowInsets() {
+    val view = webView ?: return
+    val insets = ViewCompat.getRootWindowInsets(view) ?: return
+    val safe = insets.getInsets(
+      WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+    )
+    windowInsetsChannel?.send(
+      JSObject()
+        .put("left", safe.left)
+        .put("top", safe.top)
+        .put("right", safe.right)
+        .put("bottom", safe.bottom)
+        .put("imeBottom", insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
+        .put("width", view.width)
+    )
   }
 
   private fun hideSystemBars() {

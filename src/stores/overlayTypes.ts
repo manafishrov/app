@@ -1,8 +1,8 @@
 /**
  * Overlay layout data model.
  *
- * The camera feed is locked to a fixed aspect ratio, so the overlay can be
- * described as a resolution-independent grid laid over it. A layout is just a
+ * The grid spans the complete intrinsic camera image at any aspect ratio.
+ * Saved cells remain resolution-independent positions within that image. A layout is just a
  * list of placed widgets; nothing is toggled on or off, a widget is visible if
  * and only if it is placed.
  *
@@ -81,6 +81,8 @@ export type OverlayWidgetOptions = {
   minimum?: number;
   maximum?: number;
   decaySeconds?: number;
+  /** Name of an icon shown on an action button; see `ACTION_ICONS`. */
+  icon?: string;
 };
 
 export type OverlayWidget = {

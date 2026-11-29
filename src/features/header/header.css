@@ -1,0 +1,73 @@
+/* Title bar actions. On touch the same buttons float over the scene (see cockpit.css). */
+.header-action {
+  transition-property: background-color, border-color, box-shadow;
+  width: auto;
+  gap: 0.375rem;
+  padding-inline: 0.5rem;
+  border-color: transparent;
+  background: transparent;
+}
+.header-action span {
+  font-size: 0.6875rem;
+}
+/* An active recording is the one title bar state that must be seen at a glance. */
+.header-action.recording-action[data-recording='true'] {
+  background: color-mix(in srgb, var(--destructive) 18%, transparent);
+  border-color: color-mix(in srgb, var(--destructive) 45%, transparent);
+}
+.header-action svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.recording-symbol {
+  color: var(--destructive);
+}
+/* System health reads as a dot: green when all is well, amber or red when something needs a look. */
+.health-dot {
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+.health-dot[data-tone='ok'] {
+  background: var(--health-ok);
+}
+.health-dot[data-tone='warning'] {
+  background: var(--health-warning);
+}
+.health-dot[data-tone='fault'] {
+  background: var(--health-fault);
+}
+.health-action {
+  gap: 0.25rem;
+}
+.health-action[data-health='attention'],
+.health-action[data-health='stale'],
+.health-action[data-health='unavailable'] {
+  border-color: var(--health-warning);
+}
+/* Keyboard focus keeps the full-screen title bar visible; a mouse click does not pin it over the video. */
+header:has(:focus-visible) {
+  opacity: 1;
+}
+/* A fault's way out: the troubleshooting guide, opened in the browser. */
+.health-debug-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: var(--hit);
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.health-debug-link svg {
+  flex-shrink: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--muted-foreground);
+}

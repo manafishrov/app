@@ -71,7 +71,27 @@ class MobilePlugin: Plugin {
     // must not lock while piloting.
     DispatchQueue.main.async {
       UIApplication.shared.isIdleTimerDisabled = true
+      // WKWebView covers the controller; CSS safe areas protect controls,
+      // while the scene draws behind the cutout and home indicator.
+      webview.scrollView.contentInsetAdjustmentBehavior = .never
+      self.deferHomeGesture()
     }
+  }
+
+  /// Dims the home bar and makes leaving the app take two swipes, so a thumb
+  /// on the sticks cannot swipe the pilot out of the app.
+  ///
+  /// UIKit asks the root view controller which edges defer system gestures.
+  /// Tauri owns that controller and exposes a setter for its answer, which
+  /// UIKit itself does not declare, so it is called through the runtime.
+  private func deferHomeGesture() {
+    let selector = NSSelectorFromString("setPreferredScreenEdgesDeferringSystemGestures:")
+    guard let controller = manager.viewController, controller.responds(to: selector) else {
+      return
+    }
+    typealias Setter = @convention(c) (AnyObject, Selector, UInt) -> Void
+    let setter = unsafeBitCast(controller.method(for: selector), to: Setter.self)
+    setter(controller, selector, UIRectEdge.bottom.rawValue)
   }
 
   @objc public func startGamepadStream(_ invoke: Invoke) throws {

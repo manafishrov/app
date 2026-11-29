@@ -16,11 +16,13 @@ export const toggleAutoStabilization = (): Promise<void> => {
   );
 };
 
-export const toggleDepthHold = (): Promise<void> => {
-  const newValue = !rovStatusStore.depthHold;
-  setDepthHoldOptimistic(newValue);
-  return invokeAction('rov.depthHold.set', 'press', newValue).catch((error: unknown): never => {
-    setDepthHoldOptimistic(!newValue);
+export const setDepthHold = (enabled: boolean): Promise<void> => {
+  const previous = rovStatusStore.depthHold;
+  setDepthHoldOptimistic(enabled);
+  return invokeAction('rov.depthHold.set', 'press', enabled).catch((error: unknown): never => {
+    setDepthHoldOptimistic(previous);
     throw error;
   });
 };
+
+export const toggleDepthHold = (): Promise<void> => setDepthHold(!rovStatusStore.depthHold);

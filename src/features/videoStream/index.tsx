@@ -1,163 +1,77 @@
 import type { Component } from 'solid-js';
 
-import { useLocation } from '@tanstack/solid-router';
+import { Link } from '@manafishrov/ui/link';
 
-import { registerDetectionVideo } from '@/features/detection/mobileCapture';
-import { logInfo } from '@/lib/log';
-import { isMobile } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
-import { configStore } from '@/stores/config';
-import { recordingStore, setRecordingStore } from '@/stores/recording';
 
-import { createRecording } from './recording';
+import { useVideoSession, type VideoSession } from './Session';
 import { ShutterFlash } from './ShutterFlash';
-import { createWebRTCConnection } from './stream';
 
-const [undef] = [] as undefined[];
-
-const useConnectionEffect = (connection: ReturnType<typeof createWebRTCConnection>): void => {
-  createEffect(
-    on(
-      () =>
-        [
-          configStore.ipAddress,
-          configStore.webrtcSignalingApiPort,
-          configStore.webrtcSignalingApiPath,
-        ] as const,
-      ([ipAddress, port, path]) => {
-        if (ipAddress && port && path) {
-          connection.setup();
-        }
-      },
-    ),
-  );
-};
-
-const useRecordingEffects = (
-  connection: ReturnType<typeof createWebRTCConnection>,
-  recording: ReturnType<typeof createRecording>,
-): void => {
-  const location = useLocation();
-
-  createEffect(
-    on(
-      () => recordingStore.isRecording,
-      (current, prev) => {
-        const prevBool = Boolean(prev);
-        logInfo('Recording state changed to:', current, 'prev:', prevBool);
-        if (current && !prevBool) {
-          recording.start();
-        } else if (!current && prevBool) {
-          recording.stop().catch((error: unknown) => {
-            logInfo('Failed to stop recording', error);
-          });
-        }
-      },
-    ),
-  );
-
-  createEffect(
-    on(
-      () => location().pathname,
-      () => {
-        if (recordingStore.isRecording) {
-          recording.stop().catch((error: unknown) => {
-            logInfo('Failed to stop recording on navigation', error);
-          });
-          setRecordingStore({ isRecording: false, startTime: undef });
-        }
-      },
-      { defer: true },
-    ),
-  );
-
-  onCleanup(() => {
-    connection.dispose();
-    if (recordingStore.isRecording) {
-      recording.stop().catch((error: unknown) => {
-        logInfo('Failed to stop recording on cleanup', error);
-      });
-      setRecordingStore({ isRecording: false, startTime: undef });
-    }
-  });
-};
-
-const useDetectionVideo = (video: HTMLVideoElement, preview: boolean): void => {
-  if (isMobile && !preview) {
-    onCleanup(registerDetectionVideo(video));
+const feedbackTitle = (session: VideoSession): string => {
+  if (session.unsupported()) {
+    return m.video_stream_unsupported();
   }
+  return session.error() ? m.cockpit_video_unavailable() : m.cockpit_video_connecting();
 };
 
-/** Shown over the video while it connects or after it drops. */
-const StreamStatus: Component<{ preview: boolean; loading: boolean; unsupported: boolean }> = (
-  props,
-) => (
-  <div class='absolute inset-0 flex items-center justify-center'>
-    <div class='max-w-[50%] text-center text-xs text-white/50'>
-      <Switch
-        fallback={
-          <p>{props.loading ? m.video_stream_connecting() : m.video_stream_reconnecting()}</p>
-        }
-      >
-        <Match when={props.unsupported}>
-          <p>{m.video_stream_unsupported()}</p>
-        </Match>
-        <Match when={props.preview}>
-          <p>{m.overlay_layout_offline()}</p>
-          <p class='mt-1'>{m.overlay_layout_offline_hint()}</p>
-        </Match>
-      </Switch>
-    </div>
-  </div>
+const VideoFeedback: Component<{ session: VideoSession; preview: boolean }> = (props) => (
+  <Show when={props.session.loading() || props.session.error() || props.session.unsupported()}>
+    <Show
+      when={!props.preview}
+      fallback={
+        <p class='sr-only' role='status'>
+          {m.overlay_layout_offline()}
+        </p>
+      }
+    >
+      <p class='camera-feedback' role='status'>
+        {feedbackTitle(props.session)}
+        <Show when={!props.session.unsupported()}>
+          {'. '}
+          {m.cockpit_video_go_to()}{' '}
+          <Link to='/settings/app-connection'>{m.cockpit_video_connection_settings()}</Link>
+        </Show>
+      </p>
+    </Show>
+  </Show>
 );
 
-const VideoStream: Component<{ preview?: boolean }> = (props) => {
-  const [isLoading, setIsLoading] = createSignal(true);
-  const [hasError, setHasError] = createSignal(false);
-  const [isUnsupported, setIsUnsupported] = createSignal(false);
-
-  let video: HTMLVideoElement | undefined = undef;
-
-  const connection = createWebRTCConnection(() => video, {
-    setHasError,
-    setIsLoading,
-    setIsUnsupported,
+const LiveStream: Component<{ preview: boolean }> = (props) => {
+  const session = useVideoSession();
+  const [mount, setMount] = createSignal<HTMLDivElement>();
+  onMount(() => {
+    const element = mount();
+    if (session && element) {
+      element.append(session.video);
+    }
   });
-
-  useConnectionEffect(connection);
-  if (props.preview === true) {
-    onCleanup(() => {
-      connection.dispose();
-    });
-  } else {
-    useRecordingEffects(
-      connection,
-      createRecording(() => video),
-    );
-  }
-
+  onCleanup(() => {
+    if (session) {
+      session.park();
+    }
+  });
   return (
     <>
-      <video
-        ref={(el): void => {
-          video = el;
-          useDetectionVideo(el, props.preview === true);
-        }}
-        class='absolute inset-0 h-full w-full object-contain'
-        autoplay
-        playsinline
-        muted
-      />
+      <div ref={setMount} class='absolute inset-0' />
       <ShutterFlash />
-      <Show when={isLoading() || hasError() || isUnsupported()}>
-        <StreamStatus
-          preview={props.preview === true}
-          loading={isLoading()}
-          unsupported={isUnsupported()}
-        />
+      <Show when={session}>
+        {(current) => (
+          <Show when={props.preview}>
+            <VideoFeedback session={current()} preview />
+          </Show>
+        )}
       </Show>
     </>
   );
 };
 
-export { VideoStream };
+export const CameraFeedback: Component = () => {
+  const session = useVideoSession();
+  return (
+    <Show when={session}>{(current) => <VideoFeedback session={current()} preview={false} />}</Show>
+  );
+};
+
+export const VideoStream: Component<{ preview?: boolean }> = (props) => (
+  <LiveStream preview={props.preview === true} />
+);

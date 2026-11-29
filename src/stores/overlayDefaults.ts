@@ -8,7 +8,9 @@ import {
   type OverlayWidget,
 } from '@/stores/overlayTypes';
 
+/** Piloting, the layout with every instrument, keeps the original id so stored configs still point at it. */
 export const DEFAULT_OVERLAY_LAYOUT_ID = 'default';
+export const VIEWING_OVERLAY_LAYOUT_ID = 'viewing';
 
 type DefaultPlacement = [
   id: string,
@@ -22,11 +24,12 @@ type DefaultPlacement = [
 
 /* oxlint-disable no-magic-numbers -- grid coordinates are the data itself */
 /**
- * Instruments sit around the edge, leaving the camera centre clear.
+ * Instruments sit around the edge, leaving the camera centre clear. The readings
+ * in the bottom-right corner touch, so they are drawn together as one block.
  */
 const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
-  ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 8, 2, OverlayAnchor.topRight],
-  ['recording', OverlayWidgetType.recording, 9, 1, 8, 2, OverlayAnchor.topRight],
+  ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 9, 2, OverlayAnchor.topLeft],
+  ['recording', OverlayWidgetType.recording, 10, 1, 8, 2, OverlayAnchor.topLeft],
   ['stabilization', OverlayWidgetType.autoStabilization, 1, 22, 3, 3, OverlayAnchor.left],
   ['depth-hold', OverlayWidgetType.depthHold, 1, 25, 3, 3, OverlayAnchor.left],
   ['take-photo', OverlayWidgetType.takePhoto, 1, 28, 3, 3, OverlayAnchor.left],
@@ -39,21 +42,40 @@ const DEFAULT_PLACEMENTS: readonly DefaultPlacement[] = [
   ['thruster-rpm-6', OverlayWidgetType.thrusterRpm6, 55, 27, 10, 2, OverlayAnchor.bottomRight],
   ['thruster-rpm-7', OverlayWidgetType.thrusterRpm7, 55, 29, 10, 2, OverlayAnchor.bottomRight],
   ['thruster-rpm-8', OverlayWidgetType.thrusterRpm8, 55, 31, 10, 2, OverlayAnchor.bottomRight],
-  ['depth', OverlayWidgetType.currentDepth, 35, 47, 10, 2, OverlayAnchor.topLeft],
-  ['target-depth', OverlayWidgetType.desiredDepth, 35, 45, 10, 2, OverlayAnchor.topLeft],
-  ['water-temperature', OverlayWidgetType.waterTemperature, 45, 45, 10, 2, OverlayAnchor.right],
+  ['depth', OverlayWidgetType.currentDepth, 41, 47, 10, 2, OverlayAnchor.bottomRight],
+  ['target-depth', OverlayWidgetType.desiredDepth, 41, 45, 10, 2, OverlayAnchor.bottomRight],
+  [
+    'water-temperature',
+    OverlayWidgetType.waterTemperature,
+    51,
+    45,
+    8,
+    2,
+    OverlayAnchor.bottomRight,
+  ],
   [
     'electronics-temperature',
     OverlayWidgetType.electronicsTemperature,
-    45,
+    51,
     47,
-    10,
+    8,
     2,
-    OverlayAnchor.right,
+    OverlayAnchor.bottomRight,
   ],
-  ['current-draw', OverlayWidgetType.currentDraw, 55, 45, 10, 2, OverlayAnchor.right],
-  ['battery', OverlayWidgetType.batteryLevel, 55, 47, 10, 2, OverlayAnchor.right],
+  ['current-draw', OverlayWidgetType.currentDraw, 59, 45, 6, 2, OverlayAnchor.bottomRight],
+  ['battery', OverlayWidgetType.batteryLevel, 59, 47, 6, 2, OverlayAnchor.bottomRight],
   ['work', OverlayWidgetType.workIndicator, 1, 33, 8, 2, OverlayAnchor.right],
+];
+
+/**
+ * For watching rather than flying: the link, recording, battery and depth, tucked
+ * into the corners so the picture stays clear.
+ */
+const VIEWING_PLACEMENTS: readonly DefaultPlacement[] = [
+  ['connection-status', OverlayWidgetType.connectionStatus, 1, 1, 9, 2, OverlayAnchor.topLeft],
+  ['recording', OverlayWidgetType.recording, 10, 1, 8, 2, OverlayAnchor.topLeft],
+  ['depth', OverlayWidgetType.currentDepth, 49, 47, 10, 2, OverlayAnchor.bottomRight],
+  ['battery', OverlayWidgetType.batteryLevel, 59, 47, 6, 2, OverlayAnchor.bottomRight],
 ];
 /* oxlint-enable no-magic-numbers */
 
@@ -76,15 +98,33 @@ const toWidget = ([
   options: {},
 });
 
-export const createDefaultOverlayLayout = (name: string): OverlayLayout => ({
-  id: DEFAULT_OVERLAY_LAYOUT_ID,
+const createLayout = (
+  id: string,
+  name: string,
+  placements: readonly DefaultPlacement[],
+): OverlayLayout => ({
+  id,
   name,
   columns: OVERLAY_GRID_COLUMNS,
   rows: OVERLAY_GRID_ROWS,
-  widgets: DEFAULT_PLACEMENTS.map((placement) => toWidget(placement)),
+  widgets: placements.map((placement) => toWidget(placement)),
 });
 
-export const createDefaultOverlayConfig = (name: string): OverlayConfig => ({
+export const createDefaultOverlayLayout = (name: string): OverlayLayout =>
+  createLayout(DEFAULT_OVERLAY_LAYOUT_ID, name, DEFAULT_PLACEMENTS);
+
+export const createViewingOverlayLayout = (name: string): OverlayLayout =>
+  createLayout(VIEWING_OVERLAY_LAYOUT_ID, name, VIEWING_PLACEMENTS);
+
+export type OverlayPresetNames = { piloting: string; viewing: string };
+
+/** Factory layouts, by id, so a missing one can be added and a stored one reset to its own. */
+export const createOverlayPresets = (names: OverlayPresetNames): OverlayLayout[] => [
+  createDefaultOverlayLayout(names.piloting),
+  createViewingOverlayLayout(names.viewing),
+];
+
+export const createDefaultOverlayConfig = (names: OverlayPresetNames): OverlayConfig => ({
   activeLayoutId: DEFAULT_OVERLAY_LAYOUT_ID,
-  layouts: [createDefaultOverlayLayout(name)],
+  layouts: createOverlayPresets(names),
 });

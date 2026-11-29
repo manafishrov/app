@@ -1,13 +1,5 @@
 import { Button } from '@manafishrov/ui/button';
 import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@manafishrov/ui/card';
-import {
   Tooltip,
   TooltipArrow,
   TooltipContent,
@@ -17,6 +9,7 @@ import {
 import { H1, P } from '@manafishrov/ui/typography';
 import { createFileRoute } from '@tanstack/solid-router';
 import { Show, createSignal, type Component } from 'solid-js';
+import ExpandMoreIcon from '~icons/material-symbols/expand-more';
 import RefreshIcon from '~icons/material-symbols/refresh';
 
 import { VersionBadge } from '@/components/VersionBadge';
@@ -72,7 +65,7 @@ const appVersionStatusMessage = (): string => {
 };
 
 const AppUpdateActions: Component = () => (
-  <CardAction class='flex flex-wrap gap-2'>
+  <div class='flex flex-wrap gap-2'>
     <Button
       variant='outline'
       disabled={updatesStore.app.status === 'checking'}
@@ -99,7 +92,7 @@ const AppUpdateActions: Component = () => (
       }
       onConfirm={() => installAppUpdate()}
     />
-  </CardAction>
+  </div>
 );
 
 const RefreshAppVersionsButton: Component<{ disabled: boolean }> = (props) => (
@@ -146,9 +139,19 @@ const AppVersionPicker: Component = () => {
   };
 
   return (
-    <div class='flex flex-col gap-3 border-t border-border pt-4'>
+    <div class='flex flex-col gap-3'>
       <div class='flex items-center justify-between gap-2'>
-        <Button variant='ghost' size='sm' class='self-start' onClick={toggle}>
+        <Button
+          variant='ghost'
+          size='sm'
+          class='-ml-2 gap-1 self-start px-2'
+          aria-expanded={open()}
+          onClick={toggle}
+        >
+          <ExpandMoreIcon
+            class={`size-4 transition-transform motion-reduce:transition-none ${open() ? '' : '-rotate-90'}`}
+            aria-hidden='true'
+          />
           {open() ? m.app_versions_hide() : m.app_versions_show()}
         </Button>
         <Show when={open()}>
@@ -163,28 +166,25 @@ const AppVersionPicker: Component = () => {
   );
 };
 
-const AppVersionCard: Component = () => (
-  <Card class='my-8'>
-    <CardHeader>
-      <CardTitle>{m.general_settings_app_version_title()}</CardTitle>
-      <CardDescription>{m.general_settings_app_version_description()}</CardDescription>
+const AppVersionSection: Component = () => (
+  <section class='settings-version' aria-label={m.general_settings_app_version_title()}>
+    <div class='settings-version-heading'>
+      <div class='flex flex-wrap items-center gap-3'>
+        <h2>{m.general_settings_app_version_title()}</h2>
+        <VersionBadge version={configStore.appVersion} />
+      </div>
       <Show when={isUpdaterEnabled}>
         <AppUpdateActions />
       </Show>
-    </CardHeader>
-    <CardContent class='flex flex-col gap-4'>
-      <div class='flex flex-wrap items-center gap-3'>
-        <VersionBadge version={configStore.appVersion} />
-        <p class='text-sm text-muted-foreground'>{appVersionStatusMessage()}</p>
-      </div>
-      <Show when={isUpdaterEnabled && updatesStore.app.status === 'available'}>
-        <ReleaseNotes notes={updatesStore.app.releaseNotes} />
-      </Show>
-      <Show when={isUpdaterEnabled}>
-        <AppVersionPicker />
-      </Show>
-    </CardContent>
-  </Card>
+    </div>
+    <p class='text-sm text-muted-foreground'>{appVersionStatusMessage()}</p>
+    <Show when={isUpdaterEnabled && updatesStore.app.status === 'available'}>
+      <ReleaseNotes notes={updatesStore.app.releaseNotes} />
+    </Show>
+    <Show when={isUpdaterEnabled}>
+      <AppVersionPicker />
+    </Show>
+  </section>
 );
 
 const GeneralSettingsPage: Component = () => (
@@ -193,7 +193,7 @@ const GeneralSettingsPage: Component = () => (
       <H1>{m.general_settings_page_title()}</H1>
       <P>{m.general_settings_page_description()}</P>
     </div>
-    <AppVersionCard />
+    <AppVersionSection />
     <General />
   </>
 );

@@ -53,7 +53,9 @@ const OverlayToggle: Component<OverlayToggleProps> = (props) => (
           class='overlay-control'
           tabindex={-1}
         >
-          <span class='inline-flex size-5 items-center justify-center'>{props.icon}</span>
+          <span class='overlay-control-icon' aria-hidden='true'>
+            {props.icon}
+          </span>
         </Toggle>
       )}
     />

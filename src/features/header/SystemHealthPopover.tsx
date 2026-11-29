@@ -1,36 +1,32 @@
 import type { JSXElement } from 'solid-js';
 
 import { Button } from '@manafishrov/ui/button';
-import { Kbd, KbdGroup } from '@manafishrov/ui/kbd';
 import {
   Popover,
-  PopoverArrow,
   PopoverContent,
   PopoverPositioner,
   PopoverTrigger,
+  PopoverTitle,
 } from '@manafishrov/ui/popover';
-import {
-  Tooltip,
-  TooltipArrow,
-  TooltipContent,
-  TooltipPositioner,
-  TooltipTrigger,
-} from '@manafishrov/ui/tooltip';
+import { openUrl } from '@tauri-apps/plugin-opener';
+import { Portal } from 'solid-js/web';
 import HeartPulseIcon from '~icons/material-symbols/monitor-heart';
+import OpenInNewIcon from '~icons/material-symbols/open-in-new';
 
+import {
+  useReadingFreshness,
+  type ReadingState,
+} from '@/features/overlay/widgets/readingFreshness';
+import { isTextEntryTarget } from '@/input/keyboard';
+import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
+import { capabilityStore, type ReadingDescriptor, type ReadingSample } from '@/stores/capabilities';
 import { connectionStatusStore } from '@/stores/connectionStatus';
 import { rovStatusStore } from '@/stores/rovStatus';
 
 import { headerButtonSize } from './buttonSize';
+import { getHealthSummary, type HealthSummary } from './healthSummary';
 import { getMcuHealth, type McuHealth } from './mcuHealth';
-
-const HealthItem = (props: { label: string; healthy: boolean }): JSXElement => (
-  <div class='flex items-center justify-between gap-3'>
-    <span class='text-xs text-muted-foreground'>{props.label}</span>
-    <div class={`h-2 w-2 rounded-full ${props.healthy ? 'bg-green-500' : 'bg-destructive'}`} />
-  </div>
-);
 
 const mcuHealthDescriptions: Record<McuHealth, () => string> = {
   disconnected: m.controls_system_health_mcu_disconnected,
@@ -39,126 +35,220 @@ const mcuHealthDescriptions: Record<McuHealth, () => string> = {
   identityMissing: m.controls_system_health_mcu_identity_missing,
   ready: m.controls_system_health_mcu_ready,
 };
-
-const mcuHealthColors: Record<McuHealth, string> = {
-  disconnected: 'bg-destructive',
-  protocolFailed: 'bg-yellow-500',
-  initializing: 'bg-yellow-500',
-  identityMissing: 'bg-yellow-500',
-  ready: 'bg-green-500',
+const summaryLabels: Record<HealthSummary, () => string> = {
+  offline: () => m.cockpit_offline(),
+  checking: () => m.cockpit_health_waiting(),
+  stale: () => m.cockpit_health_stale(),
+  unavailable: () => m.cockpit_health_unavailable(),
+  attention: () => m.cockpit_health_attention(),
+  healthy: () => m.cockpit_health_healthy(),
 };
 
-const McuHealthItem = (): JSXElement => {
-  const health = createMemo(() => getMcuHealth(rovStatusStore));
-  return (
-    <div class='space-y-1'>
-      <div class='flex items-center justify-between gap-3'>
-        <span class='text-xs text-muted-foreground'>{m.controls_system_health_mcu()}</span>
-        <div
-          aria-hidden='true'
-          class={`h-2 w-2 shrink-0 rounded-full ${mcuHealthColors[health()]}`}
-        />
-      </div>
-      <p class='text-xs text-muted-foreground'>{mcuHealthDescriptions[health()]()}</p>
-    </div>
+type Tone = 'ok' | 'warning' | 'fault' | 'unknown';
+
+/** One glance per system: a coloured dot, read out as a word for screen readers. */
+const StatusDot = (props: { tone: Tone }): JSXElement => (
+  <span class='health-dot' data-tone={props.tone} aria-hidden='true' />
+);
+
+const HealthItem = (props: { label: string; tone: Tone }): JSXElement => (
+  <div class='flex min-h-6 items-center justify-between gap-3 text-[0.8125rem]'>
+    <span>{props.label}</span>
+    <StatusDot tone={props.tone} />
+    <span class='sr-only'>
+      {props.tone === 'ok' ? m.cockpit_health_ok() : m.cockpit_health_check()}
+    </span>
+  </div>
+);
+
+const mcuTones: Record<McuHealth, Tone> = {
+  disconnected: 'fault',
+  protocolFailed: 'warning',
+  initializing: 'warning',
+  identityMissing: 'warning',
+  ready: 'ok',
+};
+const summaryTones: Record<HealthSummary, Tone> = {
+  offline: 'unknown',
+  checking: 'unknown',
+  stale: 'warning',
+  unavailable: 'warning',
+  attention: 'warning',
+  healthy: 'ok',
+};
+
+const HEALTH_READING_IDS = [
+  'rov.health',
+  'rov.thrusterControlReady',
+  'rov.thrusterProtocolState',
+  'rov.deviceInfo',
+  'rov.piUndervoltage',
+  'rov.escFirmwareUpdate',
+];
+const useHealthState = (): (() => ReadingState) => {
+  const freshness = HEALTH_READING_IDS.map((id) =>
+    useReadingFreshness(
+      (): ReadingDescriptor | undefined =>
+        capabilityStore.catalog.readings.find((item) => item.id === id),
+      (): ReadingSample | undefined => capabilityStore.samples[id],
+      () => false,
+    ),
   );
+  return () => {
+    if (!capabilityStore.samples['rov.health']) {
+      return 'empty';
+    }
+    const states = freshness.map((reading) => reading.state());
+    return states.includes('stale')
+      ? 'stale'
+      : (states.find((state) => state !== 'ready') ?? 'ready');
+  };
 };
 
-const SystemHealthPopoverContent = (): JSXElement => (
-  <PopoverPositioner>
-    <PopoverContent class='w-56'>
-      <PopoverArrow />
-      <div class='space-y-3'>
-        <div class='text-sm font-medium'>{m.controls_system_health_title()}</div>
-        <div class='space-y-2'>
-          <HealthItem
-            label={m.controls_system_health_imu()}
-            healthy={rovStatusStore.health.imuHealthy}
-          />
-          <HealthItem
-            label={m.controls_system_health_pressure_sensor()}
-            healthy={rovStatusStore.health.pressureSensorHealthy}
-          />
-          <McuHealthItem />
-        </div>
-      </div>
-    </PopoverContent>
-  </PopoverPositioner>
-);
-
-const SystemHealthTooltipContent = (props: { isMac: boolean }): JSXElement => (
-  <TooltipContent>
-    <div class='flex items-center gap-2'>
-      <span>{m.controls_system_health_title()}</span>
-      <KbdGroup>
-        <Kbd>{props.isMac ? '⌘' : 'Ctrl'}</Kbd>
-        <Kbd>⇧</Kbd>
-        <Kbd>H</Kbd>
-      </KbdGroup>
-    </div>
-    <TooltipArrow />
-  </TooltipContent>
-);
-
-const useSystemHealthKeybind = (
-  setPopoverOpen: (update: (prev: boolean) => boolean) => unknown,
-): void => {
-  const handleKeyDown = (event: KeyboardEvent): void => {
-    if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'h') {
+const useHealthShortcut = (toggle: () => void): void => {
+  const onKey = (event: KeyboardEvent): void => {
+    if (
+      !isTextEntryTarget(event.target) &&
+      (event.ctrlKey || event.metaKey) &&
+      event.shiftKey &&
+      event.key.toLowerCase() === 'h'
+    ) {
       event.preventDefault();
-      setPopoverOpen((prev) => !prev);
+      toggle();
     }
   };
   onMount(() => {
-    globalThis.addEventListener('keydown', handleKeyDown);
+    globalThis.addEventListener('keydown', onKey);
     onCleanup(() => {
-      globalThis.removeEventListener('keydown', handleKeyDown);
+      globalThis.removeEventListener('keydown', onKey);
     });
   });
 };
 
-const SystemHealthPopover = (props: { isMac: boolean }): JSXElement => {
-  const [popoverOpen, setPopoverOpen] = createSignal(false);
+const health = (): McuHealth => getMcuHealth(rovStatusStore);
 
-  useSystemHealthKeybind(setPopoverOpen);
-
-  return (
-    <Show when={connectionStatusStore.isConnected}>
-      <Popover
-        open={popoverOpen()}
-        positioning={{ placement: 'bottom' }}
-        onOpenChange={(details): void => {
-          setPopoverOpen(details.open);
-        }}
-      >
-        <Tooltip positioning={{ placement: 'bottom' }} disabled={popoverOpen()}>
-          <TooltipTrigger
-            asChild={(tooltipProps) => (
-              <span {...tooltipProps()}>
-                <PopoverTrigger
-                  asChild={(popoverProps) => (
-                    <Button
-                      {...popoverProps()}
-                      tabIndex={-1}
-                      size={headerButtonSize}
-                      variant='outline'
-                      aria-label={m.aria_labels_system_health()}
-                    >
-                      <HeartPulseIcon aria-hidden='true' />
-                    </Button>
-                  )}
-                />
-              </span>
-            )}
-          />
-          <TooltipPositioner>
-            <SystemHealthTooltipContent isMac={props.isMac} />
-          </TooltipPositioner>
-        </Tooltip>
-        <SystemHealthPopoverContent />
-      </Popover>
+/** A fault says what is wrong; a healthy system is only a dot. */
+const McuDetails = (): JSXElement => (
+  <>
+    <HealthItem label={m.controls_system_health_mcu()} tone={mcuTones[health()]} />
+    <Show when={health() !== 'ready'}>
+      <p class='text-xs text-muted-foreground'>{mcuHealthDescriptions[health()]()}</p>
     </Show>
-  );
+  </>
+);
+
+const HealthDetails = (): JSXElement => (
+  <div class='space-y-1'>
+    <HealthItem
+      label={m.controls_system_health_imu()}
+      tone={rovStatusStore.health.imuHealthy ? 'ok' : 'fault'}
+    />
+    <HealthItem
+      label={m.controls_system_health_pressure_sensor()}
+      tone={rovStatusStore.health.pressureSensorHealthy ? 'ok' : 'fault'}
+    />
+    <McuDetails />
+    <Show when={rovStatusStore.piUndervoltage}>
+      <p class='text-xs text-destructive'>{m.cockpit_undervoltage()}</p>
+    </Show>
+    <Show when={rovStatusStore.escFirmwareUpdate.recoveryRequired}>
+      <p class='text-xs text-destructive'>{m.cockpit_esc_recovery()}</p>
+    </Show>
+  </div>
+);
+
+const DEBUG_TREE_URL = 'https://beta.manafishrov.com/debug-tree';
+
+/** Any fault points to the step-by-step guide for finding its cause. */
+const DebugTreeLink = (): JSXElement => (
+  <a
+    class='health-debug-link'
+    href={DEBUG_TREE_URL}
+    onClick={(event) => {
+      event.preventDefault();
+      openUrl(DEBUG_TREE_URL).catch(logError);
+    }}
+  >
+    {m.cockpit_health_debug_tree()}
+    <OpenInNewIcon aria-hidden='true' />
+  </a>
+);
+
+const unavailableDescription = (summary: HealthSummary): string => {
+  if (summary === 'checking') {
+    return m.cockpit_health_waiting_description();
+  }
+  return summary === 'stale'
+    ? m.cockpit_health_stale_description()
+    : m.cockpit_health_unavailable_description();
 };
 
-export { SystemHealthPopover };
+const HealthUnavailable = (props: { summary: HealthSummary }): JSXElement => (
+  <p class='text-[0.8125rem]' role='status'>
+    {unavailableDescription(props.summary)}
+  </p>
+);
+
+const HealthContent = (props: { summary: HealthSummary }): JSXElement => (
+  <Portal>
+    <PopoverPositioner>
+      <PopoverContent class='max-h-[calc(100dvh-5rem)] w-56 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-3'>
+        <PopoverTitle class='mb-2 text-sm font-semibold'>
+          {m.controls_system_health_title()}
+        </PopoverTitle>
+        <Show
+          when={connectionStatusStore.isConnected}
+          fallback={<p class='text-[0.8125rem]'>{m.cockpit_control_recovery()}</p>}
+        >
+          <Show
+            when={props.summary === 'healthy' || props.summary === 'attention'}
+            fallback={<HealthUnavailable summary={props.summary} />}
+          >
+            <HealthDetails />
+            <Show when={props.summary === 'attention'}>
+              <DebugTreeLink />
+            </Show>
+          </Show>
+        </Show>
+      </PopoverContent>
+    </PopoverPositioner>
+  </Portal>
+);
+
+export const SystemHealthPopover = (props: { isMac: boolean }): JSXElement => {
+  const [open, setOpen] = createSignal(false);
+  const state = useHealthState();
+  const summary = (): HealthSummary =>
+    getHealthSummary(connectionStatusStore.isConnected, state(), rovStatusStore);
+
+  useHealthShortcut(() => {
+    setOpen((previous) => !previous);
+  });
+  return (
+    <Popover
+      open={open()}
+      onOpenChange={(details) => {
+        setOpen(details.open);
+      }}
+      positioning={{ placement: 'bottom-end' }}
+    >
+      <PopoverTrigger
+        asChild={(trigger) => (
+          <Button
+            {...trigger()}
+            size={headerButtonSize}
+            variant='outline'
+            class='header-action health-action'
+            data-health={summary()}
+            aria-label={`${m.controls_system_health_title()}: ${summaryLabels[summary()]()}`}
+            title={`${m.controls_system_health_title()}: ${summaryLabels[summary()]()} (${props.isMac ? '⌘' : 'Ctrl'}+Shift+H)`}
+          >
+            <HeartPulseIcon aria-hidden='true' />
+            <StatusDot tone={summaryTones[summary()]} />
+          </Button>
+        )}
+      />
+      <HealthContent summary={summary()} />
+    </Popover>
+  );
+};

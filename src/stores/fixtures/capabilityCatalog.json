@@ -262,7 +262,8 @@
       "customActionId": null,
       "modes": ["once"],
       "mode": "once",
-      "intervalMs": 250
+      "intervalMs": 250,
+      "icon": null
     },
     {
       "id": "rov.autoStabilization.set",
@@ -271,7 +272,8 @@
       "customActionId": null,
       "modes": ["once"],
       "mode": "once",
-      "intervalMs": 250
+      "intervalMs": 250,
+      "icon": null
     },
     {
       "id": "rov.autoStabilization.toggle",
@@ -280,7 +282,8 @@
       "customActionId": null,
       "modes": ["once"],
       "mode": "once",
-      "intervalMs": 250
+      "intervalMs": 250,
+      "icon": null
     },
     {
       "id": "rov.depthHold.set",
@@ -289,7 +292,8 @@
       "customActionId": null,
       "modes": ["once"],
       "mode": "once",
-      "intervalMs": 250
+      "intervalMs": 250,
+      "icon": null
     },
     {
       "id": "rov.depthHold.toggle",
@@ -298,7 +302,8 @@
       "customActionId": null,
       "modes": ["once"],
       "mode": "once",
-      "intervalMs": 250
+      "intervalMs": 250,
+      "icon": null
     },
     {
       "id": "rov.desiredDepth.set",
@@ -307,7 +312,8 @@
       "customActionId": null,
       "modes": ["once"],
       "mode": "once",
-      "intervalMs": 250
+      "intervalMs": 250,
+      "icon": null
     },
     {
       "id": "rov.attitude.set",
@@ -316,7 +322,8 @@
       "customActionId": null,
       "modes": ["once"],
       "mode": "once",
-      "intervalMs": 250
+      "intervalMs": 250,
+      "icon": null
     },
     {
       "id": "rov.thrusterTest.start",
@@ -325,7 +332,8 @@
       "customActionId": null,
       "modes": ["once"],
       "mode": "once",
-      "intervalMs": 250
+      "intervalMs": 250,
+      "icon": null
     },
     {
       "id": "rov.thrusterTest.cancel",
@@ -334,7 +342,8 @@
       "customActionId": null,
       "modes": ["once"],
       "mode": "once",
-      "intervalMs": 250
+      "intervalMs": 250,
+      "icon": null
     },
     {
       "id": "rov.photo.capture",
@@ -343,7 +352,8 @@
       "customActionId": null,
       "modes": ["once"],
       "mode": "once",
-      "intervalMs": 250
+      "intervalMs": 250,
+      "icon": null
     },
     {
       "id": "dispenser.dispense",
@@ -352,7 +362,8 @@
       "customActionId": "dispenser",
       "modes": ["once"],
       "mode": "once",
-      "intervalMs": 250
+      "intervalMs": 250,
+      "icon": "sample"
     },
     {
       "id": "depth_logger.record",
@@ -361,7 +372,8 @@
       "customActionId": "depth_logger",
       "modes": ["once", "hold", "toggle"],
       "mode": "toggle",
-      "intervalMs": 1000
+      "intervalMs": 1000,
+      "icon": null
     }
   ],
   "customActions": [

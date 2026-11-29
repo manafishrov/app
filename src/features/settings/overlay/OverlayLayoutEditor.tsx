@@ -6,6 +6,7 @@ import * as m from '@/paraglide/messages';
 
 import { GridCanvas } from './GridCanvas';
 import { createLayoutDraft, type LayoutDraft } from './layoutDraft';
+import { LayoutManager } from './LayoutManager';
 import { WidgetInspector } from './WidgetInspector';
 import { WidgetPalette } from './WidgetPalette';
 
@@ -19,7 +20,7 @@ const ARROW_KEYS: Record<string, GridCell> = {
 };
 
 const SelectionControls: Component<{ draft: LayoutDraft }> = (props) => (
-  <div class='flex min-h-32 items-start rounded-md border border-border/60 px-3 py-2 sm:min-h-24'>
+  <div class='flex items-start rounded-md border border-border/60 px-3 py-2 sm:min-h-24'>
     <Show
       when={props.draft.selectedWidget()}
       fallback={<p class='text-xs text-muted-foreground'>{m.overlay_layout_no_selection()}</p>}
@@ -67,7 +68,8 @@ const OverlayLayoutEditor: Component = () => {
         handleEditorKey(event, draft);
       }}
     >
-      <div class='mx-auto flex w-full max-w-3xl flex-col gap-2'>
+      <div class='flex w-full max-w-3xl flex-col gap-2'>
+        <LayoutManager />
         <div class='min-w-0'>
           <GridCanvas
             layout={draft.layout}

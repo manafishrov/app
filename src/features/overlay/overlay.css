@@ -1,31 +1,89 @@
+/* One grammar for every reading: label, value, unit. Scale belongs to the containing instrument. */
+.measurement {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.measurement-label,
+.measurement-unit {
+  font-size: calc(11px * var(--measurement-scale, 1));
+  font-weight: 400;
+  color: var(--measurement-muted, var(--muted-foreground));
+}
+.measurement-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.measurement-quantity {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.measurement-value {
+  font-size: calc(14px * var(--measurement-scale, 1));
+  font-weight: 500;
+}
+.measurement[data-emphasis='primary'] .measurement-value {
+  font-size: calc(18px * var(--measurement-scale, 1));
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.measurement[data-emphasis='target'] .measurement-value {
+  font-size: calc(16px * var(--measurement-scale, 1));
+}
+.measurement[data-emphasis='tertiary'] .measurement-value {
+  font-weight: 400;
+  color: var(--measurement-muted, var(--muted-foreground));
+}
+.measurement:not([data-state='ready']) .measurement-value {
+  font-size: calc(11px * var(--measurement-scale, 1));
+  font-weight: 400;
+  color: var(--measurement-muted, var(--muted-foreground));
+}
+
+/* Grid, cells and the layout editor */
+
 .overlay-grid {
   container-type: inline-size;
+  position: relative;
   display: grid;
   width: 100%;
   height: 100%;
   grid-template-columns: repeat(var(--overlay-columns), minmax(0, 1fr));
   grid-template-rows: repeat(var(--overlay-rows), minmax(0, 1fr));
 }
-
 .overlay-grid[data-guides] {
   /* Every second line is stronger so the fine grid still reads at a glance. */
+  --grid-strong: color-mix(in srgb, var(--scene-foreground) 13%, transparent);
+  --grid-faint: color-mix(in srgb, var(--scene-foreground) 6%, transparent);
   background-image:
-    linear-gradient(to right, #ffffff20 1px, transparent 1px),
-    linear-gradient(to bottom, #ffffff20 1px, transparent 1px),
-    linear-gradient(to right, #ffffff10 1px, transparent 1px),
-    linear-gradient(to bottom, #ffffff10 1px, transparent 1px);
+    linear-gradient(to right, var(--grid-strong) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-strong) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-faint) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-faint) 1px, transparent 1px);
   background-size:
     calc(200% / var(--overlay-columns)) calc(200% / var(--overlay-rows)),
     calc(200% / var(--overlay-columns)) calc(200% / var(--overlay-rows)),
     calc(100% / var(--overlay-columns)) calc(100% / var(--overlay-rows)),
     calc(100% / var(--overlay-columns)) calc(100% / var(--overlay-rows));
-  box-shadow: inset -1px -1px #ffffff20;
+  box-shadow: inset -1px -1px var(--grid-strong);
 }
-
 .overlay-cell {
+  position: absolute;
   min-width: 0;
   min-height: 0;
-  padding: calc(100cqw / var(--overlay-columns) / 6);
+}
+[data-widget-content] {
+  container-type: inline-size;
 }
 
 .overlay-selection {
@@ -42,7 +100,7 @@
   pointer-events: none;
 }
 .overlay-selection:hover {
-  outline-color: #ffffff80;
+  outline-color: color-mix(in srgb, var(--scene-foreground) 50%, transparent);
 }
 .overlay-selection[aria-pressed='true'],
 .overlay-selection:focus-visible {
@@ -51,107 +109,6 @@
 .overlay-selection:active {
   cursor: grabbing;
 }
-
-/* Reference dimensions are shared with WidgetContent: 12px cells, 4px gutters. */
-.overlay-surface {
-  --overlay-surface-fill: color-mix(in oklab, var(--color-background) 60%, transparent);
-  width: 100%;
-  height: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--overlay-surface-fill);
-  color: var(--color-foreground);
-  backdrop-filter: blur(4px);
-  font-size: 12px;
-  line-height: 1.25;
-}
-.overlay-readings {
-  display: flex;
-  flex-direction: column;
-}
-.overlay-reading,
-.overlay-reading-action {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  min-width: 0;
-  align-items: center;
-}
-.overlay-reading {
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  font-size: 12px;
-  font-weight: 400;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.overlay-readings > :not(:first-child) {
-  border-top: 1px solid var(--color-border);
-}
-.overlay-reading[data-critical='true'] {
-  color: var(--color-destructive);
-}
-.overlay-reading-action > div:first-child {
-  height: 100%;
-}
-.overlay-reading-action .overlay-reading {
-  height: 100%;
-}
-.overlay-reading-action:hover,
-.overlay-control:hover {
-  background: color-mix(in oklab, var(--color-muted) 25%, transparent);
-}
-.overlay-value {
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.overlay-status {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: 8px;
-}
-.overlay-label {
-  color: var(--color-muted-foreground);
-  font-size: 10px;
-}
-.overlay-controls {
-  display: flex;
-}
-.overlay-control {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--color-muted-foreground);
-}
-.overlay-control + .overlay-control {
-  border-left: 1px solid var(--color-border);
-}
-.overlay-control[data-pressed] {
-  background: color-mix(in oklab, var(--color-primary) 12%, transparent);
-  color: var(--color-primary);
-}
-
-.overlay-surface.overlay-reading {
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--overlay-surface-fill);
-}
-
 .overlay-editor-widget {
   container-type: size;
 }
@@ -182,7 +139,6 @@
   width: 70%;
   height: 70%;
 }
-
 .overlay-remove:hover {
   background: var(--color-destructive);
   color: white;
@@ -209,24 +165,285 @@
   z-index: 1;
 }
 
-.overlay-control > span {
-  width: 60%;
-  height: auto;
-  aspect-ratio: 1;
+/* Surfaces and type. Reference dimensions are shared with WidgetContent:
+   12px cells, 4px gutters. */
+
+.overlay-surface {
+  /* One pixel at the widget size's scale, for spacing that shrinks and grows with its type. */
+  --u: calc(1px * var(--widget-text-scale, 1));
+  --overlay-surface-fill: color-mix(in oklab, var(--color-background) 60%, transparent);
+  --measurement-scale: var(--widget-text-scale, 1);
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--overlay-surface-fill);
+  color: var(--color-foreground);
+  font-size: calc(12px * var(--widget-text-scale, 1));
+  line-height: 1.25;
+}
+.overlay-value {
+  font-family: var(--font-sans);
+  font-size: calc(14px * var(--widget-text-scale, 1));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.overlay-label {
+  color: var(--color-muted-foreground);
+  font-size: calc(10px * var(--widget-text-scale, 1));
+}
+.overlay-value > .overlay-unit {
+  margin-left: 0.15em;
+}
+/* An angle's degree sign belongs to its number. */
+.overlay-value > .overlay-unit[data-tight='true'] {
+  margin-left: 0;
+}
+.overlay-unit {
+  font-family: var(--font-sans);
+  font-size: calc(10px * var(--widget-text-scale, 1));
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--color-muted-foreground);
 }
 
-/* Gallery cards have a flat background; avoid backdrop layers inside the scrolling list. */
-.overlay-palette .overlay-surface {
-  backdrop-filter: none;
+/* Readings */
+
+.overlay-readings {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
+.overlay-readings > :not(:first-child) {
+  border-top: 1px solid var(--color-border);
+}
+.overlay-reading,
+.overlay-reading-action {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+}
+.overlay-reading {
+  justify-content: space-between;
+  gap: calc(8 * var(--u, 1px));
+  padding: 0 calc(8 * var(--u, 1px));
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: calc(12px * var(--widget-text-scale, 1));
+  font-weight: 400;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.overlay-reading.measurement {
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  align-content: center;
+}
+.overlay-surface.overlay-reading {
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--overlay-surface-fill);
+}
+.overlay-reading[data-critical='true'] {
+  color: var(--color-destructive);
+}
+.overlay-reading.measurement[data-warning='true'] .measurement-value {
+  color: var(--color-warning);
+}
+.overlay-reading-action > div:first-child {
+  height: 100%;
+}
+.overlay-reading-action > button {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  padding-block: 0;
+}
+.overlay-reading-action .measurement {
+  height: auto;
+}
+.overlay-reading-state {
+  flex-shrink: 0;
+}
+
+/* The link is a compact pill sized to its text; every reading fills its cells
+   so a row or column of them lines up. */
+.overlay-surface.overlay-connection {
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: calc(8 * var(--u, 1px));
+}
+/* Digits keep one width, so the pill does not twitch as the delay changes. */
+.overlay-connection .overlay-value {
+  font-variant-numeric: tabular-nums;
+}
+/* The widget gallery centres a pill in its preview. */
+[data-widget-preview] .overlay-surface {
+  margin-inline: auto;
+}
+
+/* Work fills a thin track along the bottom edge. The small widget is only as tall as its text,
+   So any higher track runs through the label and value. */
+.overlay-work {
+  position: relative;
+}
+.overlay-work-track {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  overflow: hidden;
+  background: var(--color-border);
+  pointer-events: none;
+}
+.overlay-work-track > span {
+  display: block;
+  height: 100%;
+}
+
+/* Mode toggles are square icon buttons, tinted when engaged. */
+
+.overlay-controls {
+  display: flex;
+}
+.overlay-control {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-muted-foreground);
+}
+.overlay-control-icon {
+  display: inline-flex;
+  width: min(calc(20 * var(--u, 1px)), 70%);
+  aspect-ratio: 1;
+}
+.overlay-controls .overlay-control {
+  border-radius: 3px;
+}
+.overlay-control + .overlay-control {
+  border-left: 1px solid var(--color-border);
+}
+.overlay-reading-action:hover,
+.overlay-control:hover {
+  background: color-mix(in oklab, var(--color-muted) 25%, transparent);
+}
+.overlay-control[data-pressed] {
+  background: color-mix(in oklab, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+}
+.overlay-mode-state {
+  margin-left: auto;
+  color: var(--color-muted-foreground);
+}
+.overlay-lamp {
+  --lamp: var(--instrument-active);
+  flex-shrink: 0;
+  display: inline-block;
+  width: calc(6 * var(--u, 1px));
+  height: calc(6 * var(--u, 1px));
+  border: 1px solid currentcolor;
+  border-radius: 1px;
+}
+.overlay-lamp[data-tone='critical'] {
+  --lamp: var(--color-destructive);
+}
+.overlay-lamp[data-lit],
+.overlay-control[data-pressed] .overlay-lamp,
+[data-holding='true'] > .overlay-lamp {
+  border-color: var(--lamp);
+  background: var(--lamp);
+}
+
+/* Unavailable built-in readings keep their full footprint. */
+
+.legacy-unavailable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  min-width: 0;
+  gap: calc(4 * var(--u, 1px));
+  padding: 2px calc(5 * var(--u, 1px));
+}
+.legacy-unavailable > .measurement {
+  width: 100%;
+}
+.legacy-unavailable .overlay-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.legacy-unavailable .overlay-value {
+  flex-shrink: 0;
+  font-size: calc(11px * var(--widget-text-scale, 1));
+  color: var(--color-muted-foreground);
+}
+.legacy-unavailable[data-kind='mode'] {
+  justify-content: flex-start;
+  gap: calc(7 * var(--u, 1px));
+  padding: 0 calc(10 * var(--u, 1px));
+  font-size: calc(12px * var(--widget-text-scale, 1));
+}
+.legacy-unavailable[data-kind='mode'] .overlay-label {
+  font-size: calc(12px * var(--widget-text-scale, 1));
+  color: var(--color-muted-foreground);
+}
+.legacy-unavailable[data-kind='mode'][data-reading-state='stale'] .overlay-mode-state {
+  color: var(--color-warning);
+}
+.legacy-unavailable[data-kind='diagram'] {
+  position: relative;
+  display: block;
+  padding: calc(6 * var(--u, 1px)) calc(8 * var(--u, 1px));
+}
+.legacy-dial {
+  position: absolute;
+  inset: 14%;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--color-border);
+  border-radius: 50%;
+  color: var(--color-muted-foreground);
+  font-size: calc(12px * var(--widget-text-scale, 1));
+}
+.legacy-unavailable[data-kind='diagram'][data-reading-state='stale'] .legacy-dial {
+  color: var(--color-warning);
+}
+/* Guards use actual type size even inside a transformed attitude slot. */
+[data-widget-content] > div:has(> .legacy-unavailable) {
+  width: 100% !important;
+  height: 100% !important;
+  left: 0 !important;
+  top: 0 !important;
+  transform: none !important;
+}
+
+/* Capability and action widgets */
 
 .overlay-capability,
 .overlay-action-widget {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(6 * var(--u, 1px));
   overflow: hidden;
-  padding: 0 8px;
+  padding: 0 calc(8 * var(--u, 1px));
 }
 .overlay-capability > .overlay-label:first-child {
   flex: 1;
@@ -244,87 +461,83 @@
   flex-shrink: 0;
 }
 .overlay-capability > .overlay-value[data-text='true'] {
+  flex: 0 1 auto;
   min-width: 0;
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: right;
-}
-.overlay-unit {
-  font-size: 10px;
-  font-weight: 400;
-  color: var(--color-muted-foreground);
-}
-.overlay-capability[data-display='badge'] {
-  border-radius: 999px;
 }
 .overlay-capability[data-display='bar'],
 .overlay-capability[data-display='array'] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-content: center;
-  gap: 3px 8px;
-  padding: 4px 8px;
+  gap: calc(3 * var(--u, 1px)) calc(8 * var(--u, 1px));
+  padding: calc(4 * var(--u, 1px)) calc(8 * var(--u, 1px));
 }
-.overlay-capability[data-display='bar'] > .overlay-capability-bar,
-.overlay-array-values {
+.overlay-capability[data-display='bar'] > .overlay-capability-bar {
   grid-column: 1 / -1;
-}
-.overlay-array-values {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px 8px;
-}
-.overlay-array-cell {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-}
-.overlay-array-cell .overlay-value {
-  font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.overlay-array-cell .overlay-label {
-  font-size: 8px;
 }
 .overlay-capability[data-display='verticalBar'] {
   flex-direction: column;
-  gap: 4px;
-  padding: 6px 4px;
+  gap: calc(4 * var(--u, 1px));
+  padding: calc(6 * var(--u, 1px)) calc(4 * var(--u, 1px));
 }
 .overlay-capability[data-display='verticalBar'] > .overlay-label:first-child {
   flex: 0 0 auto;
   max-width: 100%;
 }
 .overlay-capability[data-display='verticalBar'] > .overlay-value {
-  font-size: 10px;
   max-width: 100%;
   overflow: hidden;
+  font-size: calc(14px * var(--widget-text-scale, 1));
   text-overflow: ellipsis;
 }
-.overlay-reading-state {
-  flex-shrink: 0;
+.overlay-array-values {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(4 * var(--u, 1px)) calc(8 * var(--u, 1px));
+}
+.overlay-array-cell {
+  display: flex;
+  align-items: baseline;
+  gap: calc(6 * var(--u, 1px));
+  min-width: 0;
+}
+.overlay-array-cell .overlay-value {
+  overflow: hidden;
+  font-size: calc(14px * var(--widget-text-scale, 1));
+  text-overflow: ellipsis;
+}
+.overlay-array-cell .overlay-label {
+  font-size: calc(10px * var(--widget-text-scale, 1));
 }
 .overlay-capability-light {
   flex-shrink: 0;
-  color: var(--color-primary);
+  display: flex;
+  color: var(--instrument-active);
   transition: opacity 150ms linear;
 }
+.overlay-capability-light > .overlay-lamp {
+  --lamp: currentcolor;
+}
 .overlay-capability-light[data-warning='warningYellow'] {
-  color: #facc15;
+  color: var(--instrument-warning);
 }
 .overlay-capability-light[data-warning='warningRed'] {
-  color: #ef4444;
+  color: var(--instrument-critical);
+}
+.overlay-capability-light[data-active='false'] {
+  color: var(--color-muted-foreground);
 }
 .overlay-capability-bar {
   display: flex;
   width: 100%;
-  height: 8px;
-  background: #80808060;
-  border-radius: 2px;
+  height: calc(6 * var(--u, 1px));
   overflow: hidden;
+  border-radius: 1px;
+  background: var(--color-border);
 }
 .overlay-capability-bar > span {
   display: block;
@@ -334,7 +547,7 @@
 .overlay-capability-bar[data-vertical='true'] {
   /* Share the column with the caption instead of pushing it out of the widget. */
   flex: 1;
-  width: 8px;
+  width: calc(6 * var(--u, 1px));
   height: auto;
   min-height: 0;
   align-items: end;
@@ -343,24 +556,130 @@
   width: 100%;
 }
 .overlay-action-widget {
-  cursor: pointer;
   justify-content: center;
+  padding: 2px calc(8 * var(--u, 1px));
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+.overlay-action-icon {
+  flex-shrink: 0;
+  width: calc(18 * var(--u, 1px));
+  height: calc(18 * var(--u, 1px));
+}
+.overlay-action-label {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+/* Custom action buttons answer like the built-in ones: they lift on hover,
+   light up while held, and stay lit for as long as their action is running. */
+.overlay-action-widget {
+  transition:
+    background-color 120ms,
+    color 120ms,
+    border-color 120ms;
+}
+.overlay-action-widget:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-foreground) 12%, var(--overlay-surface-fill));
 }
 .overlay-action-widget[data-running='true'] {
-  color: var(--color-primary);
-  background: color-mix(in oklab, var(--color-primary) 12%, var(--overlay-surface-fill));
+  border-color: var(--instrument-engaged);
+  background: color-mix(in srgb, var(--instrument-engaged) 22%, var(--overlay-surface-fill));
+  color: var(--instrument-engaged);
 }
-.overlay-action-widget:active {
-  background: color-mix(in oklab, var(--color-primary) 30%, transparent);
+.overlay-action-widget[data-held='true'],
+.overlay-action-widget:active:not(:disabled) {
+  border-color: var(--instrument-engaged);
+  background: color-mix(in srgb, var(--instrument-engaged) 40%, var(--overlay-surface-fill));
+  color: var(--color-foreground);
+}
+.overlay-action-widget:focus-visible,
+.overlay-control:focus-visible {
+  outline: 2px solid var(--instrument-engaged);
+  outline-offset: 1px;
+}
+.overlay-control {
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+.overlay-control:active {
+  background: color-mix(in srgb, var(--instrument-engaged) 32%, var(--overlay-surface-fill));
 }
 .overlay-action-widget:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.overlay-capability-light[data-active='false'] {
-  color: var(--color-muted-foreground);
+/* Compact widgets */
+
+@container (max-width: 120px) {
+  .overlay-reading {
+    gap: 2px;
+    padding-inline: 2px;
+  }
+  [data-widget-type^='thrusterRpm'] .overlay-unit {
+    display: none;
+  }
 }
+@container (max-width: 110px) {
+  [data-widget-type^='thrusterRpm'] .measurement-unit {
+    display: none;
+  }
+}
+
+/* Instruments share the scene's dark-cockpit material wherever they appear:
+   over the camera, in the layout editor and in the widget gallery. */
+
+.camera-instruments {
+  padding: max(0px, calc(var(--safe-top) - var(--camera-top, 0px)))
+    max(0px, calc(var(--safe-right) - var(--camera-right, 0px)))
+    max(0px, calc(var(--safe-bottom) - var(--camera-bottom, 0px)))
+    max(0px, calc(var(--safe-left) - var(--camera-left, 0px)));
+}
+.instrument-material {
+  --muted-foreground: var(--scene-muted);
+  --color-background: var(--scene-background);
+  --color-foreground: var(--scene-foreground);
+  --color-muted-foreground: var(--scene-muted);
+  --color-border: var(--scene-line);
+  --color-muted: var(--scene-surface);
+  --color-primary: var(--scene-foreground);
+  --color-destructive: var(--instrument-critical);
+  --color-warning: var(--instrument-warning);
+  color: var(--scene-foreground);
+}
+.instrument-material .overlay-surface {
+  --overlay-surface-fill: var(--scene-surface);
+  border-color: color-mix(in srgb, var(--scene-line) 45%, transparent);
+  border-radius: 4px;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.instrument-material .overlay-controls,
+.instrument-material
+  .overlay-action-widget:not([data-running='true'], [data-held='true'], :active) {
+  border-color: var(--scene-line);
+}
+.instrument-material .overlay-label,
+.instrument-material .overlay-unit {
+  font-size: calc(11px * var(--widget-text-scale, 1));
+}
+/* Dark-cockpit modes: the state dot is lit when engaged; nothing else glares. */
+.instrument-material .overlay-controls .overlay-control {
+  border-radius: 1px;
+}
+/* An engaged mode turns blue, so on and off differ by more than brightness. */
+.instrument-material .overlay-control[data-pressed] {
+  background: color-mix(in srgb, var(--instrument-engaged) 22%, var(--scene-surface));
+  color: var(--instrument-engaged);
+  box-shadow: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .overlay-capability-light {
     transition: none;

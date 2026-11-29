@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createListCollection } from '@ark-ui/solid/collection';
+import { createListCollection } from '@manafishrov/ui';
 import {
   Select,
   SelectContent,

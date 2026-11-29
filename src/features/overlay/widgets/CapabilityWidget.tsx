@@ -14,7 +14,7 @@ import {
   formatUnit,
   normalisedLevel,
 } from './capabilityDisplay';
-import { readingStateLabel, useReadingFreshness } from './readingFreshness';
+import { compactStateLabel, readingStateLabel, useReadingFreshness } from './readingFreshness';
 
 const SECOND_MS = 1000;
 const DEFAULT_DECAY = 0.5;
@@ -95,7 +95,7 @@ const ReadingValue: Component<ValueProps> = (props) => {
               (1 - INACTIVE_OPACITY) * (props.display === 'ping' ? Number(ping()) : level()),
           }}
         >
-          <Show when={warning()} fallback={<span class='block size-2 rounded-full bg-current' />}>
+          <Show when={warning()} fallback={<span class='overlay-lamp' data-lit='' />}>
             <WarningIcon class='size-3' />
           </Show>
         </span>
@@ -106,7 +106,9 @@ const ReadingValue: Component<ValueProps> = (props) => {
       >
         {formatReading(props.value)}
         <Show when={typeof props.value === 'number'}>
-          <span class='overlay-unit'>{formatUnit(props.unit)}</span>
+          <span class='overlay-unit' data-tight={formatUnit(props.unit) === '°'}>
+            {formatUnit(props.unit)}
+          </span>
         </Show>
       </span>
       <ReadingBar {...props} />
@@ -221,7 +223,7 @@ export const CapabilityWidget: Component<{ widget: OverlayWidget }> = (props) =>
           when={reading.ready()}
           fallback={
             <span class='overlay-label overlay-reading-state'>
-              {readingStateLabel(reading.freshness.state())}
+              {compactStateLabel(reading.freshness.state())}
             </span>
           }
         >

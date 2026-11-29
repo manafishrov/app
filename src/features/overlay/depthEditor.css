@@ -1,0 +1,67 @@
+/* The target depth editor. */
+.depth-adjustment {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  max-height: min(
+    var(--available-height, calc(var(--available-viewport-height) - 1.5rem)),
+    calc(var(--available-viewport-height) - 1.5rem)
+  );
+  padding: 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 8px 24px #0004;
+}
+.depth-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.depth-editor-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.depth-editor-input {
+  height: var(--hit);
+}
+.depth-adjustment [data-slot='number-input-increment-trigger'],
+.depth-adjustment [data-slot='number-input-decrement-trigger'] {
+  position: static;
+  min-height: var(--hit);
+  min-width: var(--hit);
+}
+.depth-adjustment input {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.depth-editor-footer {
+  display: flex;
+  gap: 0.375rem;
+  justify-content: flex-end;
+}
+.depth-editor-footer > button {
+  min-height: var(--hit);
+  margin: 0;
+}
+.depth-editor-primary {
+  flex: 1;
+}
+
+/* Older Android WebViews do not resize visualViewport for the IME. Keep the
+   editor and Done in the reported visible area while the scene stays full size. */
+html[data-native-keyboard] .depth-positioner {
+  position: fixed !important;
+  top: max(0.5rem, var(--safe-top)) !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+}
+html[data-native-keyboard] .depth-adjustment {
+  max-height: calc(var(--available-viewport-height) - max(0.5rem, var(--safe-top)) - 0.5rem);
+}

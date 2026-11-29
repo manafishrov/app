@@ -2,16 +2,24 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  createDefaultOverlayLayout,
+  createOverlayPresets,
+  createViewingOverlayLayout,
+} from './overlayDefaults';
+import {
   addWidget,
   clampWidget,
   createWidgetId,
   findFreeCell,
   getActiveLayout,
+  getLayoutChoices,
   moveWidget,
   normaliseLayout,
   removeWidget,
   replaceLayout,
+  resetLayout,
   resizeWidget,
+  selectLayout,
   updateWidget,
 } from './overlayLayout';
 import {
@@ -27,7 +35,8 @@ vi.mock('@/lib/log', () => ({ logWarn: vi.fn() }));
 
 const widget = (overrides: Partial<OverlayWidget> = {}): OverlayWidget => ({
   id: 'battery',
-  type: OverlayWidgetType.batteryLevel,
+  // Any one-line reading will do; the id is only a name.
+  type: OverlayWidgetType.thrusterRpm1,
   column: 1,
   row: 1,
   columnSpan: 2,
@@ -182,7 +191,7 @@ describe('normaliseLayout', () => {
   it('fits unsupported sizes and clamps placements inside the current grid', () => {
     const invalid = layout([widget({ column: 999, row: 999 })]);
     const result = normaliseLayout(invalid);
-    expect(result.widgets).toMatchObject([{ column: 55, row: 47, columnSpan: 10, rowSpan: 2 }]);
+    expect(result.widgets).toMatchObject([{ column: 57, row: 47, columnSpan: 8, rowSpan: 2 }]);
     expect(normaliseLayout(result)).toEqual(result);
   });
 
@@ -196,5 +205,68 @@ describe('normaliseLayout', () => {
       options: { sourceId: 'rov.regulatorAutoTuning.start', display: 'button' },
     });
     expect(normaliseLayout(layout([kept, removed])).widgets).toEqual([kept]);
+  });
+});
+
+const [undef] = [] as undefined[];
+const presets = createOverlayPresets({ piloting: 'Piloting', viewing: 'Viewing' });
+const custom = { ...layout([widget({ options: { label: 'Mine' } })]), id: 'dive', name: 'Dive' };
+// An existing user: an edited full layout under the factory id, plus their own.
+const edited = { ...layout([widget({ column: 30 })]), name: 'My default' };
+const existing = { activeLayoutId: 'default', layouts: [edited, custom] };
+
+describe('selectLayout', () => {
+  const snapshot = structuredClone(existing);
+
+  it('lists stored layouts first and offers only the presets not yet saved', () => {
+    expect(getLayoutChoices(existing, presets).map(({ id, name }) => [id, name])).toEqual([
+      ['default', 'My default'],
+      ['dive', 'Dive'],
+      ['viewing', 'Viewing'],
+    ]);
+  });
+
+  it('adds a missing preset once and leaves every stored layout untouched', () => {
+    const selected = selectLayout(existing, 'viewing', presets);
+    expect(selected).toEqual({
+      activeLayoutId: 'viewing',
+      layouts: [...snapshot.layouts, createViewingOverlayLayout('Viewing')],
+    });
+    expect(existing).toEqual(snapshot);
+
+    const again = selectLayout(
+      { activeLayoutId: 'default', layouts: selected === undef ? [] : selected.layouts },
+      'viewing',
+      presets,
+    );
+    expect(again).toEqual(selected);
+  });
+
+  it('uses a stored layout over the preset with the same id', () => {
+    const selected = selectLayout({ ...existing, activeLayoutId: 'dive' }, 'default', presets);
+    expect(selected).toEqual({ ...existing, activeLayoutId: 'default' });
+    expect(selected === undef ? undef : selected.layouts[0]).toBe(edited);
+  });
+
+  it('ignores the active layout and unknown ids', () => {
+    expect(selectLayout(existing, 'default', presets)).toBeUndefined();
+    expect(selectLayout(existing, 'missing', presets)).toBeUndefined();
+    // A stale active id resolves to the first layout, which is then already active.
+    expect(
+      selectLayout({ ...existing, activeLayoutId: 'gone' }, 'default', presets),
+    ).toBeUndefined();
+  });
+});
+
+describe('resetLayout', () => {
+  it('resets each factory layout to its own preset and others to the full one', () => {
+    const full = createDefaultOverlayLayout('');
+    const piloting = { ...createViewingOverlayLayout('Cockpit'), widgets: [] };
+    expect(resetLayout(piloting, presets, full)).toEqual(createViewingOverlayLayout('Cockpit'));
+    expect(resetLayout(edited, presets, full)).toEqual(createDefaultOverlayLayout('My default'));
+    expect(resetLayout(custom, presets, full)).toEqual({
+      ...createDefaultOverlayLayout('Dive'),
+      id: 'dive',
+    });
   });
 });

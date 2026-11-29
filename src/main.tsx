@@ -2,7 +2,7 @@ import { toast } from '@manafishrov/ui/toaster';
 import { RouterProvider, createRouter } from '@tanstack/solid-router';
 import { render } from 'solid-js/web';
 
-import { isAndroid, isMobile } from '@/lib/platform';
+import { isMobile } from '@/lib/platform';
 import { routeTree } from '@/routeTree.gen';
 import '@/styles.css';
 
@@ -18,11 +18,6 @@ if (isMobile) {
     left: 'calc(50vw - 12rem)',
     right: 'calc(50vw - 12rem)',
   };
-}
-
-// Lets styles.css ignore the camera cutout in the piloting view.
-if (isAndroid) {
-  document.documentElement.dataset['platform'] = 'android';
 }
 
 /**

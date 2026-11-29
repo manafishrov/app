@@ -27,9 +27,11 @@ const RecordingIndicator: Component = () => {
       return;
     }
 
-    const interval = setInterval(() => {
+    const updateElapsed = (): void => {
       setElapsed(Math.floor(getDuration() / MS_PER_SECOND));
-    }, MS_PER_SECOND);
+    };
+    updateElapsed();
+    const interval = setInterval(updateElapsed, MS_PER_SECOND);
 
     onCleanup(() => {
       clearInterval(interval);
@@ -44,7 +46,7 @@ const RecordingIndicator: Component = () => {
       }
     >
       <span class='flex items-center gap-2'>
-        <span class='size-1.5 rounded-full bg-destructive' />
+        <span class='overlay-lamp' data-lit='' data-tone='critical' aria-hidden='true' />
         <span class='overlay-value'>{formatTime(elapsed())}</span>
       </span>
     </div>

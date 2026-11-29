@@ -50,3 +50,17 @@ it('never deletes a CSV before confirmation, including when the dialog is cancel
       });
     });
 });
+
+it('explains a failed listing in plain words instead of printing the raw error', () => {
+  api.list.mockRejectedValue(new Error('[{"code":"invalid_type"}]'));
+  const root = document.createElement('div');
+  document.body.append(root);
+  cleanups.push(render(() => <CsvLoggingPage />, root));
+  return vi.waitFor(() => {
+    expect(root.querySelector('[role="alert"]')).toHaveProperty(
+      'textContent',
+      "Couldn't load the ROV's CSV files. Refresh to try again.",
+    );
+    expect(root.textContent).not.toContain('invalid_type');
+  });
+});

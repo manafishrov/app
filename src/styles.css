@@ -1,22 +1,81 @@
 @import 'tailwindcss';
 @import '@manafishrov/ui/theme';
+@import './features/header/header.css';
+@import './features/cockpit/cockpit.css';
+@import './features/touchControls/touchControls.css';
+@import './features/overlay/depthEditor.css';
+@import './features/settings/settings.css';
+@import './features/feedback/feedback.css';
+@import './features/theme/themeEditor.css';
 
+:root {
+  /* Surfaces drawn over the camera image. Themes set these along with the app colours. */
+  --instrument: #ffffff;
+  --instrument-foreground: #18181b;
+  --instrument-muted: #52525b;
+  --instrument-background: #f1f1f3;
+  --instrument-border: #a1a1aa;
+  --instrument-warning: #875b12;
+  --instrument-critical: #b73832;
+  --instrument-label: var(--muted-foreground);
+  --scene-background: var(--instrument-background);
+  --scene-foreground: var(--instrument-foreground);
+  /* Labels and units over video: dimmer than values, but close enough to read at a glance. */
+  --scene-muted: color-mix(in srgb, var(--instrument-muted) 45%, var(--instrument-foreground));
+  /* Instruments let the picture show through, blurred, so they read as part of the scene. */
+  --scene-surface: color-mix(in srgb, var(--instrument) 72%, transparent);
+  --scene-line: var(--instrument-border);
+  --scene-text-shadow: 0 1px 2px #fffb;
+  /* Engaged modes and live links. One colour, used only for lamps. */
+  --instrument-active: #1f8a52;
+  /* A mode that is switched on takes the theme's focus colour; lamps report a state. */
+  --instrument-engaged: var(--ring);
+  --health-ok: var(--instrument-active);
+  --health-warning: var(--instrument-warning);
+  --health-fault: var(--instrument-critical);
+  --cockpit-gap: 0.5rem;
+  --touch-min: 2.75rem;
+  /* Compact hit size for a mouse; touch keeps the 44px minimum. */
+  --hit: 2rem;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --available-viewport-height: min(
+    var(--visual-viewport-height, 100dvh),
+    calc(100dvh - var(--keyboard-height, 0px))
+  );
+}
+
+.dark {
+  --instrument: #18181b;
+  --instrument-foreground: #fafafa;
+  --instrument-muted: #b4b4bd;
+  --instrument-background: #09090b;
+  --instrument-border: #5a5a63;
+  --instrument-warning: #e8bb68;
+  --instrument-critical: #f28c7e;
+  --scene-text-shadow: 0 1px 2px #000b;
+  --instrument-active: #5fcf8e;
+}
+@media (pointer: coarse) {
+  :root {
+    --hit: var(--touch-min);
+  }
+}
 html {
   touch-action: pan-x pan-y;
 }
-
-/* Insets the piloting view keeps clear of. On Android it runs under the
-   camera cutout so the picture and controls use the whole screen. */
-:root {
-  --main-inset-top: env(safe-area-inset-top);
-  --main-inset-right: env(safe-area-inset-right);
-  --main-inset-bottom: env(safe-area-inset-bottom);
-  --main-inset-left: env(safe-area-inset-left);
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
 }
-
-[data-platform='android'] {
-  --main-inset-top: 0px;
-  --main-inset-right: 0px;
-  --main-inset-bottom: 0px;
-  --main-inset-left: 0px;
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
 }

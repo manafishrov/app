@@ -6,7 +6,6 @@ import { rovTelemetryStore } from '@/stores/rovTelemetry';
 import { useOverlayContentVisible } from './OverlayPreview';
 
 const MAX_PERCENTAGE = 100;
-const GREEN_HUE = 120;
 
 const WorkIndicator: Component = () => {
   const isVisible = useOverlayContentVisible();
@@ -14,7 +13,9 @@ const WorkIndicator: Component = () => {
     Math.min(MAX_PERCENTAGE, Math.max(0, rovTelemetryStore.workIndicatorPercentage));
   return (
     <div
-      class={isVisible() ? 'overlay-surface overlay-reading relative overflow-hidden' : 'hidden'}
+      class={
+        isVisible() ? 'overlay-surface overlay-reading overlay-work overflow-hidden' : 'hidden'
+      }
       role='meter'
       aria-label={m.overlay_widget_work_indicator()}
       aria-valuemin={0}
@@ -23,13 +24,15 @@ const WorkIndicator: Component = () => {
     >
       <span class='overlay-label'>{m.overlay_work_short()}</span>
       <span class='overlay-value'>{percentage().toFixed(0)}%</span>
-      <span
-        class='pointer-events-none absolute bottom-0 left-0 h-0.5'
-        style={{
-          width: `${percentage()}%`,
-          'background-color': `hsl(${GREEN_HUE * (1 - percentage() / MAX_PERCENTAGE)} 70% 45%)`,
-        }}
-      />
+      <span class='overlay-work-track' aria-hidden='true'>
+        {/* The theme's active colour when idle, blending to its critical colour at full effort. */}
+        <span
+          style={{
+            width: `${percentage()}%`,
+            'background-color': `color-mix(in oklab, var(--instrument-critical) ${percentage()}%, var(--instrument-active))`,
+          }}
+        />
+      </span>
     </div>
   );
 };
