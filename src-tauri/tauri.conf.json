@@ -38,7 +38,11 @@
         "center": true,
         "visible": false,
         "width": 300,
-        "height": 168
+        "height": 168,
+        "minWidth": 300,
+        "minHeight": 168,
+        "maxWidth": 300,
+        "maxHeight": 168
       }
     ],
     "security": {
