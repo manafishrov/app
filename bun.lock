@@ -14,7 +14,7 @@
         "@codemirror/state": "6.7.6",
         "@codemirror/view": "6.43.15",
         "@lezer/highlight": "1.2.5",
-        "@manafishrov/ui": "1.5.16",
+        "@manafishrov/ui": "1.6.0",
         "@tailwindcss/vite": "4.3.3",
         "@tanstack/router-plugin": "1.168.48",
         "@tanstack/solid-form": "1.33.5",
@@ -156,13 +156,9 @@
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
-    "@fontsource-variable/google-sans-code": ["@fontsource-variable/google-sans-code@5.3.2", "", {}, "sha512-kW4RcfoTTObtUWAhlh6hzs8LCDsBNLwVRPqjUIKMkEiabfR3SRGP0Y6erFKd9k1yaRppTSCLSVkxhPKpEW3QPg=="],
+    "@fontsource-variable/geist": ["@fontsource-variable/geist@5.3.0", "", {}, "sha512-j0m+vLQuG5XAYoHtGCVu0spvlGreR3EzpECUVzkFmI1mTVnAO38l/NEPDCFgZ177JxzYJCLSmTQibIiYPilGrA=="],
 
-    "@fontsource-variable/google-sans-flex": ["@fontsource-variable/google-sans-flex@5.3.2", "", {}, "sha512-y7k6vuO6ib6GdOns4Da7NungIK7W5PXblS+ObXyaHPcKNKNSmJrEFMzsMsIL2SINGjV3+knXzyGnyfcj4X44qw=="],
-
-    "@fontsource/chakra-petch": ["@fontsource/chakra-petch@5.3.0", "", {}, "sha512-QZvbM/q2R6n1pg2x+TJPftZmBNS+ADU37L4Z4L/6UJIz+JZ/SRaEf8usPFRiP7Ht28sIideMu/Bm1SnGlSrwNw=="],
-
-    "@fontsource/rajdhani": ["@fontsource/rajdhani@5.3.0", "", {}, "sha512-oBJgSIibWJvVBKseme1JczqPLoDHN97LHti4uh0LjfcJqQoVmnQQlRKIpEjTJV559rmVQ6qbVZZwKwk2wkBTtw=="],
+    "@fontsource-variable/geist-mono": ["@fontsource-variable/geist-mono@5.3.0", "", {}, "sha512-vBbuwDEo9AkrqADMXOrlAR3DFcJi4/JxeuU43FoiQERnNwsfXNnvxvReZG02cQKmyk4DZkZdBZX3oTDvy2zBAw=="],
 
     "@iconify-json/material-symbols": ["@iconify-json/material-symbols@1.2.96", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-o+qGm+yczwBRKeYJlsv49o8PV1otMmVd90opcokpWw7wsIpR1JfTjUMEBXIlgdRZLosepXX2xWcVe7ydJmcWXg=="],
 
@@ -200,7 +196,7 @@
 
     "@lix-js/sdk": ["@lix-js/sdk@0.20.1", "", { "dependencies": { "@bytecodealliance/jco-transpile": "0.13.0", "binaryen": "130.0.0", "fflate": "^0.8.3" } }, "sha512-oscOFP8Cr1My6Wh2KVYC9+aJ1mHs+d7vnD+7PPJaA4L+Y1FR37Sm99SrFGfvUizaj/XtRi2GlDF2IOFt9iXMNQ=="],
 
-    "@manafishrov/ui": ["@manafishrov/ui@1.5.16", "", { "dependencies": { "@ark-ui/solid": "5.39.3", "@fontsource-variable/google-sans-code": "5.3.2", "@fontsource-variable/google-sans-flex": "5.3.2", "@fontsource/chakra-petch": "5.3.0", "@fontsource/rajdhani": "5.3.0", "tailwind-merge": "3.7.0", "tailwind-variants": "3.3.1" }, "peerDependencies": { "@iconify-json/material-symbols": "^1.2.9", "@tanstack/solid-form": "^1.28.0", "@tanstack/solid-router": "^1.162.1", "solid-js": "^1.9.0", "tailwindcss": "^4.0.0", "unplugin-icons": "^23.0.1 || ^24.0.0" } }, "sha512-sd2VduALCuOInWmcO0ikQtZtUlR4+kr4l9i25nQXBs+G/IOEP+qZNyp1PTFXZIXZPw28BjoYpJ5uqXVY6NyFbg=="],
+    "@manafishrov/ui": ["@manafishrov/ui@1.6.0", "", { "dependencies": { "@ark-ui/solid": "5.39.3", "@fontsource-variable/geist": "5.3.0", "@fontsource-variable/geist-mono": "5.3.0", "tailwind-merge": "3.7.0", "tailwind-variants": "3.3.1" }, "peerDependencies": { "@iconify-json/material-symbols": "^1.2.9", "@tanstack/solid-form": "^1.28.0", "@tanstack/solid-router": "^1.162.1", "solid-js": "^1.9.0", "tailwindcss": "^4.1.0", "unplugin-icons": "^23.0.1 || ^24.0.0" } }, "sha512-PRaVC8GeRWI3rrzeBq/natW6ke367819efPUQZyTSuZpFhTLpvjd/SHww2TvR9VKtc/FmJaMnm9OB1yZsF+sEw=="],
 
     "@marijn/find-cluster-break": ["@marijn/find-cluster-break@1.0.4", "", {}, "sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ=="],
 
