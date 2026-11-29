@@ -15,6 +15,7 @@ export const MODEL_PARTS: readonly ModelPart[] = Object.values(ModelPart);
 export const PrintMaterial = {
   pla: 'pla',
   petg: 'petg',
+  abs: 'abs',
   resin: 'resin',
 } as const;
 
@@ -28,7 +29,7 @@ export type ModelAppearance = { parts: Record<ModelPart, ModelPartAppearance> };
 
 export type FilamentColor = { name: string; hex: string };
 
-/** Bambu Lab PLA Basic colours, so a chosen colour can be bought and printed. */
+/** Bambu Lab PLA Basic colours, so a chosen colour can be bought; other materials use the same swatches. */
 export const FILAMENT_COLORS: readonly FilamentColor[] = [
   { name: 'Jade White', hex: '#FFFFFF' },
   { name: 'Beige', hex: '#F7E6DE' },

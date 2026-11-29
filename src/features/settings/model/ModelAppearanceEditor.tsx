@@ -37,6 +37,7 @@ const PART_LABELS: Record<ModelPart, { title: () => string; description: () => s
 const MATERIAL_LABELS: Record<PrintMaterial, () => string> = {
   pla: m.model_material_pla,
   petg: m.model_material_petg,
+  abs: m.model_material_abs,
   resin: m.model_material_resin,
 };
 

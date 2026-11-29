@@ -21,7 +21,7 @@ describe('propeller rotors by thruster identifier', () => {
   it('finds rotors by name and leaves missing ones empty', () => {
     const model = new Group();
     const rotor = new Object3D();
-    rotor.name = 'thruster_rear_right_vertical_rotor';
+    rotor.name = 'thruster_front_left_vertical_rotor';
     model.add(rotor);
     const rotors = findRotors(model);
     expect(rotors[2]).toBe(rotor);

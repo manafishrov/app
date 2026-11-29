@@ -503,6 +503,7 @@
   "model_material_label": "Material",
   "model_material_pla": "PLA",
   "model_material_petg": "PETG",
+  "model_material_abs": "ABS",
   "model_material_resin": "Resin",
   "model_color_label": "Filament colour",
   "model_reset": "Reset to default",

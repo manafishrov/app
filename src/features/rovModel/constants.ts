@@ -36,6 +36,7 @@ export const MATERIAL_FINISHES: Record<PrintMaterial, MaterialFinish> = {
     layerHeight: 0.0002,
   },
   petg: { roughness: 0.2, specularIntensity: 0.75, sheen: 0, layerLines: 0.8, layerHeight: 0.0002 },
+  abs: { roughness: 0.58, specularIntensity: 0.4, sheen: 0.15, layerLines: 1, layerHeight: 0.0002 },
   // 0.05 mm resin layers are invisible on a real print.
   resin: { roughness: 0.32, specularIntensity: 0.6, sheen: 0, layerLines: 0, layerHeight: 5e-5 },
 };
