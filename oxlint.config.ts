@@ -73,6 +73,15 @@ export default defineConfig({
     'typescript/consistent-return': 'off',
     'typescript/promise-function-async': 'off',
     'no-useless-return': 'off',
+    // Ark UI is @manafishrov/ui's dependency, not ours; import its primitives through the library.
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          { regex: '^@ark-ui/', message: 'Import Ark UI primitives through @manafishrov/ui.' },
+        ],
+      },
+    ],
   },
   overrides: [
     {

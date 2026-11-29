@@ -1,6 +1,6 @@
 import type { Component, JSXElement } from 'solid-js';
 
-import { createListCollection } from '@ark-ui/solid/collection';
+import { createListCollection } from '@manafishrov/ui';
 import {
   type SelectFieldProps,
   type SliderFieldProps,

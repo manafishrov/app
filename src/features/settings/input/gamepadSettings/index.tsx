@@ -1,6 +1,6 @@
 import type { Accessor, Component } from 'solid-js';
 
-import { createListCollection } from '@ark-ui/solid/collection';
+import { createListCollection } from '@manafishrov/ui';
 import {
   Empty,
   EmptyDescription,

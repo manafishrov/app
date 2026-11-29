@@ -1,4 +1,4 @@
-import type { createListCollection } from '@ark-ui/solid/collection';
+import type { createListCollection } from '@manafishrov/ui';
 import type { JSXElement } from 'solid-js';
 
 export type SelectOption = { value: string; label: string };

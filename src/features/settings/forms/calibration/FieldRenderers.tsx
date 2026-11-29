@@ -1,6 +1,6 @@
 import type { JSXElement } from 'solid-js';
 
-import { createListCollection } from '@ark-ui/solid/collection';
+import { createListCollection } from '@manafishrov/ui';
 import { withForm } from '@manafishrov/ui/form';
 import {
   Select,
