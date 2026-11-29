@@ -14,7 +14,8 @@
 .feedback-viewport[data-suspended='true'] {
   visibility: hidden;
 }
-.feedback-viewport [data-scope='toast'][data-part='group'] {
+/* Ark positions the group and toasts with inline styles; the !important rules override those. */
+.feedback-viewport .feedback-group {
   position: absolute !important;
   inset: 0 !important;
   width: 100%;
@@ -33,9 +34,8 @@
   padding: 0.625rem;
   border-radius: var(--radius);
   pointer-events: auto;
-  translate: none !important;
-  transform: none !important;
-  scale: none !important;
+  z-index: var(--z-index);
+  opacity: var(--opacity);
   transition: opacity 150ms;
 }
 .feedback-copy {
@@ -61,14 +61,14 @@
   flex: 1;
   min-width: 0;
 }
-.feedback-viewport[data-scene-bound='true'] [data-part='title'] {
+.feedback-viewport[data-scene-bound='true'] .feedback-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
   font-size: 0.75rem;
 }
-.feedback-viewport[data-scene-bound='true'] [data-part='description'] {
+.feedback-viewport[data-scene-bound='true'] .feedback-description {
   display: none;
 }
 .feedback-viewport[data-scene-bound='true'] .feedback-actions {

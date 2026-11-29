@@ -1,8 +1,15 @@
 import type { Accessor, Component } from 'solid-js';
 
-import { Toast, Toaster as ToastGroup, type ToastOptions } from '@ark-ui/solid/toast';
 import { buttonVariants } from '@manafishrov/ui/button';
-import { toast } from '@manafishrov/ui/toaster';
+import {
+  ToastActionTrigger,
+  ToastDescription,
+  ToastGroup,
+  ToastRoot,
+  ToastTitle,
+  toast,
+  type ToastOptions,
+} from '@manafishrov/ui/toaster';
 import { useLocation } from '@tanstack/solid-router';
 import { Portal } from 'solid-js/web';
 
@@ -92,30 +99,30 @@ const regionStyle = (region: Region | null): Record<string, string> =>
     : {};
 
 const FeedbackItem: Component<{ item: Accessor<ToastOptions> }> = (props) => (
-  <Toast.Root class='feedback-card border border-border bg-popover text-popover-foreground shadow-lg'>
+  <ToastRoot class='feedback-card border border-border bg-popover text-popover-foreground shadow-lg'>
     <div class='feedback-copy'>
-      <Toast.Title class='text-sm font-semibold'>{props.item().title}</Toast.Title>
+      <ToastTitle class='feedback-title text-sm font-semibold'>{props.item().title}</ToastTitle>
       <Show when={props.item().description}>
-        <Toast.Description class='mt-1 text-xs text-muted-foreground'>
+        <ToastDescription class='feedback-description mt-1 text-xs text-muted-foreground'>
           {props.item().description}
-        </Toast.Description>
+        </ToastDescription>
       </Show>
     </div>
     <div class='feedback-actions'>
       <Show when={props.item().action}>
         {(action) => (
-          <Toast.ActionTrigger
+          <ToastActionTrigger
             class={buttonVariants({
               variant: 'secondary',
               class: 'min-h-11 min-w-0 flex-1 whitespace-normal',
             })}
           >
             {action().label}
-          </Toast.ActionTrigger>
+          </ToastActionTrigger>
         )}
       </Show>
     </div>
-  </Toast.Root>
+  </ToastRoot>
 );
 export const FeedbackToaster: Component = () => {
   const region = useSceneRegion();
@@ -158,7 +165,9 @@ export const FeedbackToaster: Component = () => {
         data-suspended={suspended()}
         style={regionStyle(region())}
       >
-        <ToastGroup toaster={toast}>{(item) => <FeedbackItem item={item} />}</ToastGroup>
+        <ToastGroup class='feedback-group' toaster={toast}>
+          {(item) => <FeedbackItem item={item} />}
+        </ToastGroup>
       </div>
     </Portal>
   );
