@@ -222,7 +222,14 @@
   }
   .settings-page button:not([role='radio'], .overlay-remove),
   .settings-page input:not([type='checkbox']),
-  .settings-page [data-part='trigger'] {
+  .settings-page
+    :is(
+      [data-slot='select-trigger'],
+      [data-slot='combobox-trigger'],
+      [data-slot='collapsible-trigger'],
+      [data-slot='accordion-trigger'],
+      [data-slot='tabs-trigger']
+    ) {
     min-height: 2.75rem;
   }
   .settings-page input {
@@ -287,6 +294,6 @@
 
 /* Number inputs hold short values; full-width boxes made settings forms read as walls of
    chrome. Descriptions and labels keep the full width. */
-.settings-page [data-scope='number-input'][data-part='root'] {
+.settings-page [data-slot='number-input'] {
   max-width: 10rem;
 }

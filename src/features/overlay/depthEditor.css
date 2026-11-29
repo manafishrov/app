@@ -28,8 +28,8 @@
 .depth-editor-input {
   height: var(--hit);
 }
-.depth-adjustment [data-part='increment-trigger'],
-.depth-adjustment [data-part='decrement-trigger'] {
+.depth-adjustment [data-slot='number-input-increment-trigger'],
+.depth-adjustment [data-slot='number-input-decrement-trigger'] {
   position: static;
   min-height: var(--hit);
   min-width: var(--hit);
