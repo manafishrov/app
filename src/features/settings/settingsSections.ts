@@ -3,18 +3,19 @@ import type { Component, ComponentProps } from 'solid-js';
 
 import BugReportIcon from '~icons/material-symbols/bug-report';
 import BuildIcon from '~icons/material-symbols/build';
-import CodeIcon from '~icons/material-symbols/code';
 import DashboardCustomizeIcon from '~icons/material-symbols/dashboard-customize';
 import Drone2Icon from '~icons/material-symbols/drone-2';
 import ExploreIcon from '~icons/material-symbols/explore';
+import ExtensionIcon from '~icons/material-symbols/extension';
 import FilterCenterFocusIcon from '~icons/material-symbols/filter-center-focus';
 import KeyboardIcon from '~icons/material-symbols/keyboard';
+import LinkIcon from '~icons/material-symbols/link';
 import MemoryIcon from '~icons/material-symbols/memory';
 import PaletteIcon from '~icons/material-symbols/palette';
 import PhotoCameraIcon from '~icons/material-symbols/photo-camera';
+import RouterIcon from '~icons/material-symbols/router';
 import SdCardIcon from '~icons/material-symbols/sd-card';
 import SettingsIcon from '~icons/material-symbols/settings';
-import SettingsEthernetIcon from '~icons/material-symbols/settings-ethernet';
 import SpeedIcon from '~icons/material-symbols/speed';
 import SportsEsportsIcon from '~icons/material-symbols/sports-esports';
 import SystemUpdateAltIcon from '~icons/material-symbols/system-update-alt';
@@ -59,7 +60,7 @@ const APPLICATION_ITEMS = [
     label: (): string => m.settings_application_app_connection(),
     ariaLabel: (): string => m.aria_labels_app_connection_button(),
     to: '/settings/app-connection',
-    Icon: SettingsEthernetIcon,
+    Icon: LinkIcon,
   },
   {
     label: (): string => m.settings_application_detection(),
@@ -122,7 +123,7 @@ const ROV_ITEMS = [
     label: (): string => m.settings_rov_connection(),
     ariaLabel: (): string => m.aria_labels_connection_rov_button(),
     to: '/settings/rov/connection',
-    Icon: SettingsEthernetIcon,
+    Icon: RouterIcon,
   },
 ] as const satisfies readonly SidebarItem[];
 
@@ -131,7 +132,7 @@ const CUSTOM_ACTION_ITEMS = [
     label: (): string => m.custom_action_scripts_title(),
     ariaLabel: (): string => m.custom_action_scripts_title(),
     to: '/settings/rov/custom-actions',
-    Icon: CodeIcon,
+    Icon: ExtensionIcon,
   },
   {
     label: (): string => m.custom_action_scripts_csv_title(),
