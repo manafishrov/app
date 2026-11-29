@@ -2,7 +2,6 @@ package com.manafishrov.mobile
 
 import android.app.Activity
 import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.view.ViewGroup
@@ -97,7 +96,6 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
     // The ROV stops its thrusters when control input stops, so the screen
     // must not sleep while piloting.
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
     WindowCompat.setDecorFitsSystemWindows(window, false)
     window.attributes = window.attributes.apply {
       layoutInDisplayCutoutMode =

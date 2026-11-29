@@ -13,7 +13,7 @@ if (isMobile) {
   // Centred toasts stretch between the side offsets, so keep a 24rem column.
   toast.attrs.placement = 'top';
   toast.attrs.offsets = {
-    top: '1rem',
+    top: 'calc(1rem + env(safe-area-inset-top))',
     bottom: '1rem',
     left: 'calc(50vw - 12rem)',
     right: 'calc(50vw - 12rem)',
