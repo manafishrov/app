@@ -290,15 +290,18 @@
   margin-inline: auto;
 }
 
-/* Work fills a thin track along the bottom of its reading. */
+/* Work fills a thin track along the bottom edge. The small widget is only as tall as its text,
+   So any higher track runs through the label and value. */
+.overlay-work {
+  position: relative;
+}
 .overlay-work-track {
   position: absolute;
-  right: calc(8 * var(--u, 1px));
-  bottom: calc(3 * var(--u, 1px));
-  left: calc(8 * var(--u, 1px));
+  right: 0;
+  bottom: 0;
+  left: 0;
   height: 2px;
   overflow: hidden;
-  border-radius: 1px;
   background: var(--color-border);
   pointer-events: none;
 }

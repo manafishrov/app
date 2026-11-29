@@ -13,7 +13,9 @@ const WorkIndicator: Component = () => {
     Math.min(MAX_PERCENTAGE, Math.max(0, rovTelemetryStore.workIndicatorPercentage));
   return (
     <div
-      class={isVisible() ? 'overlay-surface overlay-reading relative overflow-hidden' : 'hidden'}
+      class={
+        isVisible() ? 'overlay-surface overlay-reading overlay-work overflow-hidden' : 'hidden'
+      }
       role='meter'
       aria-label={m.overlay_widget_work_indicator()}
       aria-valuemin={0}
