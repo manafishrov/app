@@ -108,7 +108,7 @@
   "updater_available_title": "Update Available",
   "updater_available_description": "A new update is available. Do you want to download and install it? Note: Make sure the new update works with your drone firmware before updating.",
   "alerts_app_update_title": "Update app?",
-  "alerts_app_update_description": "It is important to keep both the app and firmware on their latest versions. Running mismatched versions can cause compatibility issues.",
+  "alerts_app_update_description": "The update downloads now and is applied the next time the app starts. The version list shows which firmware each app version works with.",
   "compatibility_warning_title": "Unverified app and firmware versions",
   "compatibility_warning_description": "App {app} has not been verified with firmware {firmware}. Some features may not work. The version lists in Settings show which app and firmware versions work together.",
   "compatibility_warning_dont_show_again": "Don't show again",
