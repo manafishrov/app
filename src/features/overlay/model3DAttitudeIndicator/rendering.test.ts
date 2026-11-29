@@ -21,6 +21,13 @@ vi.mock('three', async (importOriginal) => ({
   WebGLRenderer: vi.fn(function MockRenderer() {
     return renderer;
   }),
+  // oxlint-disable-next-line prefer-arrow-callback -- Three constructs the generator with new
+  PMREMGenerator: vi.fn(function MockGenerator() {
+    return {
+      fromScene: (): { texture: { dispose: () => void } } => ({ texture: { dispose: vi.fn() } }),
+      dispose: vi.fn(),
+    };
+  }),
 }));
 vi.mock('@/lib/log', () => ({ logError: vi.fn() }));
 

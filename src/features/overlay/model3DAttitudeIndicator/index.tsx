@@ -74,7 +74,7 @@ const AttitudeOverlay: Component<{
 );
 
 const Model3DAttitudeIndicator: Component<Model3DAttitudeIndicatorProps> = (props) => {
-  const [gltf] = createResource(() => '/base.glb', loadModel);
+  const [gltf] = createResource(() => '/manafish.glb', loadModel);
   const deltaYaw = (): number =>
     props.autoStabilization ? calculateDeltaYaw(props.desiredYaw, props.yaw) : 0;
 
