@@ -1,10 +1,8 @@
 import type { Component } from 'solid-js';
 
 import { Link } from '@manafishrov/ui/link';
-import VideocamOffIcon from '~icons/material-symbols/videocam-off-outline';
 
 import * as m from '@/paraglide/messages';
-import { connectionStatusStore } from '@/stores/connectionStatus';
 
 import { useVideoSession, type VideoSession } from './Session';
 import { ShutterFlash } from './ShutterFlash';
@@ -26,24 +24,14 @@ const VideoFeedback: Component<{ session: VideoSession; preview: boolean }> = (p
         </p>
       }
     >
-      <div class='camera-feedback' role='status'>
-        <VideocamOffIcon class='size-6' aria-hidden='true' />
-        <strong>{feedbackTitle(props.session)}</strong>
-        <p>
-          {connectionStatusStore.isConnected
-            ? m.cockpit_video_control_online()
-            : m.cockpit_video_control_offline()}
-        </p>
-        <span class='camera-retry-note'>{m.cockpit_video_retry_note()}</span>
-        <Link
-          variant='outline'
-          size='sm'
-          to='/settings/app-connection'
-          aria-label={m.cockpit_connection_settings()}
-        >
-          {m.common_settings()}
-        </Link>
-      </div>
+      <p class='camera-feedback' role='status'>
+        {feedbackTitle(props.session)}
+        <Show when={!props.session.unsupported()}>
+          {'. '}
+          {m.cockpit_video_go_to()}{' '}
+          <Link to='/settings/app-connection'>{m.cockpit_video_connection_settings()}</Link>
+        </Show>
+      </p>
     </Show>
   </Show>
 );

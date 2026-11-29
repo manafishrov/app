@@ -136,37 +136,15 @@ body:has(.cockpit) header > div {
 /* Shown over the camera image while there is no picture. */
 .camera-feedback {
   position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px;
-  border-radius: 4px;
-  background: var(--scene-surface);
+  max-width: calc(100% - 2rem);
+  font-size: 14px;
+  line-height: 20px;
   text-align: center;
-  color: var(--scene-foreground);
+  color: var(--scene-muted);
   z-index: 1;
 }
-.camera-feedback > svg,
-.camera-retry-note {
-  display: none;
-}
-.camera-feedback strong {
-  font-size: 14px;
-  line-height: 18px;
-  font-weight: 550;
-}
-.camera-feedback p {
-  display: none;
-  font-size: 11px;
-  line-height: 15px;
-  color: var(--instrument-muted);
-}
 .camera-feedback a {
-  min-height: var(--touch-min);
-  font-size: 11px;
-  padding-inline: 8px;
-  background: transparent;
   color: var(--scene-foreground);
-  border-color: var(--scene-line);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
