@@ -284,3 +284,9 @@
     margin-bottom: 1rem;
   }
 }
+
+/* Number inputs hold short values; full-width boxes made settings forms read as walls of
+   chrome. Descriptions and labels keep the full width. */
+.settings-page [data-scope='number-input'][data-part='root'] {
+  max-width: 10rem;
+}
