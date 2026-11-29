@@ -25,7 +25,9 @@ const WindowButton: Component<{
     tabIndex={-1}
     onClick={props.onClick}
     disabled={!props.isFocused}
-    class={`relative flex h-3 w-3 items-center justify-center rounded-full transition-colors outline-none ${
+    // The 12px circle is the visual; `before:` grows the hit area to 20×24px, reaching
+    // Halfway into the 8px gap so neighbouring buttons meet without overlapping.
+    class={`relative flex h-3 w-3 items-center justify-center rounded-full transition-colors outline-none before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-[''] ${
       props.isFocused ? `cursor-pointer ${props.focusedColor}` : 'bg-border'
     }`}
     aria-label={props.ariaLabel}
