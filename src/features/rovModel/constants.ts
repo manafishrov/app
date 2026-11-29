@@ -40,7 +40,28 @@ export const MATERIAL_FINISHES: Record<PrintMaterial, MaterialFinish> = {
   // 0.05 mm resin layers are invisible on a real print.
   resin: { roughness: 0.32, specularIntensity: 0.6, sheen: 0, layerLines: 0, layerHeight: 5e-5 },
 };
+/**
+ * Translucent filament scatters most of the light passing through it, so what
+ * is behind shows only as a blurred glow, and the scattered light makes the
+ * part itself glow in its colour. Roughness sets the blur; FDM layers and
+ * infill make it cloudier than resin.
+ */
+export type Translucency = { transmission: number; roughness: number; glow: number };
+
+export const TRANSLUCENCY: Record<PrintMaterial, Translucency> = {
+  pla: { transmission: 0.5, roughness: 0.62, glow: 0.14 },
+  petg: { transmission: 0.6, roughness: 0.5, glow: 0.12 },
+  abs: { transmission: 0.4, roughness: 0.7, glow: 0.14 },
+  resin: { transmission: 0.8, roughness: 0.25, glow: 0.08 },
+};
 /* oxlint-enable no-magic-numbers */
+
+/** Wall thickness and tint depth of translucent parts, in fitted model units. */
+export const TRANSLUCENT_THICKNESS = 0.05;
+export const TRANSLUCENT_ATTENUATION_DISTANCE = 0.8;
+export const TRANSLUCENT_IOR = 1.55;
+/** Base colour of clear filament: a faint milky white. */
+export const TRANSLUCENT_TINT = '#F2F4F5';
 
 export const SHEEN_ROUGHNESS = 0.6;
 export const LINE_WIDTH = 0.0004;

@@ -23,43 +23,53 @@ export type PrintMaterial = (typeof PrintMaterial)[keyof typeof PrintMaterial];
 
 export const PRINT_MATERIALS: readonly PrintMaterial[] = Object.values(PrintMaterial);
 
+/** A filament colour: `#RRGGBB`, or TRANSLUCENT_COLOR for clear filament. */
 export type ModelPartAppearance = { color: string; material: PrintMaterial };
 
 export type ModelAppearance = { parts: Record<ModelPart, ModelPartAppearance> };
 
-export type FilamentColor = { name: string; hex: string };
+export type FilamentColor = { name: string; value: string };
 
-/** Bambu Lab PLA Basic colours, so a chosen colour can be bought; other materials use the same swatches. */
+/** Clear filament, which prints cloudy rather than see-through. */
+export const TRANSLUCENT_COLOR = 'translucent';
+
+export const isTranslucent = (color: string): boolean => color === TRANSLUCENT_COLOR;
+
+/**
+ * Bambu Lab PLA Basic colours, so a chosen colour can be bought, and the one
+ * translucent filament. Other materials use the same swatches.
+ */
 export const FILAMENT_COLORS: readonly FilamentColor[] = [
-  { name: 'Jade White', hex: '#FFFFFF' },
-  { name: 'Beige', hex: '#F7E6DE' },
-  { name: 'Light Gray', hex: '#D1D3D5' },
-  { name: 'Silver', hex: '#A6A9AA' },
-  { name: 'Gray', hex: '#8E9089' },
-  { name: 'Dark Gray', hex: '#545454' },
-  { name: 'Black', hex: '#000000' },
-  { name: 'Yellow', hex: '#F4EE2A' },
-  { name: 'Sunflower Yellow', hex: '#FEC600' },
-  { name: 'Gold', hex: '#E4BD68' },
-  { name: 'Pumpkin Orange', hex: '#FF8E16' },
-  { name: 'Orange', hex: '#FF6A13' },
-  { name: 'Red', hex: '#C12E1F' },
-  { name: 'Maroon Red', hex: '#9D2235' },
-  { name: 'Pink', hex: '#F55A74' },
-  { name: 'Magenta', hex: '#EC008C' },
-  { name: 'Purple', hex: '#5E43B7' },
-  { name: 'Indigo Purple', hex: '#482960' },
-  { name: 'Blue', hex: '#0A2989' },
-  { name: 'Cobalt Blue', hex: '#0056B8' },
-  { name: 'Cyan', hex: '#0086D6' },
-  { name: 'Turquoise', hex: '#00B1B7' },
-  { name: 'Blue Gray', hex: '#5B6579' },
-  { name: 'Bright Green', hex: '#BECF00' },
-  { name: 'Bambu Green', hex: '#00AE42' },
-  { name: 'Mistletoe Green', hex: '#3F8E43' },
-  { name: 'Bronze', hex: '#847D48' },
-  { name: 'Brown', hex: '#9D432C' },
-  { name: 'Cocoa Brown', hex: '#6F5034' },
+  { name: 'Jade White', value: '#FFFFFF' },
+  { name: 'Beige', value: '#F7E6DE' },
+  { name: 'Light Gray', value: '#D1D3D5' },
+  { name: 'Silver', value: '#A6A9AA' },
+  { name: 'Gray', value: '#8E9089' },
+  { name: 'Dark Gray', value: '#545454' },
+  { name: 'Black', value: '#000000' },
+  { name: 'Yellow', value: '#F4EE2A' },
+  { name: 'Sunflower Yellow', value: '#FEC600' },
+  { name: 'Gold', value: '#E4BD68' },
+  { name: 'Pumpkin Orange', value: '#FF8E16' },
+  { name: 'Orange', value: '#FF6A13' },
+  { name: 'Red', value: '#C12E1F' },
+  { name: 'Maroon Red', value: '#9D2235' },
+  { name: 'Pink', value: '#F55A74' },
+  { name: 'Magenta', value: '#EC008C' },
+  { name: 'Purple', value: '#5E43B7' },
+  { name: 'Indigo Purple', value: '#482960' },
+  { name: 'Blue', value: '#0A2989' },
+  { name: 'Cobalt Blue', value: '#0056B8' },
+  { name: 'Cyan', value: '#0086D6' },
+  { name: 'Turquoise', value: '#00B1B7' },
+  { name: 'Blue Gray', value: '#5B6579' },
+  { name: 'Bright Green', value: '#BECF00' },
+  { name: 'Bambu Green', value: '#00AE42' },
+  { name: 'Mistletoe Green', value: '#3F8E43' },
+  { name: 'Bronze', value: '#847D48' },
+  { name: 'Brown', value: '#9D432C' },
+  { name: 'Cocoa Brown', value: '#6F5034' },
+  { name: 'Translucent', value: TRANSLUCENT_COLOR },
 ];
 
 export const createDefaultModelAppearance = (): ModelAppearance => ({
@@ -72,7 +82,7 @@ export const createDefaultModelAppearance = (): ModelAppearance => ({
 });
 
 const partSchema = z.object({
-  color: z.string().regex(/^#[\dA-Fa-f]{6}$/),
+  color: z.union([z.string().regex(/^#[\dA-Fa-f]{6}$/), z.literal(TRANSLUCENT_COLOR)]),
   material: z.enum(PRINT_MATERIALS),
 });
 

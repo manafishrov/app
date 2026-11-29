@@ -1,9 +1,13 @@
 import { BoxGeometry, Color, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { createDefaultModelAppearance, setModelPartAppearance } from '@/stores/modelAppearance';
+import {
+  createDefaultModelAppearance,
+  setModelPartAppearance,
+  TRANSLUCENT_COLOR,
+} from '@/stores/modelAppearance';
 
-import { MATERIAL_FINISHES } from './constants';
+import { MATERIAL_FINISHES, TRANSLUCENCY } from './constants';
 import { applyModelAppearance, applyPrintMaterials } from './printMaterial';
 
 const meshWith = (name: string): Mesh => {
@@ -42,5 +46,31 @@ describe('printed part materials', () => {
       expect(material.color.getHexString()).toBe(new Color('#C12E1F').getHexString());
       expect(material.roughness).toBe(MATERIAL_FINISHES.petg.roughness);
     }
+  });
+});
+
+const printedBody = (): { model: Group; body: Mesh } => {
+  const model = new Group();
+  const body = meshWith('pla_primary');
+  model.add(body);
+  applyPrintMaterials(model);
+  return { model, body };
+};
+
+describe('translucent filament', () => {
+  it('lets cloudy light through only for the translucent colour', () => {
+    const { model, body } = printedBody();
+    applyModelAppearance(
+      model,
+      setModelPartAppearance(createDefaultModelAppearance(), 'body', { color: TRANSLUCENT_COLOR }),
+    );
+    const { material } = body;
+    if (!(material instanceof MeshPhysicalMaterial)) {
+      throw new TypeError('expected a printed material');
+    }
+    expect(material.transmission).toBe(TRANSLUCENCY.pla.transmission);
+    expect(material.roughness).toBeGreaterThan(MATERIAL_FINISHES.pla.roughness);
+    applyModelAppearance(model, createDefaultModelAppearance());
+    expect(material.transmission).toBe(0);
   });
 });

@@ -10,6 +10,7 @@ import * as m from '@/paraglide/messages';
 import {
   createDefaultModelAppearance,
   FILAMENT_COLORS,
+  isTranslucent,
   MODEL_PARTS,
   type ModelAppearance,
   type ModelPart,
@@ -41,12 +42,19 @@ const MATERIAL_LABELS: Record<PrintMaterial, () => string> = {
   resin: m.model_material_resin,
 };
 
-const colorName = (hex: string): string => {
-  const filament = FILAMENT_COLORS.find((color) => color.hex === hex.toUpperCase());
-  return filament ? filament.name : hex;
+const sameColor = (left: string, right: string): boolean =>
+  left.toUpperCase() === right.toUpperCase();
+
+const colorName = (value: string): string => {
+  const filament = FILAMENT_COLORS.find((color) => sameColor(color.value, value));
+  return filament ? filament.name : value;
 };
 
-const ColorSwatches: Component<{ value: string; onChange: (hex: string) => void }> = (props) => (
+/** The translucent swatch looks milky and lets the card show through. */
+const swatchBackground = (value: string): string =>
+  isTranslucent(value) ? 'linear-gradient(135deg, #ffffffe6, #ffffff33)' : value;
+
+const ColorSwatches: Component<{ value: string; onChange: (value: string) => void }> = (props) => (
   <div class='flex flex-col gap-2'>
     <span class='text-sm font-medium'>
       {m.model_color_label()}: <span class='text-muted-foreground'>{colorName(props.value)}</span>
@@ -58,11 +66,11 @@ const ColorSwatches: Component<{ value: string; onChange: (hex: string) => void 
             type='button'
             title={color.name}
             aria-label={color.name}
-            aria-pressed={color.hex === props.value.toUpperCase()}
+            aria-pressed={sameColor(color.value, props.value)}
             class='size-7 rounded-full border border-border shadow-xs transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-background'
-            style={{ 'background-color': color.hex }}
+            style={{ background: swatchBackground(color.value) }}
             onClick={() => {
-              props.onChange(color.hex);
+              props.onChange(color.value);
             }}
           />
         )}

@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 
-import type { ModelAppearance, ModelPartAppearance } from '@/stores/modelAppearance';
+import {
+  isTranslucent,
+  type ModelAppearance,
+  type ModelPartAppearance,
+} from '@/stores/modelAppearance';
 
 import {
   LINE_WIDTH,
@@ -14,6 +18,11 @@ import {
   PRINT_MIN_PERIOD_PX,
   PRINT_VARIATION,
   SHEEN_ROUGHNESS,
+  TRANSLUCENCY,
+  TRANSLUCENT_ATTENUATION_DISTANCE,
+  TRANSLUCENT_IOR,
+  TRANSLUCENT_THICKNESS,
+  TRANSLUCENT_TINT,
 } from './constants';
 
 /*
@@ -191,10 +200,24 @@ const injectPrintSurface = (
 };
 
 /** Colour and finish one printed material; changes apply without recompiling. */
+/** Clear filament is cloudy: blurred light gets through and it glows faintly. */
+const applyTranslucency = (material: PrintMaterial, part: ModelPartAppearance): void => {
+  const translucent = isTranslucent(part.color);
+  const translucency = TRANSLUCENCY[part.material];
+  material.transmission = translucent ? translucency.transmission : 0;
+  material.roughness = translucent
+    ? translucency.roughness
+    : MATERIAL_FINISHES[part.material].roughness;
+  material.emissiveIntensity = translucent ? translucency.glow : 0;
+};
+
 const applyPartAppearance = (material: PrintMaterial, part: ModelPartAppearance): void => {
   const finish = MATERIAL_FINISHES[part.material];
-  material.color.set(part.color);
-  material.roughness = finish.roughness;
+  const color = isTranslucent(part.color) ? TRANSLUCENT_TINT : part.color;
+  material.color.set(color);
+  material.attenuationColor.set(color);
+  material.emissive.set(color);
+  applyTranslucency(material, part);
   material.specularIntensity = finish.specularIntensity;
   material.sheen = finish.sheen;
   material.userData.mfUniforms.mfLayerHeight.value = finish.layerHeight;
@@ -206,6 +229,9 @@ const createPrintMaterial = (source: THREE.Material): PrintMaterial => {
   const material = new THREE.MeshPhysicalMaterial({
     name: source.name,
     metalness: 0,
+    ior: TRANSLUCENT_IOR,
+    thickness: TRANSLUCENT_THICKNESS,
+    attenuationDistance: TRANSLUCENT_ATTENUATION_DISTANCE,
     sheenRoughness: SHEEN_ROUGHNESS,
     sheenColor: new THREE.Color(1, 1, 1),
   });

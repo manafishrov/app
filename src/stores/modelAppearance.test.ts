@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   createDefaultModelAppearance,
+  FILAMENT_COLORS,
+  isTranslucent,
   resolveModelAppearance,
   setModelPartAppearance,
+  TRANSLUCENT_COLOR,
 } from './modelAppearance';
 
 describe('model appearance stored on the ROV', () => {
@@ -33,5 +36,15 @@ describe('model appearance stored on the ROV', () => {
     expect(after.parts.propellers).toEqual({ color: '#0056B8', material: 'pla' });
     expect(after.parts.body).toBe(before.parts.body);
     expect(before.parts.propellers.material).toBe('resin');
+  });
+});
+
+describe('translucent filament', () => {
+  it('is one of the colours a part can have', () => {
+    const resolved = resolveModelAppearance({
+      parts: { accents: { color: TRANSLUCENT_COLOR, material: 'petg' } },
+    });
+    expect(resolved.parts.accents).toEqual({ color: TRANSLUCENT_COLOR, material: 'petg' });
+    expect(FILAMENT_COLORS.filter((color) => isTranslucent(color.value))).toHaveLength(1);
   });
 });
