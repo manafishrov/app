@@ -26,6 +26,7 @@ import { Route as SettingsRovCsvLoggingIndexRouteImport } from './routes/setting
 import { Route as SettingsRovCustomActionsIndexRouteImport } from './routes/settings/rov/custom-actions/index'
 import { Route as SettingsRovFirmwareIndexRouteImport } from './routes/settings/rov/firmware/index'
 import { Route as SettingsRovMcuIndexRouteImport } from './routes/settings/rov/mcu/index'
+import { Route as SettingsRovModelIndexRouteImport } from './routes/settings/rov/model/index'
 import { Route as SettingsRovPowerIndexRouteImport } from './routes/settings/rov/power/index'
 import { Route as SettingsRovRegulatorIndexRouteImport } from './routes/settings/rov/regulator/index'
 import { Route as SettingsRovSystemIndexRouteImport } from './routes/settings/rov/system/index'
@@ -122,6 +123,11 @@ const SettingsRovMcuIndexRoute = SettingsRovMcuIndexRouteImport.update({
   path: '/rov/mcu/',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
+const SettingsRovModelIndexRoute = SettingsRovModelIndexRouteImport.update({
+  id: '/rov/model/',
+  path: '/rov/model/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
 const SettingsRovPowerIndexRoute = SettingsRovPowerIndexRouteImport.update({
   id: '/rov/power/',
   path: '/rov/power/',
@@ -162,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/settings/rov/custom-actions/': typeof SettingsRovCustomActionsIndexRoute
   '/settings/rov/firmware/': typeof SettingsRovFirmwareIndexRoute
   '/settings/rov/mcu/': typeof SettingsRovMcuIndexRoute
+  '/settings/rov/model/': typeof SettingsRovModelIndexRoute
   '/settings/rov/power/': typeof SettingsRovPowerIndexRoute
   '/settings/rov/regulator/': typeof SettingsRovRegulatorIndexRoute
   '/settings/rov/system/': typeof SettingsRovSystemIndexRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByTo {
   '/settings/rov/custom-actions': typeof SettingsRovCustomActionsIndexRoute
   '/settings/rov/firmware': typeof SettingsRovFirmwareIndexRoute
   '/settings/rov/mcu': typeof SettingsRovMcuIndexRoute
+  '/settings/rov/model': typeof SettingsRovModelIndexRoute
   '/settings/rov/power': typeof SettingsRovPowerIndexRoute
   '/settings/rov/regulator': typeof SettingsRovRegulatorIndexRoute
   '/settings/rov/system': typeof SettingsRovSystemIndexRoute
@@ -208,6 +216,7 @@ export interface FileRoutesById {
   '/settings/rov/custom-actions/': typeof SettingsRovCustomActionsIndexRoute
   '/settings/rov/firmware/': typeof SettingsRovFirmwareIndexRoute
   '/settings/rov/mcu/': typeof SettingsRovMcuIndexRoute
+  '/settings/rov/model/': typeof SettingsRovModelIndexRoute
   '/settings/rov/power/': typeof SettingsRovPowerIndexRoute
   '/settings/rov/regulator/': typeof SettingsRovRegulatorIndexRoute
   '/settings/rov/system/': typeof SettingsRovSystemIndexRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/settings/rov/custom-actions/'
     | '/settings/rov/firmware/'
     | '/settings/rov/mcu/'
+    | '/settings/rov/model/'
     | '/settings/rov/power/'
     | '/settings/rov/regulator/'
     | '/settings/rov/system/'
@@ -255,6 +265,7 @@ export interface FileRouteTypes {
     | '/settings/rov/custom-actions'
     | '/settings/rov/firmware'
     | '/settings/rov/mcu'
+    | '/settings/rov/model'
     | '/settings/rov/power'
     | '/settings/rov/regulator'
     | '/settings/rov/system'
@@ -278,6 +289,7 @@ export interface FileRouteTypes {
     | '/settings/rov/custom-actions/'
     | '/settings/rov/firmware/'
     | '/settings/rov/mcu/'
+    | '/settings/rov/model/'
     | '/settings/rov/power/'
     | '/settings/rov/regulator/'
     | '/settings/rov/system/'
@@ -410,6 +422,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof SettingsRovMcuIndexRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
+    '/settings/rov/model/': {
+      id: '/settings/rov/model/'
+      path: '/rov/model'
+      fullPath: '/settings/rov/model/'
+      preLoaderRoute: typeof SettingsRovModelIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
     '/settings/rov/power/': {
       id: '/settings/rov/power/'
       path: '/rov/power'
@@ -457,6 +476,7 @@ interface SettingsRouteRouteChildren {
   SettingsRovCustomActionsIndexRoute: typeof SettingsRovCustomActionsIndexRoute
   SettingsRovFirmwareIndexRoute: typeof SettingsRovFirmwareIndexRoute
   SettingsRovMcuIndexRoute: typeof SettingsRovMcuIndexRoute
+  SettingsRovModelIndexRoute: typeof SettingsRovModelIndexRoute
   SettingsRovPowerIndexRoute: typeof SettingsRovPowerIndexRoute
   SettingsRovRegulatorIndexRoute: typeof SettingsRovRegulatorIndexRoute
   SettingsRovSystemIndexRoute: typeof SettingsRovSystemIndexRoute
@@ -479,6 +499,7 @@ const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
   SettingsRovCustomActionsIndexRoute: SettingsRovCustomActionsIndexRoute,
   SettingsRovFirmwareIndexRoute: SettingsRovFirmwareIndexRoute,
   SettingsRovMcuIndexRoute: SettingsRovMcuIndexRoute,
+  SettingsRovModelIndexRoute: SettingsRovModelIndexRoute,
   SettingsRovPowerIndexRoute: SettingsRovPowerIndexRoute,
   SettingsRovRegulatorIndexRoute: SettingsRovRegulatorIndexRoute,
   SettingsRovSystemIndexRoute: SettingsRovSystemIndexRoute,

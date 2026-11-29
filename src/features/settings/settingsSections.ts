@@ -20,6 +20,7 @@ import SpeedIcon from '~icons/material-symbols/speed';
 import SportsEsportsIcon from '~icons/material-symbols/sports-esports';
 import SystemUpdateAltIcon from '~icons/material-symbols/system-update-alt';
 import TableIcon from '~icons/material-symbols/table-chart';
+import ViewInArIcon from '~icons/material-symbols/view-in-ar';
 
 import { isMobile } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
@@ -112,6 +113,12 @@ const ROV_ITEMS = [
     ariaLabel: (): string => m.aria_labels_view_button(),
     to: '/settings/rov/view',
     Icon: DashboardCustomizeIcon,
+  },
+  {
+    label: (): string => m.settings_rov_model(),
+    ariaLabel: (): string => m.aria_labels_model_button(),
+    to: '/settings/rov/model',
+    Icon: ViewInArIcon,
   },
   {
     label: (): string => m.settings_rov_power(),

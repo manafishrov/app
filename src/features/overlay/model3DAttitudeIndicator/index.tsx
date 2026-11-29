@@ -1,5 +1,12 @@
 import type { Component } from 'solid-js';
 
+import { MODEL_URL } from '@/features/rovModel/constants';
+import { loadModel } from '@/features/rovModel/model';
+import { rpmsByThruster } from '@/features/rovModel/thrusters';
+import { resolveModelAppearance } from '@/stores/modelAppearance';
+import { rovConfigStore } from '@/stores/rovConfig';
+import { rovTelemetryStore } from '@/stores/rovTelemetry';
+
 import {
   SVG_TEXT_FONT_SIZE_RATIO,
   SVG_TEXT_X_DELTA_YAW_RATIO,
@@ -13,7 +20,6 @@ import {
 import {
   type Model3DAttitudeIndicatorProps,
   calculateDeltaYaw,
-  loadModel,
   useModel3DAttitudeIndicator,
 } from './Parts';
 
@@ -74,13 +80,25 @@ const AttitudeOverlay: Component<{
 );
 
 const Model3DAttitudeIndicator: Component<Model3DAttitudeIndicatorProps> = (props) => {
-  const [gltf] = createResource(() => '/manafish.glb', loadModel);
+  const [gltf] = createResource(() => MODEL_URL, loadModel);
+  const appearance = createMemo(() => resolveModelAppearance(rovConfigStore.modelAppearance));
+  const modelProps = mergeProps(props, {
+    get thrusterRpms(): number[] {
+      return rpmsByThruster(
+        rovConfigStore.thrusterPinSetup.identifiers,
+        rovTelemetryStore.thrusterRpms,
+      );
+    },
+    get appearance(): ReturnType<typeof appearance> {
+      return appearance();
+    },
+  });
   const deltaYaw = (): number =>
     props.autoStabilization ? calculateDeltaYaw(props.desiredYaw, props.yaw) : 0;
 
   const refs: { canvas?: HTMLCanvasElement } = {};
 
-  useModel3DAttitudeIndicator(props, gltf, () => refs.canvas);
+  useModel3DAttitudeIndicator(modelProps, gltf, () => refs.canvas);
 
   return (
     <div

@@ -2,18 +2,19 @@ import type { Accessor, JSX, Resource } from 'solid-js';
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+import type { ModelAppearance } from '@/stores/modelAppearance';
+
+import { applyModelAppearance } from '@/features/rovModel/printMaterial';
+import { findRotors } from '@/features/rovModel/thrusters';
 import { logError } from '@/lib/log';
 
 import {
   CAMERA_ASPECT,
-  CAMERA_DISTANCE,
-  CAMERA_ELEVATION_DEGREES,
   CAMERA_FAR,
   CAMERA_FOV,
   CAMERA_NEAR,
+  CAMERA_Z,
   DEGREES_HALF_CIRCLE,
   DEGREES_IN_CIRCLE,
   DEGREES_ONE_AND_HALF_CIRCLE,
@@ -24,15 +25,16 @@ import {
   KEY_LIGHT_X,
   KEY_LIGHT_Y,
   KEY_LIGHT_Z,
-  MODEL_RADIUS,
+  MAX_VISUAL_REVOLUTIONS_PER_SECOND,
+  MILLISECONDS_PER_SECOND,
   RIM_LIGHT_COLOR,
   RIM_LIGHT_INTENSITY,
   RIM_LIGHT_X,
   RIM_LIGHT_Y,
   RIM_LIGHT_Z,
+  RPM_PER_VISUAL_REVOLUTION,
   TONE_MAPPING_EXPOSURE,
 } from './constants';
-import { applyPrintMaterials } from './printMaterial';
 
 export type Model3DAttitudeIndicatorProps = {
   size: number;
@@ -41,24 +43,11 @@ export type Model3DAttitudeIndicatorProps = {
   yaw: number;
   desiredYaw: number;
   autoStabilization: boolean;
+  /** RPM of each thruster identifier; spins that thruster's propeller. */
+  thrusterRpms?: readonly number[];
+  /** Part colours and print materials; the model's own when omitted. */
+  appearance?: ModelAppearance;
   style?: JSX.CSSProperties;
-};
-
-/** Centre the model and scale it so it stays in view at any attitude. */
-const fitModel = (model: THREE.Object3D): void => {
-  const sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
-  const scale = MODEL_RADIUS / sphere.radius;
-  model.scale.multiplyScalar(scale);
-  model.position.sub(sphere.center.multiplyScalar(scale));
-};
-
-export const loadModel = (url: string): Promise<THREE.Group> => {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  return loader.loadAsync(url).then((gltf) => {
-    applyPrintMaterials(gltf.scene);
-    fitModel(gltf.scene);
-    return gltf.scene;
-  });
 };
 
 export const calculateDeltaYaw = (desiredYaw: number, yaw: number): number => {
@@ -78,13 +67,7 @@ const addLights = (scene: THREE.Scene): void => {
 export const setupScene = (): { scene: THREE.Scene; camera: THREE.PerspectiveCamera } => {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, CAMERA_ASPECT, CAMERA_NEAR, CAMERA_FAR);
-  const elevation = THREE.MathUtils.degToRad(CAMERA_ELEVATION_DEGREES);
-  camera.position.set(
-    0,
-    CAMERA_DISTANCE * Math.sin(elevation),
-    CAMERA_DISTANCE * Math.cos(elevation),
-  );
-  camera.lookAt(0, 0, 0);
+  camera.position.set(0, 0, CAMERA_Z);
   addLights(scene);
   return { scene, camera };
 };
@@ -135,6 +118,9 @@ type RenderState = {
   camera: THREE.PerspectiveCamera;
   renderer: THREE.WebGLRenderer;
   modelGroup: THREE.Group;
+  model: THREE.Group;
+  rotors: (THREE.Object3D | undefined)[];
+  appearance?: ModelAppearance;
   size: number;
 };
 
@@ -150,7 +136,16 @@ const createRenderState = (
   const modelGroup = new THREE.Group();
   modelGroup.add(model);
   scene.add(modelGroup);
-  return { scene, environment, camera, modelGroup, renderer, size };
+  return {
+    scene,
+    environment,
+    camera,
+    modelGroup,
+    model,
+    rotors: findRotors(model),
+    renderer,
+    size,
+  };
 };
 
 const useCanvasVisible = (getCanvasRef: () => HTMLCanvasElement | undefined): Accessor<boolean> => {
@@ -176,8 +171,62 @@ const renderModel = (state: RenderState, props: Model3DAttitudeIndicatorProps): 
     state.renderer.setSize(props.size, props.size);
     state.size = props.size;
   }
+  if (props.appearance && props.appearance !== state.appearance) {
+    applyModelAppearance(state.model, props.appearance);
+    state.appearance = props.appearance;
+  }
   updateModelRotation(state.modelGroup, props);
   state.renderer.render(state.scene, state.camera);
+};
+
+/** Propeller speed on screen: proportional to RPM, capped below aliasing. */
+export const visualRevolutionsPerSecond = (rpm: number): number =>
+  Math.min(Math.abs(rpm) / RPM_PER_VISUAL_REVOLUTION, MAX_VISUAL_REVOLUTIONS_PER_SECOND);
+
+const FULL_TURN = THREE.MathUtils.DEG2RAD * DEGREES_IN_CIRCLE;
+
+export const spinRotors = (
+  rotors: readonly (THREE.Object3D | undefined)[],
+  rpms: readonly number[],
+  seconds: number,
+): void => {
+  for (const [thruster, rotor] of rotors.entries()) {
+    const rpm = rpms[thruster] ?? 0;
+    if (rotor && rpm !== 0) {
+      rotor.rotateY(FULL_TURN * visualRevolutionsPerSecond(rpm) * seconds);
+    }
+  }
+};
+
+/** Animate the propellers while any thruster turns; stop when all are still. */
+const useSpinningRotors = (
+  props: Model3DAttitudeIndicatorProps,
+  state: Accessor<RenderState | undefined>,
+  visible: Accessor<boolean>,
+): void => {
+  const spinning = createMemo(() => (props.thrusterRpms ?? []).some((rpm) => rpm !== 0));
+  createEffect(() => {
+    const current = state();
+    if (!current || !visible() || !spinning()) {
+      return;
+    }
+    let last = performance.now();
+    let frame = 0;
+    const tick = (now: number): void => {
+      spinRotors(
+        current.rotors,
+        untrack(() => props.thrusterRpms ?? []),
+        (now - last) / MILLISECONDS_PER_SECOND,
+      );
+      last = now;
+      current.renderer.render(current.scene, current.camera);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    onCleanup(() => {
+      cancelAnimationFrame(frame);
+    });
+  });
 };
 
 /** Paint changed telemetry when visible; an idle or off-screen instrument needs no frames. */
@@ -217,4 +266,6 @@ export const useModel3DAttitudeIndicator = (
       renderModel(current, props);
     }
   });
+
+  useSpinningRotors(props, state, visible);
 };

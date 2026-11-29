@@ -97,3 +97,46 @@ it('does not redraw a stationary model between telemetry updates', async () => {
   expect(renderer.dispose).toHaveBeenCalledOnce();
   expect(visibility.disconnect).toHaveBeenCalledOnce();
 });
+
+it('animates the propellers only while a thruster turns', async () => {
+  const frames: FrameRequestCallback[] = [];
+  const cancelFrame = vi.fn();
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback): number =>
+    frames.push(callback),
+  );
+  vi.stubGlobal('cancelAnimationFrame', cancelFrame);
+  const [props, update] = createStore({
+    size: 116,
+    pitch: 0,
+    roll: 0,
+    yaw: 0,
+    desiredYaw: 0,
+    autoStabilization: false,
+    thrusterRpms: [0, 0, 0, 0, 0, 0, 0, 0],
+  });
+  const canvas = document.createElement('canvas');
+  const dispose = createRoot((cleanup) => {
+    const [gltf] = createResource(() => Promise.resolve(new Group()));
+    useModel3DAttitudeIndicator(props, gltf, () => canvas);
+    return cleanup;
+  });
+  try {
+    await vi.waitFor(() => {
+      expect(renderer.render).toHaveBeenCalled();
+    });
+    expect(frames).toHaveLength(0);
+    update('thrusterRpms', 2, 1500);
+    expect(frames).toHaveLength(1);
+    const rendered = renderer.render.mock.calls.length;
+    const [tick] = frames;
+    if (tick) {
+      tick(performance.now());
+    }
+    expect(renderer.render).toHaveBeenCalledTimes(rendered + 1);
+    expect(frames).toHaveLength(2);
+    update('thrusterRpms', 2, 0);
+    expect(cancelFrame).toHaveBeenCalledOnce();
+  } finally {
+    dispose();
+  }
+});

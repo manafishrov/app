@@ -2,7 +2,9 @@ import { Group, Vector3 } from 'three';
 /* oxlint-disable no-magic-numbers -- known roll angles and projected points */
 import { describe, expect, it, vi } from 'vitest';
 
-import { setupScene, updateModelRotation } from './Parts';
+import { findRotors } from '@/features/rovModel/thrusters';
+
+import { setupScene, spinRotors, updateModelRotation, visualRevolutionsPerSecond } from './Parts';
 
 vi.mock('@/lib/log', () => ({ logError: vi.fn() }));
 
@@ -32,5 +34,23 @@ describe('3D attitude roll direction', () => {
   });
   it('keeps a level vehicle horizontal', () => {
     expect(projectedRightEdge(0).y).toBeCloseTo(0);
+  });
+});
+
+describe('propeller spin', () => {
+  it('turns with RPM and stays below aliasing speed', () => {
+    expect(visualRevolutionsPerSecond(0)).toBe(0);
+    expect(visualRevolutionsPerSecond(2400)).toBeCloseTo(visualRevolutionsPerSecond(1200) * 2);
+    expect(visualRevolutionsPerSecond(-2400)).toBe(visualRevolutionsPerSecond(2400));
+    expect(visualRevolutionsPerSecond(100_000)).toBe(visualRevolutionsPerSecond(1_000_000));
+  });
+
+  it('turns only the rotors whose thrusters are running', () => {
+    const running = new Group();
+    const still = new Group();
+    const [missing] = findRotors(new Group());
+    spinRotors([running, missing, still], [1200, 3000, 0], 0.1);
+    expect(running.rotation.y).not.toBeCloseTo(0);
+    expect(still.rotation.y).toBe(0);
   });
 });

@@ -90,6 +90,7 @@ export default defineConfig({
       files: [
         'src/stores/configTypes.ts',
         'src/stores/overlayTypes.ts',
+        'src/stores/modelAppearance.ts',
         'src/features/overlay/attitudeStyle.ts',
         'src/stores/rovConfig.ts',
         'src/input/directionVector.ts',

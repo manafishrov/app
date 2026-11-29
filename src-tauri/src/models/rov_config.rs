@@ -181,6 +181,10 @@ pub struct RovConfig {
   /// `None` until one is saved on the ROV.
   #[serde(default)]
   pub overlay: Option<serde_json::Value>,
+  /// 3D model colours and print materials. Like the overlay, the frontend owns
+  /// its schema; `None` means the default appearance.
+  #[serde(default)]
+  pub model_appearance: Option<serde_json::Value>,
 }
 
 pub type ThrusterTest = u8;
@@ -222,6 +226,8 @@ pub struct PartialRovConfig {
   pub websocket_port: Option<u16>,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub overlay: Option<serde_json::Value>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub model_appearance: Option<serde_json::Value>,
 }
 
 #[cfg(test)]
@@ -336,6 +342,7 @@ mod tests {
       ip_address: "10.10.10.10".to_string(),
       websocket_port: 9000,
       overlay: Some(json!({"activeLayoutId": "default", "layouts": []})),
+      model_appearance: None,
     }
   }
 
@@ -565,6 +572,7 @@ mod tests {
     assert!(partial.ip_address.is_none());
     assert!(partial.websocket_port.is_none());
     assert!(partial.overlay.is_none());
+    assert!(partial.model_appearance.is_none());
 
     let serialized = serde_json::to_value(&partial);
     assert!(serialized.is_ok(), "PartialRovConfig serialization failed: {serialized:?}");

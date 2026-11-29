@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 
+import type { ModelAppearance, ModelPartAppearance } from '@/stores/modelAppearance';
+
 import {
+  LINE_WIDTH,
+  MATERIAL_FINISHES,
+  PART_MATERIALS,
   PRINT_BEAD,
   PRINT_GROOVE,
   PRINT_INFILL,
@@ -8,24 +13,14 @@ import {
   PRINT_MAX_LOD,
   PRINT_MIN_PERIOD_PX,
   PRINT_VARIATION,
-  PLA_ROUGHNESS,
-  PLA_SHEEN,
-  PLA_SHEEN_ROUGHNESS,
-  PLA_SPECULAR_INTENSITY,
-  RESIN_ROUGHNESS,
-  RESIN_SPECULAR_INTENSITY,
+  SHEEN_ROUGHNESS,
 } from './constants';
 
-/**
- * Printed-part extras written by the model export. Each printed mesh's local +Y
- * is its build direction, so layers are measured along normalize(modelMatrix[1])
- * in world space; meshopt quantization scales raw positions per mesh.
+/*
+ * Each printed mesh's local +Y is its build direction, so layers are measured
+ * along normalize(modelMatrix[1]) in world space; meshopt quantization scales
+ * raw positions per mesh.
  */
-type PrintExtras = {
-  mf_process?: 'pla' | 'resin';
-  mf_layer_height?: number;
-  mf_line_width?: number;
-};
 
 const VERTEX_HEADER = `
 varying vec3 vMfWorld;
@@ -57,6 +52,7 @@ uniform float mfBead;
 uniform float mfInfill;
 uniform float mfGroove;
 uniform float mfVariation;
+uniform float mfStrength;
 varying vec3 vMfWorld;
 varying vec3 vMfAxisW;
 varying vec3 vMfXW;
@@ -134,8 +130,8 @@ float mfAO = 1.0;
   float vd = dot(n, viewDir);
   if (vd < 0.05) n = normalize(n + viewDir * (0.05 - vd));
 
-  normal = n;
-  mfAO = r.w;
+  normal = normalize(mix(nGeo, n, mfStrength));
+  mfAO = mix(1.0, r.w, mfStrength);
 }
 `;
 
@@ -145,24 +141,39 @@ reflectedLight.directDiffuse *= mix(1.0, mfAO, 0.6);
 reflectedLight.indirectSpecular *= mix(1.0, mfAO, 0.7);
 `;
 
-const DEFAULT_LAYER_HEIGHT = 0.0002;
-const DEFAULT_LINE_WIDTH = 0.0004;
+type PrintUniforms = Record<
+  | 'mfLayerHeight'
+  | 'mfLineWidth'
+  | 'mfMinPeriodPx'
+  | 'mfMaxLod'
+  | 'mfLodAtten'
+  | 'mfBead'
+  | 'mfInfill'
+  | 'mfGroove'
+  | 'mfVariation'
+  | 'mfStrength',
+  THREE.IUniform<number>
+>;
+
+type PrintMaterial = THREE.MeshPhysicalMaterial & { userData: { mfUniforms: PrintUniforms } };
+
+const createUniforms = (): PrintUniforms => ({
+  mfLayerHeight: { value: MATERIAL_FINISHES.pla.layerHeight },
+  mfLineWidth: { value: LINE_WIDTH },
+  mfMinPeriodPx: { value: PRINT_MIN_PERIOD_PX },
+  mfMaxLod: { value: PRINT_MAX_LOD },
+  mfLodAtten: { value: PRINT_LOD_ATTENUATION },
+  mfBead: { value: PRINT_BEAD },
+  mfInfill: { value: PRINT_INFILL },
+  mfGroove: { value: PRINT_GROOVE },
+  mfVariation: { value: PRINT_VARIATION },
+  mfStrength: { value: 1 },
+});
 
 const injectPrintSurface = (
   material: THREE.MeshPhysicalMaterial,
-  extras: PrintExtras,
-): THREE.MeshPhysicalMaterial => {
-  const uniforms = {
-    mfLayerHeight: { value: extras.mf_layer_height ?? DEFAULT_LAYER_HEIGHT },
-    mfLineWidth: { value: extras.mf_line_width ?? DEFAULT_LINE_WIDTH },
-    mfMinPeriodPx: { value: PRINT_MIN_PERIOD_PX },
-    mfMaxLod: { value: PRINT_MAX_LOD },
-    mfLodAtten: { value: PRINT_LOD_ATTENUATION },
-    mfBead: { value: PRINT_BEAD },
-    mfInfill: { value: PRINT_INFILL },
-    mfGroove: { value: PRINT_GROOVE },
-    mfVariation: { value: PRINT_VARIATION },
-  };
+  uniforms: PrintUniforms,
+): void => {
   material.onBeforeCompile = (shader): void => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -177,38 +188,51 @@ const injectPrintSurface = (
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${AO_BODY}`);
   };
   material.customProgramCacheKey = (): string => 'manafish-print';
-  return material;
 };
 
-/** FDM parts get layer lines; resin parts get a smooth satin finish, as printed. */
-export const createPrintMaterial = (source: THREE.MeshStandardMaterial): THREE.Material => {
-  const extras = source.userData as PrintExtras;
-  const resin = extras.mf_process === 'resin';
+/** Colour and finish one printed material; changes apply without recompiling. */
+const applyPartAppearance = (material: PrintMaterial, part: ModelPartAppearance): void => {
+  const finish = MATERIAL_FINISHES[part.material];
+  material.color.set(part.color);
+  material.roughness = finish.roughness;
+  material.specularIntensity = finish.specularIntensity;
+  material.sheen = finish.sheen;
+  material.userData.mfUniforms.mfLayerHeight.value = finish.layerHeight;
+  material.userData.mfUniforms.mfStrength.value = finish.layerLines;
+};
+
+const createPrintMaterial = (source: THREE.Material): PrintMaterial => {
+  const uniforms = createUniforms();
   const material = new THREE.MeshPhysicalMaterial({
     name: source.name,
-    color: source.color.clone(),
     metalness: 0,
-    roughness: resin ? RESIN_ROUGHNESS : PLA_ROUGHNESS,
-    specularIntensity: resin ? RESIN_SPECULAR_INTENSITY : PLA_SPECULAR_INTENSITY,
-    sheen: resin ? 0 : PLA_SHEEN,
-    sheenRoughness: PLA_SHEEN_ROUGHNESS,
+    sheenRoughness: SHEEN_ROUGHNESS,
     sheenColor: new THREE.Color(1, 1, 1),
   });
-  material.userData = { ...source.userData };
-  return resin ? material : injectPrintSurface(material, extras);
+  injectPrintSurface(material, uniforms);
+  return Object.assign(material, { userData: { ...source.userData, mfUniforms: uniforms } });
 };
-
-const isPrinted = (material: THREE.Material): material is THREE.MeshStandardMaterial =>
-  material instanceof THREE.MeshStandardMaterial &&
-  typeof (material.userData as PrintExtras).mf_layer_height === 'number';
 
 const isMesh = (object: THREE.Object3D): object is THREE.Mesh => object instanceof THREE.Mesh;
 
-/** Swap every printed material (one with `mf_layer_height`) for its print look. */
+const isPrintMaterial = (material: THREE.Material): material is PrintMaterial =>
+  material instanceof THREE.MeshPhysicalMaterial && 'mfUniforms' in material.userData;
+
+const forEachMaterial = (root: THREE.Object3D, visit: (material: THREE.Material) => void): void => {
+  root.traverse((object) => {
+    if (isMesh(object)) {
+      for (const material of [object.material].flat()) {
+        visit(material);
+      }
+    }
+  });
+};
+
+/** Swap every recolourable part's material for one with a printed surface. */
 export const applyPrintMaterials = (root: THREE.Object3D): void => {
   const swapped = new Map<THREE.Material, THREE.Material>();
   const swap = (material: THREE.Material): THREE.Material => {
-    if (!isPrinted(material)) {
+    if (!PART_MATERIALS.has(material.name)) {
       return material;
     }
     const existing = swapped.get(material) ?? createPrintMaterial(material);
@@ -225,4 +249,14 @@ export const applyPrintMaterials = (root: THREE.Object3D): void => {
   for (const original of swapped.keys()) {
     original.dispose();
   }
+};
+
+/** Colour and finish each part group as the ROV's appearance says. */
+export const applyModelAppearance = (root: THREE.Object3D, appearance: ModelAppearance): void => {
+  forEachMaterial(root, (material) => {
+    const part = PART_MATERIALS.get(material.name);
+    if (part && isPrintMaterial(material)) {
+      applyPartAppearance(material, appearance.parts[part]);
+    }
+  });
 };

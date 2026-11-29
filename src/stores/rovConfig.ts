@@ -1,5 +1,6 @@
 import { createStore, reconcile } from 'solid-js/store';
 
+import type { ModelAppearance } from '@/stores/modelAppearance';
 import type { OverlayConfig } from '@/stores/overlayTypes';
 
 import * as m from '@/paraglide/messages';
@@ -163,6 +164,8 @@ type RovConfig = {
   websocketPort: number;
   /** Camera overlay layout for this ROV; null until one is saved on it. */
   overlay: OverlayConfig | null;
+  /** 3D model colours and print materials; null until saved on the ROV. */
+  modelAppearance: ModelAppearance | null;
 };
 
 /* oxlint-disable no-magic-numbers */
@@ -244,6 +247,7 @@ const defaultRovConfig: RovConfig = {
   ipAddress: '10.10.10.10',
   websocketPort: 9000,
   overlay: null,
+  modelAppearance: null,
 };
 /* oxlint-enable no-magic-numbers */
 
