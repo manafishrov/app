@@ -199,7 +199,6 @@ const injectPrintSurface = (
   material.customProgramCacheKey = (): string => 'manafish-print';
 };
 
-/** Colour and finish one printed material; changes apply without recompiling. */
 /** Clear filament is cloudy: blurred light gets through and it glows faintly. */
 const applyTranslucency = (material: PrintMaterial, part: ModelPartAppearance): void => {
   const translucent = isTranslucent(part.color);
@@ -211,6 +210,7 @@ const applyTranslucency = (material: PrintMaterial, part: ModelPartAppearance): 
   material.emissiveIntensity = translucent ? translucency.glow : 0;
 };
 
+/** Colour and finish one printed material; changes apply without recompiling. */
 const applyPartAppearance = (material: PrintMaterial, part: ModelPartAppearance): void => {
   const finish = MATERIAL_FINISHES[part.material];
   const color = isTranslucent(part.color) ? TRANSLUCENT_TINT : part.color;

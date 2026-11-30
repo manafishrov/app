@@ -2,7 +2,12 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-import { CLEAR_PART_OPACITY, CLEAR_PART_ROUGHNESS, MODEL_RADIUS } from './constants';
+import {
+  CLEAR_PART_EDGE_OPACITY,
+  CLEAR_PART_OPACITY,
+  CLEAR_PART_ROUGHNESS,
+  MODEL_RADIUS,
+} from './constants';
 import { applyPrintMaterials } from './printMaterial';
 
 /** Centre the model and scale it so it stays in view at any attitude. */
@@ -14,9 +19,29 @@ const fitModel = (model: THREE.Object3D): void => {
 };
 
 /**
- * Draw clear parts (the acrylic tube, potting, lenses) as plain see-through
- * surfaces. Refraction would blur the electronics behind them, unlike the real
- * tube, and costs a second render pass.
+ * Like glass, clear parts are nearly invisible face on and reflect more towards
+ * their edges, where they become visible.
+ */
+const GLASS_EDGES = `
+float mfFacing = abs(dot(normalize(vViewPosition), normal));
+diffuseColor.a = mix(diffuseColor.a, mfEdgeOpacity, pow(1.0 - mfFacing, 3.0));
+#include <opaque_fragment>
+`;
+
+const fadeLikeGlass = (material: THREE.MeshPhysicalMaterial): void => {
+  material.onBeforeCompile = (shader): void => {
+    Object.assign(shader.uniforms, { mfEdgeOpacity: { value: CLEAR_PART_EDGE_OPACITY } });
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float mfEdgeOpacity;')
+      .replace('#include <opaque_fragment>', GLASS_EDGES);
+  };
+  material.customProgramCacheKey = (): string => 'manafish-glass';
+};
+
+/**
+ * Draw clear parts (the acrylic tube, potting, lenses) without refraction,
+ * which would blur the electronics behind them, unlike the real tube, and costs
+ * a second render pass.
  */
 const makeClearPartsSeeThrough = (model: THREE.Object3D): void => {
   model.traverse((object) => {
@@ -30,6 +55,7 @@ const makeClearPartsSeeThrough = (model: THREE.Object3D): void => {
         material.opacity = CLEAR_PART_OPACITY;
         material.roughness = CLEAR_PART_ROUGHNESS;
         material.depthWrite = false;
+        fadeLikeGlass(material);
       }
     }
   });

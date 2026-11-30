@@ -5,8 +5,12 @@ export const MODEL_URL = '/manafish.glb';
 /** Radius the model's bounding sphere is scaled to; fits every attitude in view. */
 export const MODEL_RADIUS = 1.45;
 
-/** Opacity of clear parts (acrylic tube, potting, lenses), drawn see-through. */
-export const CLEAR_PART_OPACITY = 0.12;
+/**
+ * Opacity of clear parts (acrylic tube, potting, lenses) seen face on, rising
+ * to the edge opacity where their surface turns away from the camera.
+ */
+export const CLEAR_PART_OPACITY = 0.2;
+export const CLEAR_PART_EDGE_OPACITY = 0.7;
 export const CLEAR_PART_ROUGHNESS = 0.05;
 
 /** Recolourable part group of each material name in the model file. */
@@ -49,10 +53,10 @@ export const MATERIAL_FINISHES: Record<PrintMaterial, MaterialFinish> = {
 export type Translucency = { transmission: number; roughness: number; glow: number };
 
 export const TRANSLUCENCY: Record<PrintMaterial, Translucency> = {
-  pla: { transmission: 0.5, roughness: 0.62, glow: 0.14 },
-  petg: { transmission: 0.6, roughness: 0.5, glow: 0.12 },
-  abs: { transmission: 0.4, roughness: 0.7, glow: 0.14 },
-  resin: { transmission: 0.8, roughness: 0.25, glow: 0.08 },
+  pla: { transmission: 0.82, roughness: 0.42, glow: 0.04 },
+  petg: { transmission: 0.88, roughness: 0.32, glow: 0.03 },
+  abs: { transmission: 0.76, roughness: 0.5, glow: 0.05 },
+  resin: { transmission: 0.94, roughness: 0.15, glow: 0.02 },
 };
 /* oxlint-enable no-magic-numbers */
 

@@ -69,7 +69,7 @@ describe('translucent filament', () => {
       throw new TypeError('expected a printed material');
     }
     expect(material.transmission).toBe(TRANSLUCENCY.pla.transmission);
-    expect(material.roughness).toBeGreaterThan(MATERIAL_FINISHES.pla.roughness);
+    expect(material.roughness).toBe(TRANSLUCENCY.pla.roughness);
     applyModelAppearance(model, createDefaultModelAppearance());
     expect(material.transmission).toBe(0);
   });
