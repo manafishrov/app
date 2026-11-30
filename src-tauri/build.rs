@@ -37,7 +37,7 @@ fn expose_development_version() {
   println!("cargo:rustc-env=MANAFISH_GIT_DESCRIBE={description}");
 }
 
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
   watch_git_head();
   expose_development_version();
 
@@ -59,5 +59,20 @@ fn main() {
     );
   }
 
-  tauri_build::build();
+  // rfd's dialogs import TaskDialogIndirect, which only Common Controls v6
+  // exports. tauri-build embeds the manifest that selects v6 into the app binary
+  // alone, so test binaries loaded the v5 comctl32.dll and failed to start with
+  // STATUS_ENTRYPOINT_NOT_FOUND. Embed the same manifest in every MSVC target.
+  let mut attributes = tauri_build::Attributes::new();
+  if target_os == "windows" && std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+    let manifest =
+      std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("windows-app-manifest.xml");
+    println!("cargo:rerun-if-changed={}", manifest.display());
+    println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
+    println!("cargo:rustc-link-arg=/MANIFESTINPUT:{}", manifest.display());
+    attributes =
+      attributes.windows_attributes(tauri_build::WindowsAttributes::new_without_app_manifest());
+  }
+  tauri_build::try_build(attributes)?;
+  Ok(())
 }
