@@ -39,7 +39,7 @@
     "@tanstack/solid-form": "1.33.6",
     "@tanstack/solid-router": "1.170.43",
     "@tanstack/solid-virtual": "3.13.58",
-    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/api": "2.12.5",
     "@tauri-apps/plugin-dialog": "2.8.4",
     "@tauri-apps/plugin-fs": "2.7.1",
     "@tauri-apps/plugin-opener": "2.7.3",
@@ -55,7 +55,7 @@
   "devDependencies": {
     "@iconify-json/material-symbols": "1.2.101",
     "@inlang/paraglide-js": "3.2.2",
-    "@tauri-apps/cli": "2.13.0",
+    "@tauri-apps/cli": "2.12.6",
     "@types/bun": "1.4.5",
     "@types/three": "0.187.0",
     "@typescript/typescript6": "6.0.2",
