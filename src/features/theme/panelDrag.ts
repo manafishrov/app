@@ -24,7 +24,7 @@ export const createPanelDrag = (panel: Accessor<HTMLElement | undefined>): Panel
   let grip: { offsetX: number; offsetY: number } | undefined = undef;
   return {
     position,
-    onPointerDown: (event) => {
+    onPointerDown: (event): void => {
       const element = panel();
       const onControl =
         event.target instanceof Element && event.target.closest('button, input') !== null;
@@ -35,7 +35,7 @@ export const createPanelDrag = (panel: Accessor<HTMLElement | undefined>): Panel
       grip = { offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top };
       event.currentTarget.setPointerCapture(event.pointerId);
     },
-    onPointerMove: (event) => {
+    onPointerMove: (event): void => {
       const element = panel();
       if (!grip || !element) {
         return;
@@ -49,7 +49,7 @@ export const createPanelDrag = (panel: Accessor<HTMLElement | undefined>): Panel
         top: clamp(event.clientY - grip.offsetY, TOP_MARGIN, innerHeight - TOP_MARGIN - MARGIN),
       });
     },
-    onPointerUp: () => {
+    onPointerUp: (): void => {
       grip = undef;
     },
   };

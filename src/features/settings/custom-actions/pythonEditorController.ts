@@ -38,7 +38,7 @@ const createPythonState = (props: PythonEditorProps, extensions: Extension): Edi
         indentWithTab,
         {
           key: 'Mod-s',
-          run: () => {
+          run: (): boolean => {
             props.onSave();
             return true;
           },

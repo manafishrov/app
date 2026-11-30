@@ -181,7 +181,7 @@ export const createRecording = (
 ): Recording => {
   const state: RecordingState = { generation: 0, active: null, starting: null, finishing: null };
   return {
-    start: () => {
+    start: (): void => {
       startRecording(state, getVideo, onEnded);
     },
     stop: () => stopRecording(state),

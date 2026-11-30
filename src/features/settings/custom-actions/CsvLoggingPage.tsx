@@ -96,7 +96,7 @@ const CsvFiles: Component<{
         {m.custom_action_scripts_csv_loading()}
       </p>
     </Show>
-    <Show when={props.files.error}>
+    <Show when={props.files.state === 'errored'}>
       <p role='alert' class='text-sm text-destructive'>
         {m.custom_action_scripts_csv_load_failed()}
       </p>

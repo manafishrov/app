@@ -158,13 +158,13 @@ const createVideoSession = (): VideoSession => {
     loading: status.loading,
     error: status.error,
     unsupported: status.unsupported,
-    park: () => {
+    park: (): void => {
       const element = parking();
       if (element) {
         element.append(video);
       }
     },
-    setParking: (element) => {
+    setParking: (element): void => {
       setParking(element);
       element.append(video);
     },
