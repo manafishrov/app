@@ -45,10 +45,10 @@ export const MATERIAL_FINISHES: Record<PrintMaterial, MaterialFinish> = {
   resin: { roughness: 0.32, specularIntensity: 0.6, sheen: 0, layerLines: 0, layerHeight: 5e-5 },
 };
 /**
- * Clear filament prints frosted: milky white and softly lit from inside, with
- * what is behind showing only as faint, washed-out shadows. Blur sets how far
- * light spreads inside the part, separately from the surface roughness. FDM
- * layers and infill make it milkier than resin.
+ * Clear filament prints frosted: most light gets through, but the layers blur
+ * and wash out what is behind. Blur sets how far light spreads inside the part,
+ * separately from the surface roughness. FDM layers and infill make it more
+ * frosted than resin.
  */
 export type Translucency = {
   transmission: number;
@@ -60,10 +60,10 @@ export type Translucency = {
 };
 
 export const TRANSLUCENCY: Record<PrintMaterial, Translucency> = {
-  pla: { transmission: 0.66, roughness: 0.35, blur: 0.48, glow: 0.12 },
-  petg: { transmission: 0.75, roughness: 0.18, blur: 0.4, glow: 0.1 },
-  abs: { transmission: 0.56, roughness: 0.45, blur: 0.55, glow: 0.12 },
-  resin: { transmission: 0.88, roughness: 0.12, blur: 0.2, glow: 0.06 },
+  pla: { transmission: 0.92, roughness: 0.3, blur: 0.26, glow: 0.03 },
+  petg: { transmission: 0.94, roughness: 0.18, blur: 0.2, glow: 0.02 },
+  abs: { transmission: 0.86, roughness: 0.4, blur: 0.34, glow: 0.04 },
+  resin: { transmission: 0.97, roughness: 0.12, blur: 0.1, glow: 0.01 },
 };
 /* oxlint-enable no-magic-numbers */
 
@@ -76,9 +76,9 @@ export const TRANSLUCENT_IOR = 1.55;
  * plastic and scatters more, so its edges look milkier: this share of the
  * transmission is left at grazing angles.
  */
-export const TRANSLUCENT_EDGE_TRANSMISSION = 0.5;
+export const TRANSLUCENT_EDGE_TRANSMISSION = 0.6;
 /** Scattering mixes colours, so what shows through keeps this much saturation. */
-export const TRANSLUCENT_SATURATION = 0.3;
+export const TRANSLUCENT_SATURATION = 0.5;
 /** Base colour of clear filament: a faint milky white. */
 export const TRANSLUCENT_TINT = '#F2F4F5';
 
