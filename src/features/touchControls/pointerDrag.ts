@@ -52,7 +52,7 @@ export const createPointerDrag = (
   };
 
   return {
-    onPointerDown: (event) => {
+    onPointerDown: (event): void => {
       if (activePointer !== NO_POINTER || !(event.currentTarget instanceof HTMLElement)) {
         return;
       }
@@ -63,7 +63,7 @@ export const createPointerDrag = (
       event.currentTarget.setPointerCapture(event.pointerId);
       onMove(event, event.currentTarget);
     },
-    onPointerMove: (event) => {
+    onPointerMove: (event): void => {
       if (event.pointerId === activePointer && event.currentTarget instanceof HTMLElement) {
         onMove(event, event.currentTarget);
       }

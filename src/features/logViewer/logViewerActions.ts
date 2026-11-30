@@ -257,7 +257,7 @@ export const createViewerActions = (
   const context = createContext(signals, followTail);
   return {
     loadLogs: () => load(context),
-    loadOlder: () => {
+    loadOlder: (): Promise<void> => {
       const [first] = signals.logs();
       return first ? load(context, first.id) : Promise.resolve();
     },

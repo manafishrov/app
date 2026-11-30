@@ -119,7 +119,7 @@ const useEditorNavigation = (): EditorNavigation => {
     back,
     discard,
     confirmDiscard,
-    cancel: () => {
+    cancel: (): void => {
       setPending(null);
     },
   };

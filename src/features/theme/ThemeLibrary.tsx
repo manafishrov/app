@@ -85,7 +85,7 @@ const RemoveThemeDialog: Component<{
 const duplicateAction = (theme: ThemeDefinition, appearance: ThemeAppearance): ThemeCardAction => ({
   label: m.theme_duplicate({ name: theme.label }),
   Icon: CopyIcon,
-  run: () => {
+  run: (): void => {
     duplicateTheme(theme, appearance);
   },
 });
@@ -100,21 +100,21 @@ const customActions = (
   {
     label: m.theme_edit({ name: theme.label }),
     Icon: EditIcon,
-    run: () => {
+    run: (): void => {
       editTheme(theme, appearance);
     },
   },
   {
     label: m.theme_export({ name: theme.label }),
     Icon: UploadIcon,
-    run: () => {
+    run: (): void => {
       exportTheme(theme);
     },
   },
   {
     label: m.theme_remove({ name: theme.label }),
     Icon: DeleteIcon,
-    run: () => {
+    run: (): void => {
       remove(theme);
     },
   },

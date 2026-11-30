@@ -1,3 +1,4 @@
+import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import path from 'node:path';
 import autoImport from 'unplugin-auto-import/vite';
 import icons from 'unplugin-icons/vite';
@@ -6,6 +7,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [
+    // Builds leave message implementations virtual; tests need the plugin to compile them.
+    paraglideVitePlugin({ project: './i18n.inlang' }),
     autoImport({ imports: ['solid-js'], dts: false }),
     solid(),
     icons({ compiler: 'solid' }),

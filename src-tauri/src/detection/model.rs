@@ -141,8 +141,7 @@ impl DetectionModel {
     let [input] = session.inputs() else {
       return Err(format!("Expected one model input, found {}", session.inputs().len()));
     };
-    let input_shape: Vec<i64> =
-      input.dtype().tensor_shape().map(|shape| shape.to_vec()).unwrap_or_default();
+    let input_shape: Vec<i64> = input.dtype().tensor_shape().map_or_default(|shape| shape.to_vec());
     if input.dtype().tensor_type() != Some(TensorElementType::Float32)
       || input_shape.len() != 4
       || !matches!(input_shape[0], 1 | -1)
@@ -176,8 +175,8 @@ impl DetectionModel {
       ));
     };
     let mut output_shape: Vec<i64> =
-      output.dtype().tensor_shape().map(|shape| shape.to_vec()).unwrap_or_default();
-    let names = custom("names").map(|value| parse_class_names(&value)).unwrap_or_default();
+      output.dtype().tensor_shape().map_or_default(|shape| shape.to_vec());
+    let names = custom("names").map_or_default(|value| parse_class_names(&value));
     let end_to_end = custom("end2end").map(|value| value.eq_ignore_ascii_case("true"));
     let input_name = input.name().to_string();
     let description = custom("description");

@@ -109,15 +109,15 @@ const createPlacementOperations = (context: DraftContext): PlacementOperations =
   const { current, apply } = context;
 
   return {
-    moveTo: (widgetId, cell) => {
+    moveTo: (widgetId, cell): void => {
       apply(moveWidget(current(), widgetId, cell), false);
     },
 
-    commit: () => {
+    commit: (): void => {
       apply(current(), true);
     },
 
-    add: (type, options) => {
+    add: (type, options): void => {
       const widget = buildWidget(current(), type, options);
       if (widget === undef) {
         return;
@@ -126,7 +126,7 @@ const createPlacementOperations = (context: DraftContext): PlacementOperations =
       context.setSelectedId(widget.id);
     },
 
-    reset: () => {
+    reset: (): void => {
       // A factory layout returns to its own preset; one the user made returns to the full one.
       apply(resetLayout(current(), overlayPresets(), createDefaultOverlayLayout('')), true);
       context.setSelectedId(undef);
@@ -139,7 +139,7 @@ const createSelectionOperations = (context: DraftContext): SelectionOperations =
   const edit = editSelected(context);
 
   return {
-    patchSelected: (patch) => {
+    patchSelected: (patch): void => {
       // A capability's sizes follow its display, so re-fit after an options change.
       edit((widget) => {
         const fitted = fitWidgetSize({ ...widget, ...patch });
@@ -151,21 +151,21 @@ const createSelectionOperations = (context: DraftContext): SelectionOperations =
       });
     },
 
-    resizeSelected: (span) => {
+    resizeSelected: (span): void => {
       edit((widget) => resizeWidget(current(), widget.id, span));
     },
 
-    remove: (widgetId) => {
+    remove: (widgetId): void => {
       context.apply(removeWidget(current(), widgetId), true);
       context.setSelectedId(undef);
     },
 
-    removeSelected: () => {
+    removeSelected: (): void => {
       edit((widget) => removeWidget(current(), widget.id));
       context.setSelectedId(undef);
     },
 
-    nudgeSelected: (delta) => {
+    nudgeSelected: (delta): void => {
       edit((widget) =>
         moveWidget(current(), widget.id, {
           column: widget.column + delta.column,
@@ -253,7 +253,7 @@ export const createLayoutDraft = (): LayoutDraft => {
   };
 
   return {
-    get layout() {
+    get layout(): OverlayLayout {
       return draft.layout;
     },
     selectedId,

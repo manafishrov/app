@@ -194,8 +194,7 @@ fn ensure_webkit_helpers_executable(exec_dir: std::path::PathBuf) -> std::path::
     return exec_dir;
   }
   let helpers: Vec<std::path::PathBuf> = std::fs::read_dir(&exec_dir)
-    .map(|entries| entries.flatten().map(|entry| entry.path()).collect())
-    .unwrap_or_default();
+    .map_or_default(|entries| entries.flatten().map(|entry| entry.path()).collect());
   let executable = std::fs::Permissions::from_mode(0o755);
   if helpers
     .iter()

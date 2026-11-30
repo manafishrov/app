@@ -54,21 +54,21 @@ type KeyboardHandlers = Pick<
   'onKeyDown' | 'onKeyUp' | 'onClick'
 >;
 const keyboardHandlers = (activation: Activation): KeyboardHandlers => ({
-  onKeyDown: (event) => {
+  onKeyDown: (event): void => {
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
       event.stopPropagation();
       activation.press();
     }
   },
-  onKeyUp: (event) => {
+  onKeyUp: (event): void => {
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
       event.stopPropagation();
       activation.release();
     }
   },
-  onClick: (event) => {
+  onClick: (event): void => {
     // Assistive technologies can activate a button without a pointer or key event.
     if (event.detail === 0) {
       activation.press();

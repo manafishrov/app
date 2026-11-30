@@ -17,10 +17,10 @@ export const createLogWindowOptions = (
     };
   });
   return {
-    get count() {
+    get count(): number {
       return logs().length;
     },
-    get getItemKey() {
+    get getItemKey(): (index: number) => number {
       return keyForWindow();
     },
   };

@@ -165,20 +165,20 @@ const createPaletteEditor = (
   return {
     colors,
     advanced,
-    setAdvanced: (next) => {
+    setAdvanced: (next): void => {
       setAdvancedValue(next);
       if (!next) {
         // Simple mode means two colours and nothing else, so drop the hand-picked ones.
         rederive(colors().background, colors().primary);
       }
     },
-    setSeed: (seed, value) => {
+    setSeed: (seed, value): void => {
       rederive(
         seed === 'background' ? value : colors().background,
         seed === 'primary' ? value : colors().primary,
       );
     },
-    setFamily: (family, value) => {
+    setFamily: (family, value): void => {
       setColors(applyFamilyColor(colors(), family, value));
     },
     palettes: () => state.palettes,
