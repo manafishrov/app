@@ -46,17 +46,24 @@ export const MATERIAL_FINISHES: Record<PrintMaterial, MaterialFinish> = {
 };
 /**
  * Translucent filament scatters most of the light passing through it, so what
- * is behind shows only as a blurred glow, and the scattered light makes the
- * part itself glow in its colour. Roughness sets the blur; FDM layers and
+ * is behind shows only as a blurred, washed-out glow, while the surface itself
+ * stays glossy. Blur sets how far light spreads inside the part; FDM layers and
  * infill make it cloudier than resin.
  */
-export type Translucency = { transmission: number; roughness: number; glow: number };
+export type Translucency = {
+  transmission: number;
+  /** Surface roughness of the print. */
+  roughness: number;
+  /** Roughness of the light passing through, which blurs what is behind. */
+  blur: number;
+  glow: number;
+};
 
 export const TRANSLUCENCY: Record<PrintMaterial, Translucency> = {
-  pla: { transmission: 0.82, roughness: 0.42, glow: 0.04 },
-  petg: { transmission: 0.88, roughness: 0.32, glow: 0.03 },
-  abs: { transmission: 0.76, roughness: 0.5, glow: 0.05 },
-  resin: { transmission: 0.94, roughness: 0.15, glow: 0.02 },
+  pla: { transmission: 0.86, roughness: 0.3, blur: 0.42, glow: 0.04 },
+  petg: { transmission: 0.9, roughness: 0.14, blur: 0.36, glow: 0.03 },
+  abs: { transmission: 0.8, roughness: 0.4, blur: 0.5, glow: 0.05 },
+  resin: { transmission: 0.95, roughness: 0.12, blur: 0.16, glow: 0.02 },
 };
 /* oxlint-enable no-magic-numbers */
 
@@ -64,6 +71,14 @@ export const TRANSLUCENCY: Record<PrintMaterial, Translucency> = {
 export const TRANSLUCENT_THICKNESS = 0.05;
 export const TRANSLUCENT_ATTENUATION_DISTANCE = 0.8;
 export const TRANSLUCENT_IOR = 1.55;
+/**
+ * Light crossing a translucent part at a glancing angle travels through more
+ * plastic and scatters more, so its edges look milkier: this share of the
+ * transmission is left at grazing angles.
+ */
+export const TRANSLUCENT_EDGE_TRANSMISSION = 0.5;
+/** Scattering mixes colours, so what shows through keeps this much saturation. */
+export const TRANSLUCENT_SATURATION = 0.85;
 /** Base colour of clear filament: a faint milky white. */
 export const TRANSLUCENT_TINT = '#F2F4F5';
 
