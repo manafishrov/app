@@ -5,7 +5,7 @@ version = "1.2.0-rc.1"
 license = "AGPL-3.0-or-later"
 authors = ["Michael Brusegard"]
 edition = "2024"
-rust-version = "1.99"
+rust-version = "1.100"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
