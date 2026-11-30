@@ -18,12 +18,7 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig({
   plugins: [
     tailwindcss(),
-    paraglideVitePlugin({
-      project: './i18n.inlang',
-      outdir: './src/paraglide',
-      strategy: ['cookie', 'baseLocale'],
-      emitTsDeclarations: true,
-    }),
+    paraglideVitePlugin({ project: './i18n.inlang' }),
     tanstackRouter({
       target: 'solid',
       autoCodeSplitting: true,
