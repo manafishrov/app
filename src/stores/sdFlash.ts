@@ -89,6 +89,7 @@ type SdFlashState = {
   versionsError: string | undefined;
   versions: VersionEntryState[];
   drives: FlashDrive[];
+  drivesError: string | undefined;
   selectedDevice: string | undefined;
   flash: {
     status: PipelineStatus;
@@ -106,6 +107,7 @@ const defaultSdFlashState: SdFlashState = {
   versionsError: UNSET,
   versions: [],
   drives: [],
+  drivesError: UNSET,
   selectedDevice: UNSET,
   flash: {
     status: PipelineStatus.idle,

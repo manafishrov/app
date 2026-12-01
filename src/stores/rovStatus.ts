@@ -43,9 +43,15 @@ type EscFirmwareUpdate = {
   recoveryRequired: boolean;
 };
 
+// A transaction is still talking to the ESCs or waiting for their telemetry.
+const isEscFirmwareUpdateRunning = (update: Pick<EscFirmwareUpdate, 'active' | 'stage'>): boolean =>
+  update.active || update.stage === 'awaitingTelemetry';
+
+/* Recovery also blocks other motor changes. Flashing is the only way out of
+   it, so the flash actions check only for a running update. */
 const isEscFirmwareUpdatePending = (
   update: Pick<EscFirmwareUpdate, 'active' | 'recoveryRequired' | 'stage'>,
-): boolean => update.active || update.recoveryRequired || update.stage === 'awaitingTelemetry';
+): boolean => isEscFirmwareUpdateRunning(update) || update.recoveryRequired;
 
 type RovStatus = {
   autoStabilization: boolean;
@@ -111,6 +117,7 @@ const setDepthHoldOptimistic = (value: boolean): void => {
 export {
   rovStatusStore,
   isEscFirmwareUpdatePending,
+  isEscFirmwareUpdateRunning,
   setAutoStabilizationOptimistic,
   setDepthHoldOptimistic,
   setRovStatusStore,

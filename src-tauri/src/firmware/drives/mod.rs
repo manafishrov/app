@@ -51,9 +51,18 @@ pub fn list_drives() -> Result<Vec<FlashDrive>, String> {
     drives
       .into_iter()
       .filter(|drive| {
-        drive.size >= MIN_DRIVE_SIZE_BYTES
+        let offered = drive.size >= MIN_DRIVE_SIZE_BYTES
           && !drive.is_system
-          && (drive.is_removable || drive.is_usb || drive.is_card)
+          && (drive.is_removable || drive.is_usb || drive.is_card);
+        if !offered {
+          crate::log_info!(
+            "Not offering {} ({}, {} bytes) for flashing: it is a system disk, not removable, or smaller than {MIN_DRIVE_SIZE_BYTES} bytes",
+            drive.device,
+            drive.description,
+            drive.size,
+          );
+        }
+        offered
       })
       .collect(),
   )

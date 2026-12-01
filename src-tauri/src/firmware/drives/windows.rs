@@ -94,6 +94,12 @@ pub fn list_drives() -> Result<Vec<FlashDrive>, String> {
     let is_card = bus == "sd" || bus == "mmc";
     let is_removable = is_usb || is_card || bus == "removable";
     if !is_removable {
+      crate::log_info!(
+        "Not offering PhysicalDrive{} ({}) for flashing: bus type {:?} is not removable",
+        disk.number,
+        disk.friendly_name.as_deref().unwrap_or("unnamed"),
+        disk.bus_type.as_deref().unwrap_or("unknown"),
+      );
       continue;
     }
     let device = format!("\\\\.\\PhysicalDrive{}", disk.number);
