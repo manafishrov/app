@@ -6,7 +6,7 @@ import type { Config, GamepadBindings, KeyboardBindings } from '@/stores/configT
 
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
-export { ExecutionProviderPreference } from '@/stores/configTypes';
+export { ExecutionProviderPreference, TouchControlsSize } from '@/stores/configTypes';
 
 const createNullKeyboardBindings = (): KeyboardBindings => ({
   surgeForward: null,
@@ -84,6 +84,12 @@ const defaultConfig: Config = {
     classFilters: {},
     showLabels: true,
     showTrackIds: false,
+  },
+  touchControls: {
+    enabled: true,
+    hideWithGamepad: true,
+    size: 'medium',
+    swapSides: false,
   },
   dismissedCompatibilityWarnings: [],
 };
@@ -170,5 +176,6 @@ export type {
   GamepadBindings,
   CustomActionBinding,
   DetectionConfig,
+  TouchControlsConfig,
   Config,
 } from '@/stores/configTypes';

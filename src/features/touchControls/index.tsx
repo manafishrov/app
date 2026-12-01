@@ -12,9 +12,8 @@ type ClusterProps = {
 };
 
 /*
- * Whether the gamepad chosen in settings is connected. It takes over from the
- * on-screen controls; an unconfigured controller does not, since it would not
- * drive the ROV.
+ * Whether the gamepad chosen in settings is connected. An unconfigured
+ * controller does not count, since it would not drive the ROV.
  */
 const createGamepadActive = (): (() => boolean) => {
   const [connections, setConnections] = createSignal(0);
@@ -89,18 +88,25 @@ const TurnCluster: Component<ClusterProps> = (props) => (
 );
 
 /*
+ * Whether the on-screen controls are on screen: they are switched on in
+ * settings and, unless the pilot keeps them, the selected gamepad has not
+ * taken over.
+ */
+export const createTouchControlsShown = (): (() => boolean) => {
+  const gamepadActive = createGamepadActive();
+  return createMemo(
+    () =>
+      configStore.touchControls.enabled &&
+      !(configStore.touchControls.hideWithGamepad && gamepadActive()),
+  );
+};
+
+/*
  * On-screen sticks laid out like the keyboard controls: the left stick moves
  * (surge and sway) with heave above it, and the right stick turns (yaw and
- * pitch) with roll above it. They hide while the selected gamepad is connected.
+ * pitch) with roll above it. Swapping sides mirrors the pair.
  */
 export const TouchControls: Component<{ axes: TouchAxes }> = (props) => {
-  const gamepadActive = createGamepadActive();
-
-  createEffect(() => {
-    if (gamepadActive()) {
-      releaseTouchAxes(props.axes);
-    }
-  });
   onCleanup(() => {
     releaseTouchAxes(props.axes);
   });
@@ -110,11 +116,9 @@ export const TouchControls: Component<{ axes: TouchAxes }> = (props) => {
   };
 
   return (
-    <Show when={!gamepadActive()}>
-      <div class='touch-controls'>
-        <MoveCluster setAxis={setAxis} />
-        <TurnCluster setAxis={setAxis} />
-      </div>
-    </Show>
+    <div class='touch-controls' data-swapped={configStore.touchControls.swapSides}>
+      <MoveCluster setAxis={setAxis} />
+      <TurnCluster setAxis={setAxis} />
+    </div>
   );
 };

@@ -8,7 +8,6 @@ import Drone2Icon from '~icons/material-symbols/drone-2';
 import ExploreIcon from '~icons/material-symbols/explore';
 import ExtensionIcon from '~icons/material-symbols/extension';
 import FilterCenterFocusIcon from '~icons/material-symbols/filter-center-focus';
-import KeyboardIcon from '~icons/material-symbols/keyboard';
 import LinkIcon from '~icons/material-symbols/link';
 import MemoryIcon from '~icons/material-symbols/memory';
 import PaletteIcon from '~icons/material-symbols/palette';
@@ -29,6 +28,8 @@ import { rovConfigStore } from '@/stores/rovConfig';
 export type SidebarItem = {
   label: () => string;
   ariaLabel: () => string;
+  /** Extra words search matches, for pages that gather several topics. */
+  searchTerms?: () => string;
   to: NonNullable<ComponentProps<typeof Link>['to']>;
   Icon: Component<ComponentProps<'svg'>>;
 };
@@ -46,15 +47,10 @@ const APPLICATION_ITEMS = [
     Icon: PaletteIcon,
   },
   {
-    label: (): string => m.settings_application_keyboard(),
-    ariaLabel: (): string => m.aria_labels_keyboard_button(),
-    to: '/settings/keyboard',
-    Icon: KeyboardIcon,
-  },
-  {
-    label: (): string => m.settings_application_gamepad(),
-    ariaLabel: (): string => m.aria_labels_gamepad_button(),
-    to: '/settings/gamepad',
+    label: (): string => m.settings_application_controls(),
+    ariaLabel: (): string => m.aria_labels_controls_button(),
+    searchTerms: (): string => m.controls_search_terms(),
+    to: '/settings/controls',
     Icon: SportsEsportsIcon,
   },
   {

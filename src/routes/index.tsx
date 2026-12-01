@@ -9,7 +9,7 @@ import { setFeedbackCamera } from '@/features/feedback/scene';
 import { MobileToolbar } from '@/features/header/MobileToolbar';
 import { Overlay } from '@/features/overlay';
 import { RecordingIndicator } from '@/features/overlay/RecordingIndicator';
-import { TouchControls } from '@/features/touchControls';
+import { TouchControls, createTouchControlsShown } from '@/features/touchControls';
 import { CameraFeedback, VideoStream } from '@/features/videoStream';
 import { CameraFrame } from '@/features/videoStream/CameraFrame';
 import {
@@ -114,14 +114,13 @@ const HomePage = (): JSXElement => {
   const [isFullscreen, setIsFullscreen] = createSignal(false);
   const touchAxes = createTouchAxes();
   const [cockpit, setCockpit] = createSignal<HTMLElement>();
+  const touchControlsShown = createTouchControlsShown();
   useSceneGeometry(cockpit);
 
   useControlInputs(touchAxes);
   useFullscreenTracking(setIsFullscreen);
 
-  onCleanup(() => {
-    clearCockpit();
-  });
+  onCleanup(clearCockpit);
 
   return (
     <main
@@ -129,8 +128,10 @@ const HomePage = (): JSXElement => {
       class={cn(
         'cockpit',
         isMobile && 'cockpit--touch',
+        isMobile && touchControlsShown() && 'cockpit--sticks',
         !isMobile && !isFullscreen() && 'cockpit--windowed',
       )}
+      data-touch-size={configStore.touchControls.size}
     >
       <div class='cockpit-scene'>
         <CameraFrame class='cockpit-camera' ref={setFeedbackCamera}>
@@ -151,7 +152,9 @@ const HomePage = (): JSXElement => {
       {/* On desktop these actions live in the title bar. */}
       <Show when={isMobile}>
         <MobileToolbar />
-        <TouchControls axes={touchAxes} />
+        <Show when={touchControlsShown()}>
+          <TouchControls axes={touchAxes} />
+        </Show>
       </Show>
     </main>
   );
