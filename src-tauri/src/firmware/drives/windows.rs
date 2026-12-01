@@ -87,6 +87,11 @@ pub fn list_drives() -> Result<Vec<FlashDrive>, String> {
   let mut drives = Vec::new();
   for disk in disks {
     if disk.is_boot.unwrap_or(false) || disk.is_system.unwrap_or(false) {
+      crate::log_info!(
+        "Not offering PhysicalDrive{} ({}) for flashing: Windows marks it as a boot or system disk",
+        disk.number,
+        disk.friendly_name.as_deref().unwrap_or("unnamed"),
+      );
       continue;
     }
     let bus = disk.bus_type.as_deref().unwrap_or("").to_ascii_lowercase();
