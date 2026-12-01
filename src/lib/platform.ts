@@ -9,5 +9,13 @@ export const isMobile = platform === 'android' || platform === 'ios';
 
 export const isAndroid = platform === 'android';
 
-// Phones and tablets, and desktops with a touch screen, can show on-screen sticks.
-export const hasTouchScreen = isMobile || navigator.maxTouchPoints > 0;
+/*
+ * Phones and tablets, and desktops with a touch screen, can show on-screen
+ * sticks. WebKitGTK reports no touch points even with a touch screen, but does
+ * report a coarse pointer, so a desktop counts when either says so.
+ */
+export const hasTouchScreen =
+  isMobile ||
+  navigator.maxTouchPoints > 0 ||
+  (typeof globalThis.matchMedia === 'function' &&
+    globalThis.matchMedia('(any-pointer: coarse)').matches);
