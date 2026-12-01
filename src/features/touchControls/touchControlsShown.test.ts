@@ -9,6 +9,14 @@ import { createTouchControlsShown } from './index';
 vi.mock('@/lib/log', () => ({ logError: vi.fn(), logInfo: vi.fn(), logWarn: vi.fn() }));
 
 const gamepad = vi.hoisted(() => ({ active: false }));
+const device = vi.hoisted(() => ({ touchScreen: true }));
+
+vi.mock('@/lib/platform', () => ({
+  isMobile: false,
+  get hasTouchScreen(): boolean {
+    return device.touchScreen;
+  },
+}));
 
 // Only the stick maths and the controller lookup; the rest of input is not needed.
 vi.mock('@/input', () =>
@@ -21,7 +29,7 @@ vi.mock('@/input', () =>
 const shownWith = (touchControls: Partial<TouchControlsConfig>): boolean => {
   setConfigStore({
     ...defaultConfig,
-    touchControls: { ...defaultConfig.touchControls, ...touchControls },
+    touchControls: { ...defaultConfig.touchControls, enabled: true, ...touchControls },
   });
   return createRoot((dispose) => {
     const shown = createTouchControlsShown()();
@@ -32,6 +40,7 @@ const shownWith = (touchControls: Partial<TouchControlsConfig>): boolean => {
 
 afterEach(() => {
   gamepad.active = false;
+  device.touchScreen = true;
   setConfigStore(defaultConfig);
 });
 
@@ -49,4 +58,9 @@ it('keeps the sticks beside a controller when the pilot asks for them', () => {
 it('hides the sticks when they are switched off', () => {
   expect(shownWith({ enabled: false })).toBe(false);
   expect(shownWith({ enabled: false, hideWithGamepad: false })).toBe(false);
+});
+
+it('never shows the sticks without a touch screen', () => {
+  device.touchScreen = false;
+  expect(shownWith({})).toBe(false);
 });

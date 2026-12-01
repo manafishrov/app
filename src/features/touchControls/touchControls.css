@@ -12,15 +12,15 @@
    never so far that a column reaches the toolbar or the two sticks meet. The
    image is as large as the screen allows: in landscape the sticks float over
    its corners when there is no band beside it; in portrait it sits above them. */
-.cockpit--touch {
+.cockpit--sticks {
   --touch-scale: 1;
   --stick-size: min(calc(clamp(7rem, 32vh, 10rem) * var(--touch-scale)), 38vh, calc(50vw - 1.5rem));
   --heave-size: min(calc(clamp(5rem, 24vh, 8rem) * var(--touch-scale)), 26vh);
 }
-.cockpit--touch[data-touch-size='small'] {
+.cockpit--sticks[data-touch-size='small'] {
   --touch-scale: 0.8;
 }
-.cockpit--touch[data-touch-size='large'] {
+.cockpit--sticks[data-touch-size='large'] {
   --touch-scale: 1.2;
 }
 @media (orientation: portrait) {

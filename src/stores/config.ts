@@ -5,6 +5,7 @@ import { createStore, reconcile, unwrap } from 'solid-js/store';
 import type { Config, GamepadBindings, KeyboardBindings } from '@/stores/configTypes';
 
 import { logError } from '@/lib/log';
+import { isMobile } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
 export { ExecutionProviderPreference, TouchControlsSize } from '@/stores/configTypes';
 
@@ -86,7 +87,8 @@ const defaultConfig: Config = {
     showTrackIds: false,
   },
   touchControls: {
-    enabled: true,
+    // A touch screen laptop is usually driven with a mouse, so sticks are opt-in there.
+    enabled: isMobile,
     hideWithGamepad: true,
     size: 'medium',
     swapSides: false,

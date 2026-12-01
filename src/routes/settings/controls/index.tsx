@@ -7,15 +7,15 @@ import { CustomActionsSettings } from '@/features/settings/input/CustomActionsSe
 import { GamepadSettings } from '@/features/settings/input/gamepadSettings';
 import { KeyboardSettings } from '@/features/settings/input/KeyboardSettings';
 import { TouchSettings } from '@/features/settings/input/TouchSettings';
-import { isMobile } from '@/lib/platform';
+import { hasTouchScreen, isMobile } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
 
 type ControlsTab = 'touch' | 'gamepad' | 'keyboard';
 
-// Touch controls exist only on phones and tablets, where they come first.
+// Touch comes first on phones and tablets, and last on a touch screen desktop.
 const TABS: readonly ControlsTab[] = isMobile
   ? ['touch', 'gamepad', 'keyboard']
-  : ['gamepad', 'keyboard'];
+  : ['gamepad', 'keyboard', ...(hasTouchScreen ? (['touch'] as const) : [])];
 
 const TAB_LABELS: Record<ControlsTab, () => string> = {
   touch: () => m.controls_tab_touch(),

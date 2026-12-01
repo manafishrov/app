@@ -312,7 +312,9 @@ pub struct TouchControlsConfig {
 impl Default for TouchControlsConfig {
   fn default() -> Self {
     Self {
-      enabled: true,
+      // A touch screen laptop is usually driven with a mouse, so sticks are
+      // opt-in there.
+      enabled: cfg!(any(target_os = "android", target_os = "ios")),
       hide_with_gamepad: true,
       size: TouchControlsSize::Medium,
       swap_sides: false,
@@ -743,17 +745,20 @@ mod tests {
   /// Returns serialization errors when constructing or loading the old config.
   ///
   /// # Panics
-  /// Panics if a config saved before touch settings existed does not keep the
-  /// touch controls on.
+  /// Panics if a config saved before touch settings existed does not get the
+  /// platform's touch defaults.
   #[test]
-  fn configs_without_touch_settings_show_touch_controls() -> Result<(), Box<dyn std::error::Error>>
+  fn configs_without_touch_settings_get_platform_defaults() -> Result<(), Box<dyn std::error::Error>>
   {
     let mut serialized = serde_json::to_value(Config::default())?;
     if let Some(object) = serialized.as_object_mut() {
       object.remove("touchControls");
     }
     let config: Config = serde_json::from_value(serialized)?;
-    assert!(config.touch_controls.enabled);
+    assert_eq!(
+      config.touch_controls.enabled,
+      cfg!(any(target_os = "android", target_os = "ios"))
+    );
     assert!(config.touch_controls.hide_with_gamepad);
     assert_eq!(config.touch_controls.size, TouchControlsSize::Medium);
     assert!(!config.touch_controls.swap_sides);

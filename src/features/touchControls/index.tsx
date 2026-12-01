@@ -1,6 +1,7 @@
 import type { Component } from 'solid-js';
 
 import { TouchAxis, getActiveGamepad, releaseTouchAxes, type TouchAxes } from '@/input';
+import { hasTouchScreen } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
 import { configStore } from '@/stores/config';
 
@@ -88,14 +89,15 @@ const TurnCluster: Component<ClusterProps> = (props) => (
 );
 
 /*
- * Whether the on-screen controls are on screen: they are switched on in
- * settings and, unless the pilot keeps them, the selected gamepad has not
- * taken over.
+ * Whether the on-screen controls are on screen: the device has a touch screen,
+ * they are switched on in settings and, unless the pilot keeps them, the
+ * selected gamepad has not taken over.
  */
 export const createTouchControlsShown = (): (() => boolean) => {
   const gamepadActive = createGamepadActive();
   return createMemo(
     () =>
+      hasTouchScreen &&
       configStore.touchControls.enabled &&
       !(configStore.touchControls.hideWithGamepad && gamepadActive()),
   );

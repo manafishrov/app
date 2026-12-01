@@ -127,8 +127,7 @@ const HomePage = (): JSXElement => {
       ref={setCockpit}
       class={cn(
         'cockpit',
-        isMobile && 'cockpit--touch',
-        isMobile && touchControlsShown() && 'cockpit--sticks',
+        touchControlsShown() && 'cockpit--sticks',
         !isMobile && !isFullscreen() && 'cockpit--windowed',
       )}
       data-touch-size={configStore.touchControls.size}
@@ -152,9 +151,9 @@ const HomePage = (): JSXElement => {
       {/* On desktop these actions live in the title bar. */}
       <Show when={isMobile}>
         <MobileToolbar />
-        <Show when={touchControlsShown()}>
-          <TouchControls axes={touchAxes} />
-        </Show>
+      </Show>
+      <Show when={touchControlsShown()}>
+        <TouchControls axes={touchAxes} />
       </Show>
     </main>
   );
