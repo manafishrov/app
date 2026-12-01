@@ -1,5 +1,10 @@
-/* The scene owns the available area. Controls float at its edges. */
+/* The scene owns the available area. Controls float at its edges. They ignore
+   the camera cutout and use the whole screen; only the iOS home indicator at
+   the bottom keeps its inset. */
 .cockpit {
+  --safe-top: 0px;
+  --safe-right: 0px;
+  --safe-left: 0px;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   position: relative;
   width: 100%;
