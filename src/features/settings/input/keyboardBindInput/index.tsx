@@ -11,6 +11,7 @@ import {
   normalizeBindValue,
 } from '@/input';
 
+import { swallowUntilReleased } from './holdKeys';
 import { KeyboardBindActionRow, KeyboardBindStats } from './Parts';
 import { saveKeyboardBinding } from './saveBinding';
 type KeyboardBindInputProps = {
@@ -91,6 +92,7 @@ const removePressedKey = (pressed: Set<string>, keyCode: string): Set<string> =>
   return new Set<string>([...pressed].filter((pressedKey): boolean => pressedKey !== keyCode));
 };
 const commitCapture = (context: CaptureSessionContext, changedKey: string): void => {
+  swallowUntilReleased(context.pressedKeys());
   if (!isKeyboardKey(changedKey)) {
     context.stopRecording();
     return;

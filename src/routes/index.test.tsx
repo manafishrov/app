@@ -56,6 +56,7 @@ vi.mock('@/features/videoStream', () => ({
 }));
 vi.mock('@/features/touchControls', () => ({
   TouchControls: (): JSXElement => <div data-testid='touch-controls' />,
+  createTouchControlsShown: (): (() => boolean) => () => platform.isMobile,
 }));
 vi.mock('@/features/header/MobileToolbar', () => ({
   MobileToolbar: (): JSXElement => <div data-testid='mobile-toolbar' />,

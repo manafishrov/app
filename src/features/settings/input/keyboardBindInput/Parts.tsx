@@ -16,6 +16,8 @@ import type { KeyboardInput } from '@/stores/config';
 import { formatKeyboardKeyLabel } from '@/input';
 import * as m from '@/paraglide/messages';
 
+import { CaptureHint } from '../CaptureHint';
+
 type KeyboardBindActionRowProps = {
   isRecording: boolean;
   value: KeyboardInput | null;
@@ -73,6 +75,7 @@ const KeyboardBindActionRow = (props: KeyboardBindActionRowProps): JSXElement =>
         </TooltipContent>
       </TooltipPositioner>
     </Tooltip>
+    <CaptureHint recording={props.isRecording} />
   </div>
 );
 

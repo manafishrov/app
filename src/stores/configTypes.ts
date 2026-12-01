@@ -204,6 +204,23 @@ type DetectionConfig = {
   showTrackIds: boolean;
 };
 
+export const TouchControlsSize = {
+  small: 'small',
+  medium: 'medium',
+  large: 'large',
+} as const;
+
+export type TouchControlsSize = (typeof TouchControlsSize)[keyof typeof TouchControlsSize];
+
+type TouchControlsConfig = {
+  enabled: boolean;
+  // The selected controller takes over while it is connected.
+  hideWithGamepad: boolean;
+  size: TouchControlsSize;
+  // Puts the move stick on the right and the turn stick on the left.
+  swapSides: boolean;
+};
+
 type Config = {
   appVersion: string;
   videoDirectory: string;
@@ -219,6 +236,7 @@ type Config = {
   selectedGamepadId: string | null;
   gamepad: Record<string, GamepadBindings>;
   detection: DetectionConfig;
+  touchControls: TouchControlsConfig;
   dismissedCompatibilityWarnings: string[];
 };
 
@@ -231,5 +249,6 @@ export type {
   GamepadBindings,
   CustomActionBinding,
   DetectionConfig,
+  TouchControlsConfig,
   Config,
 };

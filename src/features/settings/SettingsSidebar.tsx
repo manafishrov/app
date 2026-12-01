@@ -52,8 +52,12 @@ const SettingsGroupLinks: Component<{
 );
 
 const SettingsIndex: Component<IndexProps> = (props) => {
-  const matches = (item: SidebarItem): boolean =>
-    item.label().toLocaleLowerCase().includes(props.query().trim().toLocaleLowerCase());
+  const matches = (item: SidebarItem): boolean => {
+    const query = props.query().trim().toLocaleLowerCase();
+    return [item.label(), item.searchTerms ? item.searchTerms() : ''].some((text) =>
+      text.toLocaleLowerCase().includes(query),
+    );
+  };
   return (
     <>
       <div class='settings-search'>

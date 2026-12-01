@@ -240,6 +240,8 @@ pub struct Config {
   #[serde(default)]
   pub detection: DetectionConfig,
   #[serde(default)]
+  pub touch_controls: TouchControlsConfig,
+  #[serde(default)]
   pub dismissed_compatibility_warnings: Vec<String>,
 }
 
@@ -282,6 +284,40 @@ impl Default for DetectionConfig {
       class_filters: HashMap::new(),
       show_labels: true,
       show_track_ids: false,
+    }
+  }
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum TouchControlsSize {
+  Small,
+  #[default]
+  Medium,
+  Large,
+}
+
+/// On-screen sticks on phones and tablets.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase", default, deny_unknown_fields)]
+pub struct TouchControlsConfig {
+  pub enabled: bool,
+  /// The selected controller takes over while it is connected.
+  pub hide_with_gamepad: bool,
+  pub size: TouchControlsSize,
+  /// Puts the move stick on the right and the turn stick on the left.
+  pub swap_sides: bool,
+}
+
+impl Default for TouchControlsConfig {
+  fn default() -> Self {
+    Self {
+      // A touch screen laptop is usually driven with a mouse, so sticks are
+      // opt-in there.
+      enabled: cfg!(any(target_os = "android", target_os = "ios")),
+      hide_with_gamepad: true,
+      size: TouchControlsSize::Medium,
+      swap_sides: false,
     }
   }
 }
@@ -390,6 +426,7 @@ impl Default for Config {
       selected_gamepad_id: None,
       gamepad: HashMap::new(),
       detection: DetectionConfig::default(),
+      touch_controls: TouchControlsConfig::default(),
       dismissed_compatibility_warnings: Vec::new(),
     }
   }
@@ -701,6 +738,30 @@ mod tests {
       Some(KeyboardKey::KeyV)
     ));
     assert!(config.gamepad["old-controller"].object_detection.is_none());
+    Ok(())
+  }
+
+  /// # Errors
+  /// Returns serialization errors when constructing or loading the old config.
+  ///
+  /// # Panics
+  /// Panics if a config saved before touch settings existed does not get the
+  /// platform's touch defaults.
+  #[test]
+  fn configs_without_touch_settings_get_platform_defaults() -> Result<(), Box<dyn std::error::Error>>
+  {
+    let mut serialized = serde_json::to_value(Config::default())?;
+    if let Some(object) = serialized.as_object_mut() {
+      object.remove("touchControls");
+    }
+    let config: Config = serde_json::from_value(serialized)?;
+    assert_eq!(
+      config.touch_controls.enabled,
+      cfg!(any(target_os = "android", target_os = "ios"))
+    );
+    assert!(config.touch_controls.hide_with_gamepad);
+    assert_eq!(config.touch_controls.size, TouchControlsSize::Medium);
+    assert!(!config.touch_controls.swap_sides);
     Ok(())
   }
 }

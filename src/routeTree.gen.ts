@@ -14,10 +14,9 @@ import { Route as SettingsRouteRouteImport } from './routes/settings/route'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SettingsAppConnectionIndexRouteImport } from './routes/settings/app-connection/index'
 import { Route as SettingsAppearanceIndexRouteImport } from './routes/settings/appearance/index'
+import { Route as SettingsControlsIndexRouteImport } from './routes/settings/controls/index'
 import { Route as SettingsDebugIndexRouteImport } from './routes/settings/debug/index'
 import { Route as SettingsDetectionIndexRouteImport } from './routes/settings/detection/index'
-import { Route as SettingsGamepadIndexRouteImport } from './routes/settings/gamepad/index'
-import { Route as SettingsKeyboardIndexRouteImport } from './routes/settings/keyboard/index'
 import { Route as SettingsSdCardIndexRouteImport } from './routes/settings/sd-card/index'
 import { Route as SettingsRovCalibrationIndexRouteImport } from './routes/settings/rov/calibration/index'
 import { Route as SettingsRovCameraIndexRouteImport } from './routes/settings/rov/camera/index'
@@ -58,6 +57,11 @@ const SettingsAppearanceIndexRoute = SettingsAppearanceIndexRouteImport.update({
   path: '/appearance/',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
+const SettingsControlsIndexRoute = SettingsControlsIndexRouteImport.update({
+  id: '/controls/',
+  path: '/controls/',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
 const SettingsDebugIndexRoute = SettingsDebugIndexRouteImport.update({
   id: '/debug/',
   path: '/debug/',
@@ -66,16 +70,6 @@ const SettingsDebugIndexRoute = SettingsDebugIndexRouteImport.update({
 const SettingsDetectionIndexRoute = SettingsDetectionIndexRouteImport.update({
   id: '/detection/',
   path: '/detection/',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
-const SettingsGamepadIndexRoute = SettingsGamepadIndexRouteImport.update({
-  id: '/gamepad/',
-  path: '/gamepad/',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
-const SettingsKeyboardIndexRoute = SettingsKeyboardIndexRouteImport.update({
-  id: '/keyboard/',
-  path: '/keyboard/',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
 const SettingsSdCardIndexRoute = SettingsSdCardIndexRouteImport.update({
@@ -156,10 +150,9 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof SettingsIndexRoute
   '/settings/app-connection/': typeof SettingsAppConnectionIndexRoute
   '/settings/appearance/': typeof SettingsAppearanceIndexRoute
+  '/settings/controls/': typeof SettingsControlsIndexRoute
   '/settings/debug/': typeof SettingsDebugIndexRoute
   '/settings/detection/': typeof SettingsDetectionIndexRoute
-  '/settings/gamepad/': typeof SettingsGamepadIndexRoute
-  '/settings/keyboard/': typeof SettingsKeyboardIndexRoute
   '/settings/sd-card/': typeof SettingsSdCardIndexRoute
   '/settings/rov/calibration/': typeof SettingsRovCalibrationIndexRoute
   '/settings/rov/camera/': typeof SettingsRovCameraIndexRoute
@@ -179,10 +172,9 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsIndexRoute
   '/settings/app-connection': typeof SettingsAppConnectionIndexRoute
   '/settings/appearance': typeof SettingsAppearanceIndexRoute
+  '/settings/controls': typeof SettingsControlsIndexRoute
   '/settings/debug': typeof SettingsDebugIndexRoute
   '/settings/detection': typeof SettingsDetectionIndexRoute
-  '/settings/gamepad': typeof SettingsGamepadIndexRoute
-  '/settings/keyboard': typeof SettingsKeyboardIndexRoute
   '/settings/sd-card': typeof SettingsSdCardIndexRoute
   '/settings/rov/calibration': typeof SettingsRovCalibrationIndexRoute
   '/settings/rov/camera': typeof SettingsRovCameraIndexRoute
@@ -204,10 +196,9 @@ export interface FileRoutesById {
   '/settings/': typeof SettingsIndexRoute
   '/settings/app-connection/': typeof SettingsAppConnectionIndexRoute
   '/settings/appearance/': typeof SettingsAppearanceIndexRoute
+  '/settings/controls/': typeof SettingsControlsIndexRoute
   '/settings/debug/': typeof SettingsDebugIndexRoute
   '/settings/detection/': typeof SettingsDetectionIndexRoute
-  '/settings/gamepad/': typeof SettingsGamepadIndexRoute
-  '/settings/keyboard/': typeof SettingsKeyboardIndexRoute
   '/settings/sd-card/': typeof SettingsSdCardIndexRoute
   '/settings/rov/calibration/': typeof SettingsRovCalibrationIndexRoute
   '/settings/rov/camera/': typeof SettingsRovCameraIndexRoute
@@ -230,10 +221,9 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/settings/app-connection/'
     | '/settings/appearance/'
+    | '/settings/controls/'
     | '/settings/debug/'
     | '/settings/detection/'
-    | '/settings/gamepad/'
-    | '/settings/keyboard/'
     | '/settings/sd-card/'
     | '/settings/rov/calibration/'
     | '/settings/rov/camera/'
@@ -253,10 +243,9 @@ export interface FileRouteTypes {
     | '/settings'
     | '/settings/app-connection'
     | '/settings/appearance'
+    | '/settings/controls'
     | '/settings/debug'
     | '/settings/detection'
-    | '/settings/gamepad'
-    | '/settings/keyboard'
     | '/settings/sd-card'
     | '/settings/rov/calibration'
     | '/settings/rov/camera'
@@ -277,10 +266,9 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/settings/app-connection/'
     | '/settings/appearance/'
+    | '/settings/controls/'
     | '/settings/debug/'
     | '/settings/detection/'
-    | '/settings/gamepad/'
-    | '/settings/keyboard/'
     | '/settings/sd-card/'
     | '/settings/rov/calibration/'
     | '/settings/rov/camera/'
@@ -338,6 +326,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof SettingsAppearanceIndexRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
+    '/settings/controls/': {
+      id: '/settings/controls/'
+      path: '/controls'
+      fullPath: '/settings/controls/'
+      preLoaderRoute: typeof SettingsControlsIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
     '/settings/debug/': {
       id: '/settings/debug/'
       path: '/debug'
@@ -350,20 +345,6 @@ declare module '@tanstack/solid-router' {
       path: '/detection'
       fullPath: '/settings/detection/'
       preLoaderRoute: typeof SettingsDetectionIndexRouteImport
-      parentRoute: typeof SettingsRouteRoute
-    }
-    '/settings/gamepad/': {
-      id: '/settings/gamepad/'
-      path: '/gamepad'
-      fullPath: '/settings/gamepad/'
-      preLoaderRoute: typeof SettingsGamepadIndexRouteImport
-      parentRoute: typeof SettingsRouteRoute
-    }
-    '/settings/keyboard/': {
-      id: '/settings/keyboard/'
-      path: '/keyboard'
-      fullPath: '/settings/keyboard/'
-      preLoaderRoute: typeof SettingsKeyboardIndexRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
     '/settings/sd-card/': {
@@ -464,10 +445,9 @@ interface SettingsRouteRouteChildren {
   SettingsIndexRoute: typeof SettingsIndexRoute
   SettingsAppConnectionIndexRoute: typeof SettingsAppConnectionIndexRoute
   SettingsAppearanceIndexRoute: typeof SettingsAppearanceIndexRoute
+  SettingsControlsIndexRoute: typeof SettingsControlsIndexRoute
   SettingsDebugIndexRoute: typeof SettingsDebugIndexRoute
   SettingsDetectionIndexRoute: typeof SettingsDetectionIndexRoute
-  SettingsGamepadIndexRoute: typeof SettingsGamepadIndexRoute
-  SettingsKeyboardIndexRoute: typeof SettingsKeyboardIndexRoute
   SettingsSdCardIndexRoute: typeof SettingsSdCardIndexRoute
   SettingsRovCalibrationIndexRoute: typeof SettingsRovCalibrationIndexRoute
   SettingsRovCameraIndexRoute: typeof SettingsRovCameraIndexRoute
@@ -487,10 +467,9 @@ const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
   SettingsIndexRoute: SettingsIndexRoute,
   SettingsAppConnectionIndexRoute: SettingsAppConnectionIndexRoute,
   SettingsAppearanceIndexRoute: SettingsAppearanceIndexRoute,
+  SettingsControlsIndexRoute: SettingsControlsIndexRoute,
   SettingsDebugIndexRoute: SettingsDebugIndexRoute,
   SettingsDetectionIndexRoute: SettingsDetectionIndexRoute,
-  SettingsGamepadIndexRoute: SettingsGamepadIndexRoute,
-  SettingsKeyboardIndexRoute: SettingsKeyboardIndexRoute,
   SettingsSdCardIndexRoute: SettingsSdCardIndexRoute,
   SettingsRovCalibrationIndexRoute: SettingsRovCalibrationIndexRoute,
   SettingsRovCameraIndexRoute: SettingsRovCameraIndexRoute,
