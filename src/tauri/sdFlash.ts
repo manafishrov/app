@@ -134,11 +134,11 @@ export const setupFirmwareFlashListener = (): Promise<UnlistenFn> =>
 export const refreshFlashDrives = (): Promise<void> =>
   invoke<FlashDrive[]>('list_flash_drives')
     .then((drives) => {
-      setSdFlashState({ drives });
+      setSdFlashState({ drives, drivesError: UNSET });
     })
     .catch((error: unknown) => {
       logError('Failed to list flash drives:', error);
-      setSdFlashState({ drives: [], versionsError: errorMessage(error) });
+      setSdFlashState({ drives: [], drivesError: errorMessage(error) });
     });
 
 export const selectFlashDrive = (device?: string): void => {

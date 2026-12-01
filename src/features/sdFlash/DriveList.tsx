@@ -98,7 +98,7 @@ export const DriveList: Component<{ disabled: boolean }> = (props) => (
       when={sdFlashStore.drives.length > 0}
       fallback={
         <p class='py-4 text-center text-sm text-muted-foreground'>
-          {m.firmware_update_drives_empty()}
+          {sdFlashStore.drivesError ?? m.firmware_update_drives_empty()}
         </p>
       }
     >

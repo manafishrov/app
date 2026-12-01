@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import {
   isEscFirmwareUpdatePending,
+  isEscFirmwareUpdateRunning,
   rovStatusStore,
   setRovStatusStore,
   type EscFirmwareVersions,
@@ -56,6 +57,13 @@ describe('ROV status device information', () => {
         stage: 'awaitingTelemetry',
       }),
     ).toBe(true);
+  });
+
+  test('keeps the flash actions available when ESC recovery is required', () => {
+    const recovery = { active: false, recoveryRequired: true, stage: 'failed' as const };
+
+    expect(isEscFirmwareUpdatePending(recovery)).toBe(true);
+    expect(isEscFirmwareUpdateRunning(recovery)).toBe(false);
   });
 
   test('stores the required live device information', () => {

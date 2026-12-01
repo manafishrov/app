@@ -6,7 +6,11 @@ import { McuFirmwareVersionCard } from '@/features/settings/forms/McuFirmwareVer
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { McuBoard, ThrusterProtocol, rovConfigStore } from '@/stores/rovConfig';
-import { isEscFirmwareUpdatePending, rovStatusStore } from '@/stores/rovStatus';
+import {
+  isEscFirmwareUpdatePending,
+  isEscFirmwareUpdateRunning,
+  rovStatusStore,
+} from '@/stores/rovStatus';
 import { flashMcuFirmware, setRovConfig } from '@/tauri';
 
 import {
@@ -244,7 +248,8 @@ export const McuFirmware: Component = () => {
             />
           }
           onFlashFirmware={() => flashSelectedBoard(selectedMcuBoard())}
-          disabled={isEscFirmwareUpdatePending(rovStatusStore.escFirmwareUpdate)}
+          // ESC recovery runs through the Pico, so it must stay flashable then.
+          disabled={isEscFirmwareUpdateRunning(rovStatusStore.escFirmwareUpdate)}
         />
       </form.Form>
     </form.AppForm>
