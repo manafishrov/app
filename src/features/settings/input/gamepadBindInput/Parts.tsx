@@ -16,6 +16,8 @@ import type { GamepadInput } from '@/stores/config';
 import { formatGamepadInputLabel } from '@/input';
 import * as m from '@/paraglide/messages';
 
+import { CaptureHint } from '../CaptureHint';
+
 type GamepadBindActionRowProps = {
   isRecording: boolean;
   isGamepadSelected: boolean;
@@ -101,6 +103,7 @@ const GamepadBindActionRow = (props: GamepadBindActionRowProps): JSXElement => (
         </TooltipContent>
       </TooltipPositioner>
     </Tooltip>
+    <CaptureHint recording={props.isRecording} />
   </div>
 );
 

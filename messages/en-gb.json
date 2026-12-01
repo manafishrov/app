@@ -431,6 +431,7 @@
   "binding_input_press_a_key": "Press a key...",
   "binding_input_unbound": "Unbound",
   "binding_input_move_a_control": "Move a control...",
+  "binding_input_escape_hint": "Press Escape to cancel.",
   "binding_input_restore_initial_binding": "Clear binding",
   "binding_input_min": "Min",
   "binding_input_current": "Current",

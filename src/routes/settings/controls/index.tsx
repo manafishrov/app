@@ -12,10 +12,9 @@ import * as m from '@/paraglide/messages';
 
 type ControlsTab = 'touch' | 'gamepad' | 'keyboard';
 
-// Touch comes first on phones and tablets, and last on a touch screen desktop.
-const TABS: readonly ControlsTab[] = isMobile
+const TABS: readonly ControlsTab[] = hasTouchScreen
   ? ['touch', 'gamepad', 'keyboard']
-  : ['gamepad', 'keyboard', ...(hasTouchScreen ? (['touch'] as const) : [])];
+  : ['gamepad', 'keyboard'];
 
 const TAB_LABELS: Record<ControlsTab, () => string> = {
   touch: () => m.controls_tab_touch(),
@@ -25,8 +24,10 @@ const TAB_LABELS: Record<ControlsTab, () => string> = {
 
 const isTab = (value: string): value is ControlsTab => TABS.some((tab) => tab === value);
 
-// Kept for the session, so returning to Controls reopens the last tab.
-const [tab, setTab] = createSignal<ControlsTab>(TABS[0] ?? 'gamepad');
+/* Opens on the usual input for the device: the sticks on phones and tablets,
+   a controller on desktops. Kept for the session, so returning to Controls
+   reopens the last tab. */
+const [tab, setTab] = createSignal<ControlsTab>(isMobile ? 'touch' : 'gamepad');
 
 const ControlsSettingsPage: Component = () => (
   <>
