@@ -156,9 +156,10 @@ jobs:
           bun run android:init
           bun tauri android build --debug --apk --target aarch64 --ci
 
-  # Also compiles the Swift side of the mobile plugin.
+  # Also compiles the Swift side of the mobile plugin, on the same Xcode image
+  # as the release build.
   check-ios:
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 30
     defaults:
       run:

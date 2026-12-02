@@ -555,11 +555,12 @@ jobs:
   # iOS: an App Store Connect IPA, uploaded to TestFlight and attached to the
   # release. Xcode signs the export with cloud-managed certificates through the
   # App Store Connect API key. Sideloading tools (AltStore, Sideloadly) re-sign
-  # the attached IPA with the user's own Apple ID.
+  # the attached IPA with the user's own Apple ID. App Store Connect requires
+  # the iOS 27 SDK from April 2027, and only the xcode-27 image ships it.
   build-ios:
     name: Build iOS
     needs: [validate-release, create-release]
-    runs-on: macos-latest
+    runs-on: xcode-27
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
