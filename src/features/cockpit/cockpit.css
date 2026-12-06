@@ -1,10 +1,10 @@
 /* The scene owns the available area. Controls float at its edges. They ignore
-   the camera cutout and the home indicator, whose swipe the app defers, and use
-   the whole screen; controls in a corner keep clear of its rounding instead. */
+   the camera cutout and use the whole screen; controls in a corner keep clear
+   of its rounding instead. Android keeps its navigation bar inset at the
+   bottom; iOS defers the home swipe, so the cockpit ignores the indicator. */
 .cockpit {
   --safe-top: 0px;
   --safe-right: 0px;
-  --safe-bottom: 0px;
   --safe-left: 0px;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   position: relative;
@@ -13,6 +13,9 @@
   flex: 1;
   overflow: hidden;
   background: var(--scene-background);
+}
+:root[data-platform='ios'] .cockpit {
+  --safe-bottom: 0px;
 }
 .cockpit--windowed {
   margin-top: 1.75rem;

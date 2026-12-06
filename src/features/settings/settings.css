@@ -269,7 +269,7 @@
 /* A narrow portrait screen keeps the index as a slim rail of icons beside the
    page. A phone on its side has the width for the labelled sidebar. Keep these
    conditions the exact complement of the wide block below. */
-@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
+@media (width < 900px) and (orientation: portrait), (width < 640px) {
   .settings-shell {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -347,7 +347,7 @@
     font-size: 1.625rem;
   }
 }
-@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+@media (width >= 900px), (orientation: landscape) and (width >= 640px) {
   /* Search results replace the section list while a query is entered. */
   .settings-index[data-searching='true'] {
     display: none;

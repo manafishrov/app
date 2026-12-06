@@ -9,6 +9,8 @@ export const isMobile = platform === 'android' || platform === 'ios';
 
 export const isAndroid = platform === 'android';
 
+export const isIOS = platform === 'ios';
+
 /*
  * Phones and tablets, and desktops with a touch screen, can show on-screen
  * sticks. WebKitGTK reports no touch points even with a touch screen, but does

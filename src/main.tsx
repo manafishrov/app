@@ -2,13 +2,17 @@ import { toast } from '@manafishrov/ui/toaster';
 import { RouterProvider, createRouter } from '@tanstack/solid-router';
 import { render } from 'solid-js/web';
 
-import { isMobile } from '@/lib/platform';
+import { isIOS, isMobile } from '@/lib/platform';
 import { routeTree } from '@/routeTree.gen';
 import '@/styles.css';
 
 // Rounded corners shape the frameless desktop window; mobile apps fill the screen.
 if (isMobile) {
   document.documentElement.classList.remove('rounded-2xl');
+  // Platform-specific layout, such as the deferred iOS home swipe, keys off this.
+  if (isIOS) {
+    document.documentElement.dataset['platform'] = 'ios';
+  }
   // In the bottom corner, toasts would cover the right joystick and table rows.
   // Centred toasts stretch between the side offsets, so keep a 24rem column.
   toast.attrs.placement = 'top';
