@@ -5,7 +5,6 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { CameraFeedback, VideoStream } from './index';
 import { VideoSessionProvider } from './Session';
 
-vi.mock('@manafishrov/ui/link', () => ({ Link: (): null => null }));
 vi.mock('@/lib/log', () => ({ logError: vi.fn(), logInfo: vi.fn(), logWarn: vi.fn() }));
 vi.mock('@/features/detection/mobileCapture', () => ({ registerDetectionVideo: vi.fn() }));
 vi.mock('@/tauri/recording', () => ({}));

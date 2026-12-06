@@ -148,8 +148,3 @@ body:has(.cockpit) header > div {
   color: var(--scene-muted);
   z-index: 1;
 }
-.camera-feedback a {
-  color: var(--scene-foreground);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}

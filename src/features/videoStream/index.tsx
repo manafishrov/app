@@ -1,7 +1,5 @@
 import type { Component } from 'solid-js';
 
-import { Link } from '@manafishrov/ui/link';
-
 import * as m from '@/paraglide/messages';
 
 import { useVideoSession, type VideoSession } from './Session';
@@ -26,11 +24,6 @@ const VideoFeedback: Component<{ session: VideoSession; preview: boolean }> = (p
     >
       <p class='camera-feedback' role='status'>
         {feedbackTitle(props.session)}
-        <Show when={!props.session.unsupported()}>
-          {'. '}
-          {m.cockpit_video_go_to()}{' '}
-          <Link to='/settings/app-connection'>{m.cockpit_video_connection_settings()}</Link>
-        </Show>
       </p>
     </Show>
   </Show>

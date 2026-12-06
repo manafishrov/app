@@ -928,8 +928,6 @@
   "cockpit_offline": "Offline",
   "cockpit_video_unavailable": "Video unavailable",
   "cockpit_video_connecting": "Connecting to camera",
-  "cockpit_video_go_to": "Go to",
-  "cockpit_video_connection_settings": "connection settings",
   "cockpit_recording_persists": "Recording continues while you use settings.",
   "cockpit_recording_needs_video": "Connect the camera to record video.",
   "cockpit_recording_saving_short": "Saving",
