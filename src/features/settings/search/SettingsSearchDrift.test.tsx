@@ -12,6 +12,7 @@ import type { SettingEntry } from './settingEntry';
 import { CONTROLS_TABS, setControlsTab, type ControlsTab } from '../input/controlsTab';
 import { getSettingsGroups } from '../settingsSections';
 import { SETTING_ENTRIES } from './settingsIndex';
+import { NO_REVEAL, resetRevealedState, REVEALS } from './settingsRevealFixture';
 
 /*
  * Renders every settings page and checks it against the search index, so a
@@ -69,13 +70,30 @@ const PAGES = import.meta.glob<{ Route: { options: { component: Component } } }>
 const routePath = (file: string): string =>
   file.replace('../../../routes', '').replace(/\/index\.tsx$/, '') || '/settings';
 
-type PageCase = { file: string; to: string; tab: ControlsTab | null };
-const CASES = Object.keys(PAGES).flatMap((file): PageCase[] => {
+const entryById = new Map(SETTING_ENTRIES.map((entry) => [entry.id, entry]));
+
+/** A page, and the fallback whose hidden settings it shows, if any. */
+type PageCase = { file: string; to: string; tab: ControlsTab | null; reveal: string | null };
+const PAGE_CASES = Object.keys(PAGES).flatMap((file): PageCase[] => {
   const to = routePath(file);
   return to === '/settings/controls'
-    ? CONTROLS_TABS.map((tab) => ({ file, to, tab }))
-    : [{ file, to, tab: null }];
+    ? CONTROLS_TABS.map((tab) => ({ file, to, tab, reveal: null }))
+    : [{ file, to, tab: null, reveal: null }];
 });
+/** Each page again in the state that shows the settings hidden behind a fallback. */
+const REVEAL_CASES = Object.keys(REVEALS).map((reveal): PageCase => {
+  const fallback = entryById.get(reveal);
+  const page = PAGE_CASES.find(
+    (candidate) =>
+      candidate.to === (fallback ? fallback.to : null) &&
+      candidate.tab === ((fallback && fallback.tab) ?? null),
+  );
+  if (!page) {
+    throw new Error(`No settings page shows ${reveal}`);
+  }
+  return { file: page.file, to: page.to, tab: page.tab, reveal };
+});
+const CASES = [...PAGE_CASES, ...REVEAL_CASES];
 
 const squash = (value: string): string => value.replaceAll(/\s+/g, ' ').trim();
 const text = (element: Element): string => squash(element.textContent ?? '');
@@ -87,7 +105,6 @@ const shownText = (anchor: Element): string =>
     ),
     text(anchor),
   ].join(' ');
-const entryById = new Map(SETTING_ENTRIES.map((entry) => [entry.id, entry]));
 const anchorEntry = (anchor: HTMLElement | null): SettingEntry | null =>
   (anchor && entryById.get(anchor.dataset['settingId'] ?? '')) ?? null;
 
@@ -111,11 +128,20 @@ afterEach(() => {
   host.remove();
 });
 
+/** Lets resources and effects settle. */
+const settle = (): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, SETTLE_MS);
+  });
+
 const renderPage = (page: PageCase): Promise<HTMLElement[]> => {
   setConfigStore({ ...structuredClone(defaultConfig), selectedGamepadId: PAD_ID });
+  resetRevealedState();
   if (page.tab) {
     setControlsTab(page.tab);
   }
+  const reveal = page.reveal === null ? NO_REVEAL : (REVEALS[page.reveal] ?? NO_REVEAL);
+  reveal.before();
   const load = PAGES[page.file];
   if (!load) {
     throw new Error(`No route module for ${page.file}`);
@@ -133,10 +159,14 @@ const renderPage = (page: PageCase): Promise<HTMLElement[]> => {
         ),
         host,
       );
-      // Let resources and effects settle.
-      return new Promise((resolve) => {
-        setTimeout(resolve, SETTLE_MS);
-      });
+      return settle();
+    })
+    .then(() => {
+      if (!reveal.after) {
+        return;
+      }
+      reveal.after(host);
+      return settle();
     })
     .then(() => [...host.querySelectorAll<HTMLElement>('[data-setting-id]')]);
 };
@@ -152,13 +182,14 @@ const isIndexed = (element: Element): boolean => {
   return (entry !== null && entry.label() === text(element)) || headsAnchoredSettings(element);
 };
 
-const isRendered = (entry: SettingEntry, anchors: HTMLElement[]): boolean =>
+/** Its fallback stands in for a hidden setting, except on a page set up to show it. */
+const isRendered = (entry: SettingEntry, anchors: HTMLElement[], reveal: string | null): boolean =>
   anchors.some((anchor) => {
     const id = anchor.dataset['settingId'];
-    return id === entry.id || id === entry.fallback;
+    return id === entry.id || (id === entry.fallback && entry.fallback !== reveal);
   });
 
-describe.each(CASES)('settings page $to $tab', (page) => {
+describe.each(CASES)('settings page $to $tab showing $reveal', (page) => {
   it('gives every labelled setting a search entry with the label it shows', () =>
     renderPage(page).then(() => {
       const unindexed = [...host.querySelectorAll(LABEL_SELECTOR)]
@@ -191,7 +222,7 @@ describe.each(CASES)('settings page $to $tab', (page) => {
           (entry.tab ?? null) === page.tab &&
           entry.available !== false &&
           !NEEDS_LIVE_ROV.has(entry.id) &&
-          !isRendered(entry, anchors),
+          !isRendered(entry, anchors, page.reveal),
       ).map((entry) => entry.id);
       expect(missing, 'these entries have no SettingAnchor on the page').toEqual([]);
     }));
@@ -213,8 +244,18 @@ describe('settings search index', () => {
     }
   });
 
+  it('shows every setting with a fallback in a state where it renders', () => {
+    const unrevealed = SETTING_ENTRIES.filter(
+      (entry) =>
+        typeof entry.fallback === 'string' &&
+        !(entry.fallback in REVEALS) &&
+        !NEEDS_LIVE_ROV.has(entry.id),
+    ).map((entry) => entry.id);
+    expect(unrevealed, 'add a REVEALS state that shows these settings').toEqual([]);
+  });
+
   it('covers every settings page route', () => {
-    const routes = new Set(CASES.map((page) => page.to));
+    const routes = new Set(PAGE_CASES.map((page) => page.to));
     const pages = getSettingsGroups().flatMap((group) => group.items.map((item) => item.to));
     expect(pages.filter((to) => !routes.has(to))).toEqual([]);
     // A settings route missing from the sidebar would be unreachable from search too.
