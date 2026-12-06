@@ -131,18 +131,34 @@ export const setupFirmwareFlashListener = (): Promise<UnlistenFn> =>
     }
   });
 
+const isSameDrive = (left: FlashDrive, right: FlashDrive): boolean =>
+  left.device === right.device &&
+  left.size === right.size &&
+  left.description === right.description;
+
+/** A refresh keeps the selection only while the same disk is still at its path. */
+const keepSelection = (drives: FlashDrive[]): FlashDrive | undefined => {
+  const selected = sdFlashStore.selectedDrive;
+  return selected && drives.some((drive) => isSameDrive(drive, selected)) ? selected : UNSET;
+};
+
 export const refreshFlashDrives = (): Promise<void> =>
   invoke<FlashDrive[]>('list_flash_drives')
     .then((drives) => {
-      setSdFlashState({ drives, drivesError: UNSET });
+      setSdFlashState({ drives, drivesError: UNSET, selectedDrive: keepSelection(drives) });
     })
     .catch((error: unknown) => {
       logError('Failed to list flash drives:', error);
-      setSdFlashState({ drives: [], drivesError: errorMessage(error) });
+      setSdFlashState({ drives: [], drivesError: errorMessage(error), selectedDrive: UNSET });
     });
 
-export const selectFlashDrive = (device?: string): void => {
-  setSdFlashState({ selectedDevice: device });
+export const selectFlashDrive = (drive?: FlashDrive): void => {
+  setSdFlashState({ selectedDrive: drive });
+};
+
+export const isSelectedFlashDrive = (drive: FlashDrive): boolean => {
+  const selected = sdFlashStore.selectedDrive;
+  return selected !== UNSET && isSameDrive(drive, selected);
 };
 
 // The size lets the elevated flasher refuse a different disk at the same path.
@@ -258,7 +274,7 @@ export const startFirmwareFlash = (version: string): Promise<void> => {
   if (!entry) {
     return Promise.resolve();
   }
-  const drive = sdFlashStore.drives.find((item) => item.device === sdFlashStore.selectedDevice);
+  const drive = sdFlashStore.selectedDrive;
   if (!drive) {
     return Promise.resolve();
   }

@@ -19,6 +19,7 @@ export {
   loadFirmwareVersions,
   refreshFlashDrives,
   selectFlashDrive,
+  isSelectedFlashDrive,
   startFirmwareFlash,
 } from '@/tauri/sdFlash';
 export { deactivateDirectionVector, sendDirectionVector } from '@/tauri/directionVector';

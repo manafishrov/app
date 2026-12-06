@@ -90,7 +90,8 @@ type SdFlashState = {
   versions: VersionEntryState[];
   drives: FlashDrive[];
   drivesError: string | undefined;
-  selectedDevice: string | undefined;
+  /** The drive as it was when chosen; a different disk at its path is not it. */
+  selectedDrive: FlashDrive | undefined;
   flash: {
     status: PipelineStatus;
     activeVersion: string | undefined;
@@ -108,7 +109,7 @@ const defaultSdFlashState: SdFlashState = {
   versions: [],
   drives: [],
   drivesError: UNSET,
-  selectedDevice: UNSET,
+  selectedDrive: UNSET,
   flash: {
     status: PipelineStatus.idle,
     activeVersion: UNSET,

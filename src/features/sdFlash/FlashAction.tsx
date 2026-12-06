@@ -167,7 +167,7 @@ const getButtonText = (entry?: VersionEntryState): string => {
   if (!entry) {
     return m.sd_flash_action_select_firmware_first();
   }
-  if (typeof sdFlashStore.selectedDevice !== 'string') {
+  if (!sdFlashStore.selectedDrive) {
     return m.sd_flash_action_select_sd_card_first();
   }
   return m.sd_flash_action_ready();
@@ -186,9 +186,7 @@ const useFlashState = (
 
   const canFlash = createMemo(() => {
     const entry = selectedEntry();
-    return (
-      Boolean(entry) && typeof sdFlashStore.selectedDevice === 'string' && !isPipelineRunning()
-    );
+    return Boolean(entry) && Boolean(sdFlashStore.selectedDrive) && !isPipelineRunning();
   });
 
   return { canFlash, buttonText: createMemo(() => getButtonText(selectedEntry())) };

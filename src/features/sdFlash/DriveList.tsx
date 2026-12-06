@@ -12,7 +12,7 @@ import RefreshIcon from '~icons/material-symbols/refresh';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { sdFlashStore, type FlashDrive } from '@/stores/sdFlash';
-import { refreshFlashDrives, selectFlashDrive } from '@/tauri';
+import { isSelectedFlashDrive, refreshFlashDrives, selectFlashDrive } from '@/tauri';
 
 const BYTES_PER_GB = 1_000_000_000;
 
@@ -43,7 +43,7 @@ const DriveRow: Component<{
     class={`flex w-full flex-col gap-1 rounded-lg border p-3 text-left transition-colors ${driveRowClass(props.disabled, props.selected)}`}
     disabled={props.disabled}
     onClick={(): void => {
-      selectFlashDrive(props.drive.device);
+      selectFlashDrive(props.drive);
     }}
   >
     <div class='flex items-center justify-between gap-3'>
@@ -107,7 +107,7 @@ export const DriveList: Component<{ disabled: boolean }> = (props) => (
           {(drive) => (
             <DriveRow
               drive={drive}
-              selected={sdFlashStore.selectedDevice === drive.device}
+              selected={isSelectedFlashDrive(drive)}
               disabled={props.disabled}
             />
           )}

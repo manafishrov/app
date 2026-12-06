@@ -155,6 +155,28 @@ static WINDOWS_LAST_DISKPART_RUN: std::sync::OnceLock<std::sync::Mutex<Option<In
   std::sync::OnceLock::new();
 
 #[cfg(target_os = "windows")]
+fn remaining_diskpart_interval(last_run: Option<Instant>) -> Option<Duration> {
+  last_run.and_then(|finished_at| WINDOWS_DISKPART_MIN_INTERVAL.checked_sub(finished_at.elapsed()))
+}
+
+/// Waits until diskpart may run again, so a check made right after this is
+/// not followed by a long throttling pause before the next diskpart script.
+#[cfg(target_os = "windows")]
+fn wait_for_diskpart_slot() -> Result<(), String> {
+  let last_run = WINDOWS_LAST_DISKPART_RUN.get_or_init(|| std::sync::Mutex::new(None));
+  let remaining = {
+    let guard = last_run
+      .lock()
+      .map_err(|e| format!("Failed to coordinate diskpart access: {e}"))?;
+    remaining_diskpart_interval(*guard)
+  };
+  if let Some(duration) = remaining {
+    std::thread::sleep(duration);
+  }
+  Ok(())
+}
+
+#[cfg(target_os = "windows")]
 fn run_diskpart_script(context: &str, contents: &str) -> Result<(), String> {
   use std::io::Write as _;
 
@@ -169,9 +191,7 @@ fn run_diskpart_script(context: &str, contents: &str) -> Result<(), String> {
   let mut last_run_guard = last_run
     .lock()
     .map_err(|e| format!("Failed to coordinate diskpart access: {e}"))?;
-  if let Some(finished_at) = *last_run_guard
-    && let Some(duration) = WINDOWS_DISKPART_MIN_INTERVAL.checked_sub(finished_at.elapsed())
-  {
+  if let Some(duration) = remaining_diskpart_interval(*last_run_guard) {
     std::thread::sleep(duration);
   }
 
@@ -254,8 +274,10 @@ fn open_device(device: &str) -> Result<DeviceHandle, String> {
   }
 
   close_windows_volume_handles(&mut volume_handles);
-  // Dismounting can take a while; the disk number must still name the same
-  // removable disk right before it is wiped.
+  // Dismounting can take a while, and diskpart is throttled after a
+  // mount-point removal. Wait first, so the disk number is checked to still
+  // name the same removable disk immediately before it is wiped.
+  wait_for_diskpart_slot()?;
   if ensure_windows_disk_is_flash_target(drive_number)? != disk_size {
     return Err(format!(
       "PhysicalDrive{drive_number} changed while its volumes were dismounted; nothing was erased"
