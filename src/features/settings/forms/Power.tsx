@@ -4,6 +4,7 @@ import { useAppForm } from '@manafishrov/ui/form';
 import { z } from 'zod';
 
 import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
+import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { configStore } from '@/stores/config';
 import { rovConfigStore } from '@/stores/rovConfig';
@@ -30,6 +31,8 @@ const formSchema = z
     message: m.validation_min_voltage_less_than_max(),
     path: ['minBatteryVoltage'],
   });
+
+type PowerFormValues = z.infer<typeof formSchema>;
 
 type PowerSliderName = 'thrustersLimit' | 'actionsLimit' | 'regulatorLimit';
 type WarnedSliderName = 'thrustersLimit' | 'regulatorLimit';
@@ -158,7 +161,7 @@ const PowerFields: Component<PowerSliderFieldsProps> = (props) => (
   </>
 );
 
-const submitPowerSettings = (value: z.infer<typeof formSchema>): Promise<void> => {
+const submitPowerSettings = (value: PowerFormValues): Promise<void> => {
   const thrustersLimit = value.thrustersLimit[0] ?? rovConfigStore.power.thrustersLimit;
   const actionsLimit = value.actionsLimit[0] ?? rovConfigStore.power.actionsLimit;
   const regulatorLimit = value.regulatorLimit[0] ?? rovConfigStore.power.regulatorLimit;
@@ -173,54 +176,71 @@ const submitPowerSettings = (value: z.infer<typeof formSchema>): Promise<void> =
   });
 };
 
-type HighPowerWarningController = {
-  pendingField: () => WarnedSliderName | undefined;
-  handleSliderEnd: (name: WarnedSliderName, value: number[]) => void;
-  confirmHighPower: () => void;
-  cancelHighPower: () => void;
-};
-
-const createHighPowerWarning = (form: {
+type HighPowerForm = {
   getFieldValue: (name: WarnedSliderName) => number[];
   setFieldValue: (name: WarnedSliderName, value: number[]) => void;
-}): HighPowerWarningController => {
+  handleSubmit: () => Promise<void>;
+};
+
+type HighPowerWarningController = {
+  pendingField: () => WarnedSliderName | undefined;
+  isConfirmed: (value: PowerFormValues) => boolean;
+  handleSliderEnd: (name: WarnedSliderName, value: number[]) => void;
+  confirmHighPower: (form: HighPowerForm) => void;
+  cancelHighPower: (form: HighPowerForm) => void;
+};
+
+const WARNED_SLIDERS: WarnedSliderName[] = ['thrustersLimit', 'regulatorLimit'];
+
+/**
+ * Holds a warned limit raised past the threshold back from the ROV until it is confirmed.
+ * A limit at or below the threshold, already high when last settled, or already on the ROV
+ * needs no confirmation.
+ */
+const createHighPowerWarning = (): HighPowerWarningController => {
   const lastSettled: Record<WarnedSliderName, number> = {
     thrustersLimit: rovConfigStore.power.thrustersLimit,
     regulatorLimit: rovConfigStore.power.regulatorLimit,
   };
   const [pendingField, setPendingField] = createSignal<WarnedSliderName>();
+  const needsConfirmation = (name: WarnedSliderName, value: number): boolean =>
+    value > POWER_WARNING_THRESHOLD &&
+    lastSettled[name] <= POWER_WARNING_THRESHOLD &&
+    value !== rovConfigStore.power[name];
 
   return {
     pendingField,
+    isConfirmed: (value): boolean =>
+      WARNED_SLIDERS.every((name) => !needsConfirmation(name, value[name][0] ?? 0)),
     handleSliderEnd: (name, value): void => {
       const newValue = value[0] ?? 0;
-      const previous = lastSettled[name];
-      if (newValue > POWER_WARNING_THRESHOLD && previous <= POWER_WARNING_THRESHOLD) {
+      if (needsConfirmation(name, newValue)) {
         playConfirmHaptic(configStore.selectedGamepadId);
         setPendingField(name);
         return;
       }
       lastSettled[name] = newValue;
     },
-    confirmHighPower: (): void => {
+    confirmHighPower: (form): void => {
       const name = pendingField();
       if (name) {
         lastSettled[name] = form.getFieldValue(name)[0] ?? lastSettled[name];
       }
       setPendingField();
+      // Autosubmit skipped the value while it was unconfirmed and will not see a new change.
+      form.handleSubmit().catch(logError);
     },
-    cancelHighPower: (): void => {
+    cancelHighPower: (form): void => {
       const name = pendingField();
       if (name) {
-        form.setFieldValue(name, [POWER_WARNING_THRESHOLD]);
-        lastSettled[name] = POWER_WARNING_THRESHOLD;
+        form.setFieldValue(name, [lastSettled[name]]);
       }
       setPendingField();
     },
   };
 };
 
-const getDefaultFormValues = (): z.infer<typeof formSchema> => ({
+const getDefaultFormValues = (): PowerFormValues => ({
   thrustersLimit: [rovConfigStore.power.thrustersLimit],
   actionsLimit: [rovConfigStore.power.actionsLimit],
   regulatorLimit: [rovConfigStore.power.regulatorLimit],
@@ -229,17 +249,18 @@ const getDefaultFormValues = (): z.infer<typeof formSchema> => ({
 });
 
 export const Power: Component = () => {
+  const warning = createHighPowerWarning();
   const form = useAppForm(() => ({
     validators: { onChange: formSchema, onSubmit: formSchema },
     defaultValues: getDefaultFormValues(),
     onSubmit: ({ value }): Promise<void> =>
-      saveRovConfigForm(form, value, {
-        save: submitPowerSettings,
-        readStored: getDefaultFormValues,
-      }),
+      warning.isConfirmed(value)
+        ? saveRovConfigForm(form, value, {
+            save: submitPowerSettings,
+            readStored: getDefaultFormValues,
+          })
+        : Promise.resolve(),
   }));
-
-  const warning = createHighPowerWarning(form);
 
   return (
     <form.AppForm>
@@ -249,8 +270,12 @@ export const Power: Component = () => {
       </form.Form>
       <HighPowerWarningDialog
         open={Boolean(warning.pendingField())}
-        onConfirm={warning.confirmHighPower}
-        onCancel={warning.cancelHighPower}
+        onConfirm={(): void => {
+          warning.confirmHighPower(form);
+        }}
+        onCancel={(): void => {
+          warning.cancelHighPower(form);
+        }}
       />
     </form.AppForm>
   );
