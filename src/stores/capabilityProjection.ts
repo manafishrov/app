@@ -5,6 +5,7 @@ import type { ReadingSample } from '@/stores/capabilityTypes';
 import { logInfo, logWarn } from '@/lib/log';
 import {
   applyRovStatusFields,
+  hasReceivedStatus,
   resetReceivedStatus,
   rovStatusStore,
   type RovStatus,
@@ -147,7 +148,8 @@ const projectStatus = (values: Record<string, unknown>): void => {
     }
   }
   applyRovStatusFields(fields);
-  if (['health', 'thrusterProtocolState', 'thrusterControlReady'].some((key) => key in fields)) {
+  // Log only once every logged field came from this connection, never defaults.
+  if (hasReceivedStatus(['health', 'thrusterProtocolState', 'thrusterControlReady'])) {
     logHealthChange();
   }
 };

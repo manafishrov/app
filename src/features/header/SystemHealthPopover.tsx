@@ -25,7 +25,7 @@ import { connectionStatusStore } from '@/stores/connectionStatus';
 import { hasReceivedStatus, rovStatusStore, type StatusField } from '@/stores/rovStatus';
 
 import { headerButtonSize } from './buttonSize';
-import { getHealthSummary, type HealthSummary } from './healthSummary';
+import { combineHealthStates, getHealthSummary, type HealthSummary } from './healthSummary';
 import { getMcuHealth, type McuHealth } from './mcuHealth';
 
 const mcuHealthDescriptions: Record<McuHealth, () => string> = {
@@ -95,16 +95,12 @@ const useHealthState = (): (() => ReadingState) => {
       () => false,
     ),
   );
-  return () => {
-    // Until every field arrives, the store holds defaults that would read as faults.
-    if (!hasReceivedStatus(HEALTH_FIELDS)) {
-      return 'empty';
-    }
-    const states = freshness.map((reading) => reading.state());
-    return states.includes('stale')
-      ? 'stale'
-      : (states.find((state) => state !== 'ready') ?? 'ready');
-  };
+  return () =>
+    combineHealthStates(
+      capabilityStore.connected,
+      freshness.map((reading) => reading.state()),
+      hasReceivedStatus(HEALTH_FIELDS),
+    );
 };
 
 const useHealthShortcut = (toggle: () => void): void => {

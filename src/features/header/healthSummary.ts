@@ -36,3 +36,24 @@ export const getHealthSummary = (
     ? 'attention'
     : 'healthy';
 };
+
+/** One state for the health readings together; problems outrank waiting for fields. */
+export const combineHealthStates = (
+  catalogLoaded: boolean,
+  states: ReadingState[],
+  allReceived: boolean,
+): ReadingState => {
+  // Before the catalogue arrives every reading looks undeclared, not missing.
+  if (!catalogLoaded) {
+    return 'empty';
+  }
+  if (states.includes('stale')) {
+    return 'stale';
+  }
+  const problem = states.find((state) => state === 'failed' || state === 'unavailable');
+  if (problem) {
+    return problem;
+  }
+  // Until every field arrives, the store holds defaults that would read as faults.
+  return allReceived ? (states.find((state) => state !== 'ready') ?? 'ready') : 'empty';
+};
