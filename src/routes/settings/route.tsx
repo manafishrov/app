@@ -137,13 +137,7 @@ const SettingsLayout: Component = () => {
   const [isFullscreen, setIsFullscreen] = createSignal(false);
   useSettingsLayoutSetup(setIsFullscreen);
   return (
-    <div
-      class={cn(
-        'settings-shell',
-        isMobile && 'settings-shell--touch',
-        !isMobile && !isFullscreen() && 'settings-shell--windowed',
-      )}
-    >
+    <div class={cn('settings-shell', !isMobile && !isFullscreen() && 'settings-shell--windowed')}>
       <SettingsSidebar />
       <main class='settings-main'>
         <RecordingBanner />

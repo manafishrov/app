@@ -1,7 +1,7 @@
 .settings-shell {
   padding-bottom: var(--keyboard-height, 0px);
   display: grid;
-  grid-template-columns: 13.5rem minmax(0, 1fr);
+  grid-template-columns: calc(13.5rem + var(--safe-left)) minmax(0, 1fr);
   grid-template-areas: 'nav content';
   flex: 1;
   min-height: 0;
@@ -17,7 +17,10 @@
   min-height: 0;
   border-right: 1px solid var(--border);
   background: var(--sidebar, var(--muted));
-  padding: 0.75rem 0.625rem;
+  /* The sidebar runs the full height and under a camera cutout at its side;
+     only its contents keep clear of the cutout and system bars. */
+  padding: calc(0.75rem + var(--safe-top)) 0.625rem calc(0.75rem + var(--safe-bottom))
+    calc(0.625rem + var(--safe-left));
 }
 .settings-back {
   display: inline-flex;
@@ -48,8 +51,10 @@
 }
 .settings-index,
 .settings-results {
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
   min-height: 0;
 }
 .settings-result {
@@ -191,6 +196,9 @@
   min-height: 0;
   min-width: 0;
   overflow: hidden;
+  /* The page, not the sidebar, keeps clear of the camera and system bars. */
+  padding-top: var(--safe-top);
+  padding-right: var(--safe-right);
 }
 .settings-page {
   padding: 1.75rem 2.25rem 4rem;
@@ -258,17 +266,17 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 899px) {
-  /* A narrow window keeps the index as a slim rail of icons beside the page.
-     The rail and the page both start below the camera cutout. */
+/* A narrow portrait screen keeps the index as a slim rail of icons beside the
+   page. A phone on its side has the width for the labelled sidebar. Keep these
+   conditions the exact complement of the wide block below. */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
   .settings-shell {
     grid-template-columns: auto minmax(0, 1fr);
-    padding-top: var(--safe-top);
-    padding-right: var(--safe-right);
   }
   .settings-nav {
     width: calc(3.25rem + var(--safe-left));
-    padding: 0.5rem 0.25rem calc(0.5rem + var(--safe-bottom)) calc(0.25rem + var(--safe-left));
+    padding: calc(0.5rem + var(--safe-top)) 0.25rem calc(0.5rem + var(--safe-bottom))
+      calc(0.25rem + var(--safe-left));
     align-items: center;
   }
   .settings-nav-title,
@@ -339,15 +347,10 @@
     font-size: 1.625rem;
   }
 }
-@media (min-width: 900px) {
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
   /* Search results replace the section list while a query is entered. */
   .settings-index[data-searching='true'] {
     display: none;
-  }
-  .settings-shell--touch {
-    padding-top: var(--safe-top);
-    padding-left: var(--safe-left);
-    padding-right: var(--safe-right);
   }
 }
 
