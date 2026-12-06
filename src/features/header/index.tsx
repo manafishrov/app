@@ -10,6 +10,7 @@ import * as m from '@/paraglide/messages';
 
 import { getIsMac } from './getIsMac';
 import { HeaderActions } from './HeaderActions';
+import { startsWindowDrag } from './windowDrag';
 
 const FULLSCREEN_UPDATE_DELAY = 100;
 
@@ -112,14 +113,8 @@ const ignoreError = (): void => {
   // Ignore
 };
 
-const handleHeaderMouseDown = (event: MouseEvent): void => {
-  if (event.button !== 0) {
-    return;
-  }
-  if (
-    event.target instanceof HTMLElement &&
-    event.target.closest('button, a, input, [role="button"]')
-  ) {
+const handleHeaderMouseDown = (event: MouseEvent & { currentTarget: HTMLElement }): void => {
+  if (event.button !== 0 || !startsWindowDrag(event.currentTarget, event.target)) {
     return;
   }
   getCurrentWindow().startDragging().catch(ignoreError);
