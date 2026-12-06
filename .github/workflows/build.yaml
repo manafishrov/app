@@ -574,6 +574,9 @@ jobs:
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: 1.100.1
+          # Xcode 27 internalizes the Swift plugins' @_cdecl exports in release
+          # builds; swift-rs re-exports them with llvm-objcopy from llvm-tools.
+          components: llvm-tools
           targets: aarch64-apple-ios
 
       - name: Cache Rust dependencies

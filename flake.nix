@@ -137,7 +137,9 @@
           ];
         mobileRustToolchain = fenixPkgs.combine (
           [
-            (fenixPkgs.stable.withComponents ["cargo" "clippy" "rustfmt" "rust-src" "rustc"])
+            # llvm-tools: swift-rs re-exports the Swift plugins' @_cdecl symbols,
+            # which Xcode 27 internalizes in iOS release builds.
+            (fenixPkgs.stable.withComponents ["cargo" "clippy" "llvm-tools" "rustfmt" "rust-src" "rustc"])
           ]
           ++ map (target: fenixPkgs.targets.${target}.stable.rust-std) mobileTargets
         );
