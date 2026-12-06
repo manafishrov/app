@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "mobile-insets",
+  "description": "Report the safe area and keyboard to the main mobile view without shrinking its scene.",
+  "platforms": ["android", "iOS"],
+  "windows": ["main"],
+  "permissions": ["manafish-mobile:allow-start-window-insets"]
+}

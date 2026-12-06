@@ -9,18 +9,26 @@ export type NativeWindowInsets = {
   bottom: number;
   imeBottom: number;
   width: number;
+  /** The side with the Dynamic Island in landscape, on iOS. */
+  cutout?: 'left' | 'right' | null;
 };
 
-/** Android reports physical pixels; the WebView's CSS width accounts for its density. */
+/**
+ * Android reports physical pixels; the WebView's CSS width accounts for its
+ * density. In landscape iOS insets both sides for a Dynamic Island on one of
+ * them, so the other side keeps clear of the rounded corners only.
+ */
 export const cssWindowInsets = (
   insets: NativeWindowInsets,
   cssWidth: number,
 ): Record<string, string> => {
   const ratio = insets.width > 0 ? cssWidth / insets.width : 0;
+  const left = `${insets.left * ratio}px`;
+  const right = `${insets.right * ratio}px`;
   return {
-    '--safe-left': `${insets.left * ratio}px`,
+    '--safe-left': insets.cutout === 'right' ? `min(${left}, var(--corner-clearance))` : left,
     '--safe-top': `${insets.top * ratio}px`,
-    '--safe-right': `${insets.right * ratio}px`,
+    '--safe-right': insets.cutout === 'left' ? `min(${right}, var(--corner-clearance))` : right,
     '--safe-bottom': `${insets.bottom * ratio}px`,
     '--keyboard-height': `${insets.imeBottom * ratio}px`,
   };

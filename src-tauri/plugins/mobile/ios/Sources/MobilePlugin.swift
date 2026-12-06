@@ -7,6 +7,22 @@ struct GamepadStreamArgs: Decodable {
   let channel: Channel
 }
 
+struct WindowInsetsStreamArgs: Decodable {
+  let channel: Channel
+}
+
+/// The window's safe area in points, which are CSS pixels in the WebView.
+struct WindowInsets: Encodable {
+  let left: Double
+  let top: Double
+  let right: Double
+  let bottom: Double
+  let imeBottom: Double
+  let width: Double
+  /// The side with the Dynamic Island in landscape. iOS insets both sides.
+  let cutout: String?
+}
+
 struct VibrateGamepadArgs: Decodable {
   let index: Int
   let lowFreq: Float
@@ -65,8 +81,11 @@ class MobilePlugin: Plugin {
   private let storage = DocumentStorage()
   // UIDocumentPickerViewController holds its delegate weakly.
   private var pickerDelegate: DocumentPickerDelegate?
+  private weak var webview: WKWebView?
+  private var insetsChannel: Channel?
 
   @objc public override func load(webview: WKWebView) {
+    self.webview = webview
     // The ROV stops its thrusters when control input stops, so the screen
     // must not lock while piloting.
     DispatchQueue.main.async {
@@ -75,6 +94,57 @@ class MobilePlugin: Plugin {
       // while the scene draws behind the cutout and home indicator.
       webview.scrollView.contentInsetAdjustmentBehavior = .never
       self.deferHomeGesture()
+      self.watchSafeArea(of: webview)
+    }
+  }
+
+  /// WebKit can keep reporting the portrait env(safe-area-inset-*) after the
+  /// phone turns to landscape, so the page takes the insets from UIKit
+  /// instead, as on Android.
+  @objc public func startWindowInsets(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(WindowInsetsStreamArgs.self)
+    DispatchQueue.main.async {
+      self.insetsChannel = args.channel
+      self.sendWindowInsets()
+    }
+    invoke.resolve()
+  }
+
+  private func watchSafeArea(of webview: WKWebView) {
+    let probe = SafeAreaProbe(frame: webview.bounds)
+    probe.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    probe.isUserInteractionEnabled = false
+    probe.onChange = { [weak self] in self?.sendWindowInsets() }
+    webview.addSubview(probe)
+    // Turning straight from one landscape side to the other keeps the insets
+    // and the size, so only the orientation tells the island has moved.
+    UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+    NotificationCenter.default.addObserver(
+      forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.sendWindowInsets() }
+    }
+  }
+
+  private func sendWindowInsets() {
+    guard let channel = insetsChannel, let window = webview?.window else {
+      return
+    }
+    let safe = window.safeAreaInsets
+    let cutout: String?
+    switch window.windowScene?.interfaceOrientation {
+    // The home side is on the right, so the top of the phone is on the left.
+    case .landscapeRight: cutout = "left"
+    case .landscapeLeft: cutout = "right"
+    default: cutout = nil
+    }
+    let insets = WindowInsets(
+      left: safe.left, top: safe.top, right: safe.right, bottom: safe.bottom, imeBottom: 0,
+      width: window.bounds.width, cutout: cutout)
+    do {
+      try channel.send(insets)
+    } catch {
+      Logger.error("Failed to send window insets: \(error)")
     }
   }
 
@@ -199,6 +269,22 @@ class MobilePlugin: Plugin {
       picker.modalPresentationStyle = .fullScreen
       self.manager.viewController?.present(picker, animated: true)
     }
+  }
+}
+
+/// An empty view over the WebView that reports when UIKit changes the safe
+/// area or lays out for a new size.
+final class SafeAreaProbe: UIView {
+  var onChange: (() -> Void)?
+
+  override func safeAreaInsetsDidChange() {
+    super.safeAreaInsetsDidChange()
+    onChange?()
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    onChange?()
   }
 }
 

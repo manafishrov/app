@@ -38,6 +38,17 @@ it('converts physical pixels using the actual WebView width rather than assuming
   expect(cssWindowInsets({ ...landscape, width: 0 }, 800)['--safe-left']).toBe('0px');
 });
 
+it('keeps the side away from the Dynamic Island clear of the corners only', () => {
+  const iosLandscape = { left: 62, top: 0, right: 62, bottom: 21, imeBottom: 0, width: 874 };
+  const islandLeft = cssWindowInsets({ ...iosLandscape, cutout: 'left' }, 874);
+  expect(islandLeft['--safe-left']).toBe('62px');
+  expect(islandLeft['--safe-right']).toBe('min(62px, var(--corner-clearance))');
+  const islandRight = cssWindowInsets({ ...iosLandscape, cutout: 'right' }, 874);
+  expect(islandRight['--safe-left']).toBe('min(62px, var(--corner-clearance))');
+  expect(islandRight['--safe-right']).toBe('62px');
+  expect(cssWindowInsets(iosLandscape, 874)['--safe-right']).toBe('62px');
+});
+
 // oxlint-disable-next-line max-statements -- Follow one subscriber through IME, rotation, cleanup and reload.
 it('handles first delivery, IME close, rotation/resume and reload without retaining page state', () => {
   vi.stubGlobal('innerWidth', 800);

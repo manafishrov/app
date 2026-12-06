@@ -12,11 +12,10 @@ import { ThemeRuntime } from '@/features/theme/ThemeRuntime';
 import { VideoSessionProvider } from '@/features/videoStream/Session';
 import { loadCompatibility } from '@/lib/compatibility';
 import { disableContextMenu } from '@/lib/contextMenu';
-import { trackCutoutSide } from '@/lib/cutoutSide';
 import { logError } from '@/lib/log';
 import { trackNativeInsets } from '@/lib/mobileInsets';
 import { disablePageZoom } from '@/lib/pageZoom';
-import { isAndroid, isIOS, isMobile } from '@/lib/platform';
+import { isMobile } from '@/lib/platform';
 import { trackVisualViewport } from '@/lib/visualViewport';
 import * as m from '@/paraglide/messages';
 import { getLocale } from '@/paraglide/runtime';
@@ -63,11 +62,8 @@ const RootLayout: Component = () => {
     if (isMobile) {
       cleanupFns.push(trackVisualViewport());
     }
-    if (isAndroid) {
+    if (isMobile) {
       cleanupFns.push(trackNativeInsets());
-    }
-    if (isIOS) {
-      cleanupFns.push(trackCutoutSide());
     }
     setTimeout(closeSplashscreen, 0);
     loadCompatibility().catch(logError);
