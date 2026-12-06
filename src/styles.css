@@ -61,6 +61,14 @@
 :root {
   --corner-clearance: 0px;
 }
+/* iOS insets both sides in landscape for a Dynamic Island on one of them. The
+   side without it keeps clear of the rounded corners only. */
+:root[data-cutout-side='left'] {
+  --safe-right: min(env(safe-area-inset-right, 0px), var(--corner-clearance));
+}
+:root[data-cutout-side='right'] {
+  --safe-left: min(env(safe-area-inset-left, 0px), var(--corner-clearance));
+}
 @media (pointer: coarse) {
   :root {
     --hit: var(--touch-min);
