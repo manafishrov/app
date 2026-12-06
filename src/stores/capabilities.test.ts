@@ -10,10 +10,10 @@ import {
   resetCapabilities,
 } from '@/stores/capabilities';
 import firmwareCatalog from '@/stores/fixtures/capabilityCatalog.json';
-import { rovStatusStore } from '@/stores/rovStatus';
+import { hasReceivedStatus, rovStatusStore } from '@/stores/rovStatus';
 import { rovTelemetryStore } from '@/stores/rovTelemetry';
 
-vi.mock('@/lib/log', () => ({ logWarn: vi.fn() }));
+vi.mock('@/lib/log', () => ({ logInfo: vi.fn(), logWarn: vi.fn() }));
 const reading = {
   id: 'water.wet',
   name: 'Water detected',
@@ -149,7 +149,7 @@ it('validates later samples against the replacement catalogue', () => {
   expect(capabilityStore.samples).toEqual({});
 });
 
-it('rejects an invalid built-in group as a whole without blocking the other group', () => {
+it('keeps one malformed status field without blocking the other status readings', () => {
   receiveCapabilityCatalog(firmwareCatalog);
   const health = { ...rovStatusStore.health };
   const battery = rovStatusStore.batteryPercentage;
@@ -162,8 +162,44 @@ it('rejects an invalid built-in group as a whole without blocking the other grou
     ],
   });
   expect(rovTelemetryStore.pitch).toBe(42);
-  expect(rovStatusStore.batteryPercentage).toBe(battery);
+  expect(rovStatusStore.batteryPercentage).toBe(battery + 1);
   expect(rovStatusStore.health).toEqual(health);
+});
+
+it('reports status as received only after the ROV sent it on this connection', () => {
+  expect(hasReceivedStatus(['health', 'thrusterProtocolState'])).toBe(false);
+  receiveCapabilityCatalog(firmwareCatalog);
+  expect(hasReceivedStatus(['health', 'thrusterProtocolState'])).toBe(true);
+  resetCapabilities();
+  expect(hasReceivedStatus(['health'])).toBe(false);
+});
+
+it('does not count a malformed status field as received', () => {
+  receiveCapabilityCatalog({
+    ...firmwareCatalog,
+    samples: [{ id: 'rov.health', value: { imuHealthy: 'yes' }, sequence: 1, timestamp: 1 }],
+  });
+  expect(hasReceivedStatus(['health'])).toBe(false);
+});
+
+it('applies a healthy report after an initial fault', () => {
+  receiveCapabilityCatalog(firmwareCatalog);
+  receiveCapabilitySamples({
+    version: 1,
+    samples: [
+      {
+        id: 'rov.health',
+        value: { imuHealthy: true, pressureSensorHealthy: false, mcuHealthy: true },
+        sequence: 200,
+        timestamp: 200,
+      },
+    ],
+  });
+  expect(rovStatusStore.health).toEqual({
+    imuHealthy: true,
+    pressureSensorHealthy: false,
+    mcuHealthy: true,
+  });
 });
 
 it('projects an unavailable built-in reading as null', () => {

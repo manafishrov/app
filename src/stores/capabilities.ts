@@ -3,7 +3,7 @@ import { createStore, reconcile } from 'solid-js/store';
 
 import { logWarn } from '@/lib/log';
 import { usesBuiltinFreshness } from '@/stores/builtinFreshness';
-import { projectBuiltinSamples } from '@/stores/capabilityProjection';
+import { projectBuiltinSamples, resetBuiltinProjection } from '@/stores/capabilityProjection';
 import {
   capabilityCatalogSchema,
   capabilitySamplesSchema,
@@ -153,6 +153,7 @@ export const receiveCapabilityCatalog = (payload: unknown): void => {
 
 export const resetCapabilities = (): void => {
   readingsById = new Map();
+  resetBuiltinProjection();
   setCapabilityStore(
     reconcile({
       connected: false,

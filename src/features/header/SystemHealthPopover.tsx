@@ -22,7 +22,7 @@ import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { capabilityStore, type ReadingDescriptor, type ReadingSample } from '@/stores/capabilities';
 import { connectionStatusStore } from '@/stores/connectionStatus';
-import { rovStatusStore } from '@/stores/rovStatus';
+import { hasReceivedStatus, rovStatusStore, type StatusField } from '@/stores/rovStatus';
 
 import { headerButtonSize } from './buttonSize';
 import { getHealthSummary, type HealthSummary } from './healthSummary';
@@ -77,14 +77,15 @@ const summaryTones: Record<HealthSummary, Tone> = {
   healthy: 'ok',
 };
 
-const HEALTH_READING_IDS = [
-  'rov.health',
-  'rov.thrusterControlReady',
-  'rov.thrusterProtocolState',
-  'rov.deviceInfo',
-  'rov.piUndervoltage',
-  'rov.escFirmwareUpdate',
+const HEALTH_FIELDS: readonly StatusField[] = [
+  'health',
+  'thrusterControlReady',
+  'thrusterProtocolState',
+  'deviceInfo',
+  'piUndervoltage',
+  'escFirmwareUpdate',
 ];
+const HEALTH_READING_IDS = HEALTH_FIELDS.map((field) => `rov.${field}`);
 const useHealthState = (): (() => ReadingState) => {
   const freshness = HEALTH_READING_IDS.map((id) =>
     useReadingFreshness(
@@ -95,7 +96,8 @@ const useHealthState = (): (() => ReadingState) => {
     ),
   );
   return () => {
-    if (!capabilityStore.samples['rov.health']) {
+    // Until every field arrives, the store holds defaults that would read as faults.
+    if (!hasReceivedStatus(HEALTH_FIELDS)) {
       return 'empty';
     }
     const states = freshness.map((reading) => reading.state());

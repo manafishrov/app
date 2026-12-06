@@ -2,8 +2,13 @@ import { z } from 'zod';
 
 import type { ReadingSample } from '@/stores/capabilityTypes';
 
-import { logWarn } from '@/lib/log';
-import { rovStatusStore, setRovStatusStore } from '@/stores/rovStatus';
+import { logInfo, logWarn } from '@/lib/log';
+import {
+  applyRovStatusFields,
+  resetReceivedStatus,
+  rovStatusStore,
+  type RovStatus,
+} from '@/stores/rovStatus';
 import { rovTelemetryStore, setRovTelemetryStore } from '@/stores/rovTelemetry';
 
 const eightNumbers = z.tuple([
@@ -104,13 +109,52 @@ const projectTelemetry = (values: Record<string, unknown>): void => {
   }
 };
 
-const projectStatus = (values: Record<string, unknown>): void => {
-  const status = statusSchema.safeParse({ ...rovStatusStore, ...values });
-  if (status.success) {
-    setRovStatusStore(status.data);
-  } else {
-    logWarn('Invalid built-in status reading', status.error.message);
+const statusFieldsSchema = statusSchema.partial();
+
+const healthState = (healthy: boolean): string => (healthy ? 'ok' : 'fault');
+
+const describeHealth = (status: RovStatus): string =>
+  [
+    `IMU ${healthState(status.health.imuHealthy)}`,
+    `pressure sensor ${healthState(status.health.pressureSensorHealthy)}`,
+    `Pico USB ${healthState(status.health.mcuHealthy)}`,
+    `thruster protocol ${status.thrusterProtocolState}`,
+    `thrusters ${status.thrusterControlReady ? 'ready' : 'not ready'}`,
+  ].join(', ');
+
+// Field reports from the app's point of view make a red health light explainable.
+let loggedHealth = '';
+const logHealthChange = (): void => {
+  const health = describeHealth(rovStatusStore);
+  if (health !== loggedHealth) {
+    loggedHealth = health;
+    logInfo(`System health received: ${health}`);
   }
+};
+
+/* Each status field stands alone: one malformed field keeps its last good
+   value instead of freezing every other status reading with it. */
+const projectStatus = (values: Record<string, unknown>): void => {
+  const fields: Partial<RovStatus> = {};
+  for (const [key, value] of Object.entries(values)) {
+    if (Object.hasOwn(statusSchema.shape, key)) {
+      const field = statusFieldsSchema.safeParse({ [key]: value });
+      if (field.success) {
+        Object.assign(fields, field.data);
+      } else {
+        logWarn(`Invalid built-in status reading rov.${key}`, field.error.message);
+      }
+    }
+  }
+  applyRovStatusFields(fields);
+  if (['health', 'thrusterProtocolState', 'thrusterControlReady'].some((key) => key in fields)) {
+    logHealthChange();
+  }
+};
+
+export const resetBuiltinProjection = (): void => {
+  resetReceivedStatus();
+  loggedHealth = '';
 };
 
 // Existing instruments consume typed views of the same samples as custom-action widgets.

@@ -1,3 +1,4 @@
+import { batch } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
 
 type SystemHealth = {
@@ -102,8 +103,37 @@ const [rovStatusStore, setRovStatusStoreInternal] = createStore<RovStatus>({
   },
 });
 
+type StatusField = keyof RovStatus;
+
+/* Fields the ROV has sent on this connection. Until then the store holds
+   placeholder defaults, which must not be shown as real faults. */
+const [receivedStatusFields, setReceivedStatusFields] = createStore<
+  Partial<Record<StatusField, true>>
+>({});
+
+const markReceived = (fields: object): void => {
+  setReceivedStatusFields(Object.fromEntries(Object.keys(fields).map((field) => [field, true])));
+};
+
 const setRovStatusStore = (value: RovStatus): void => {
-  setRovStatusStoreInternal(reconcile(value));
+  batch(() => {
+    setRovStatusStoreInternal(reconcile(value));
+    markReceived(value);
+  });
+};
+
+const applyRovStatusFields = (fields: Partial<RovStatus>): void => {
+  batch(() => {
+    setRovStatusStoreInternal(fields);
+    markReceived(fields);
+  });
+};
+
+const hasReceivedStatus = (fields: readonly StatusField[]): boolean =>
+  fields.every((field) => receivedStatusFields[field] === true);
+
+const resetReceivedStatus = (): void => {
+  setReceivedStatusFields(reconcile({}));
 };
 
 const setAutoStabilizationOptimistic = (value: boolean): void => {
@@ -116,6 +146,9 @@ const setDepthHoldOptimistic = (value: boolean): void => {
 
 export {
   rovStatusStore,
+  applyRovStatusFields,
+  hasReceivedStatus,
+  resetReceivedStatus,
   isEscFirmwareUpdatePending,
   isEscFirmwareUpdateRunning,
   setAutoStabilizationOptimistic,
@@ -125,5 +158,6 @@ export {
   type EscFirmwareVersions,
   type EscFirmwareUpdate,
   type RovStatus,
+  type StatusField,
   type SystemHealth,
 };

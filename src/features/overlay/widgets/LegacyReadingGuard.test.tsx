@@ -17,7 +17,7 @@ const host = document.createElement('div');
 let cleanup = (): void => {
   host.replaceChildren();
 };
-vi.mock('@/lib/log', () => ({ logWarn: vi.fn() }));
+vi.mock('@/lib/log', () => ({ logInfo: vi.fn(), logWarn: vi.fn() }));
 const STALE_MS = 5000;
 const ALL_READINGS = 3;
 const REMAINING_STALE = 2;

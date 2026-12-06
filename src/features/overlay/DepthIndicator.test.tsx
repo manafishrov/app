@@ -8,7 +8,7 @@ import catalog from '@/stores/fixtures/capabilityCatalog.json';
 
 import { DepthIndicator } from './DepthIndicator';
 
-vi.mock('@/lib/log', () => ({ logWarn: vi.fn(), logError: vi.fn() }));
+vi.mock('@/lib/log', () => ({ logInfo: vi.fn(), logWarn: vi.fn(), logError: vi.fn() }));
 vi.mock('@/tauri/gamepad', () => ({ playConfirmHaptic: vi.fn() }));
 const host = document.createElement('div');
 let cleanup = (): void => {
