@@ -1,20 +1,20 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@manafishrov/ui/tabs';
 import { H1, P } from '@manafishrov/ui/typography';
 import { createFileRoute } from '@tanstack/solid-router';
-import { For, createSignal, type Component } from 'solid-js';
+import { For, type Component } from 'solid-js';
 
+import {
+  CONTROLS_TABS,
+  type ControlsTab,
+  controlsTab,
+  setControlsTab,
+} from '@/features/settings/input/controlsTab';
 import { CustomActionsSettings } from '@/features/settings/input/CustomActionsSettings';
 import { GamepadSettings } from '@/features/settings/input/gamepadSettings';
 import { KeyboardSettings } from '@/features/settings/input/KeyboardSettings';
 import { TouchSettings } from '@/features/settings/input/TouchSettings';
-import { hasTouchScreen, isMobile } from '@/lib/platform';
+import { isMobile } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
-
-type ControlsTab = 'touch' | 'gamepad' | 'keyboard';
-
-const TABS: readonly ControlsTab[] = hasTouchScreen
-  ? ['touch', 'gamepad', 'keyboard']
-  : ['gamepad', 'keyboard'];
 
 const TAB_LABELS: Record<ControlsTab, () => string> = {
   touch: () => m.controls_tab_touch(),
@@ -22,12 +22,7 @@ const TAB_LABELS: Record<ControlsTab, () => string> = {
   keyboard: () => m.controls_tab_keyboard(),
 };
 
-const isTab = (value: string): value is ControlsTab => TABS.some((tab) => tab === value);
-
-/* Opens on the usual input for the device: the sticks on phones and tablets,
-   a controller on desktops. Kept for the session, so returning to Controls
-   reopens the last tab. */
-const [tab, setTab] = createSignal<ControlsTab>(isMobile ? 'touch' : 'gamepad');
+const isTab = (value: string): value is ControlsTab => CONTROLS_TABS.some((tab) => tab === value);
 
 const ControlsSettingsPage: Component = () => (
   <>
@@ -36,17 +31,17 @@ const ControlsSettingsPage: Component = () => (
       <P>{m.controls_page_description()}</P>
     </div>
     <Tabs
-      value={tab()}
+      value={controlsTab()}
       lazyMount
       unmountOnExit
       onValueChange={(details) => {
         if (isTab(details.value)) {
-          setTab(details.value);
+          setControlsTab(details.value);
         }
       }}
     >
       <TabsList class='self-start'>
-        <For each={TABS}>
+        <For each={CONTROLS_TABS}>
           {(value) => <TabsTrigger value={value}>{TAB_LABELS[value]()}</TabsTrigger>}
         </For>
       </TabsList>

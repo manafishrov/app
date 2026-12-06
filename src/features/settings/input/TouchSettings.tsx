@@ -10,6 +10,7 @@ import {
 } from '@manafishrov/ui/radio-group';
 import { Switch, SwitchControl, SwitchLabel, SwitchThumb } from '@manafishrov/ui/switch';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import {
@@ -106,33 +107,41 @@ export const TouchSettings: Component = () => (
   <div class='touch-settings'>
     <TouchPreview />
     <div class='flex flex-col gap-6'>
-      <SettingSwitch
-        label={m.touch_settings_enabled()}
-        description={m.touch_settings_enabled_description()}
-        checked={configStore.touchControls.enabled}
-        onChange={(enabled) => {
-          updateTouchControls({ enabled });
-        }}
-      />
+      <SettingAnchor id='controls.touch.enabled'>
+        <SettingSwitch
+          label={m.touch_settings_enabled()}
+          description={m.touch_settings_enabled_description()}
+          checked={configStore.touchControls.enabled}
+          onChange={(enabled) => {
+            updateTouchControls({ enabled });
+          }}
+        />
+      </SettingAnchor>
       {/* The rest only shapes the sticks, so it goes away with them. */}
       <Show when={configStore.touchControls.enabled}>
-        <SettingSwitch
-          label={m.touch_settings_hide_with_gamepad()}
-          description={m.touch_settings_hide_with_gamepad_description()}
-          checked={configStore.touchControls.hideWithGamepad}
-          onChange={(hideWithGamepad) => {
-            updateTouchControls({ hideWithGamepad });
-          }}
-        />
-        <SettingSwitch
-          label={m.touch_settings_swap_sides()}
-          description={m.touch_settings_swap_sides_description()}
-          checked={configStore.touchControls.swapSides}
-          onChange={(swapSides) => {
-            updateTouchControls({ swapSides });
-          }}
-        />
-        <SizePicker />
+        <SettingAnchor id='controls.touch.hideWithGamepad'>
+          <SettingSwitch
+            label={m.touch_settings_hide_with_gamepad()}
+            description={m.touch_settings_hide_with_gamepad_description()}
+            checked={configStore.touchControls.hideWithGamepad}
+            onChange={(hideWithGamepad) => {
+              updateTouchControls({ hideWithGamepad });
+            }}
+          />
+        </SettingAnchor>
+        <SettingAnchor id='controls.touch.swapSides'>
+          <SettingSwitch
+            label={m.touch_settings_swap_sides()}
+            description={m.touch_settings_swap_sides_description()}
+            checked={configStore.touchControls.swapSides}
+            onChange={(swapSides) => {
+              updateTouchControls({ swapSides });
+            }}
+          />
+        </SettingAnchor>
+        <SettingAnchor id='controls.touch.size'>
+          <SizePicker />
+        </SettingAnchor>
       </Show>
     </div>
   </div>

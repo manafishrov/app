@@ -9,6 +9,7 @@ import {
 import { For, Show, type Component } from 'solid-js';
 
 import { VersionBadge } from '@/components/VersionBadge';
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { ConfirmUpdateButton } from '@/features/update/ConfirmUpdateButton';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
@@ -89,50 +90,59 @@ const EscFirmwareFlashAction: Component = () => (
   </span>
 );
 
+/** One version when every controller agrees, otherwise each controller's own. */
+const EscFirmwareVersionBadges: Component = () => (
+  <Show
+    when={getCommonEscFirmwareVersion()}
+    fallback={
+      <Show
+        when={hasReportedEscFirmwareVersion()}
+        fallback={<VersionBadge version={m.common_not_available()} />}
+      >
+        <div class='flex flex-wrap gap-2'>
+          <For each={getEscFirmwareVersions()}>
+            {(version, index) => (
+              <VersionBadge version={version ?? m.common_not_available()} class='normal-case'>
+                {m.general_rov_settings_esc_firmware_version_item({
+                  esc: index() + 1,
+                  version: version === null ? m.common_not_available() : `v${version}`,
+                })}
+              </VersionBadge>
+            )}
+          </For>
+        </div>
+      </Show>
+    }
+  >
+    {(version) => <VersionBadge version={version()} />}
+  </Show>
+);
+
 export const EscFirmwareVersionCard: Component = () => (
-  <Card class='my-8'>
-    <CardHeader>
-      <CardTitle>{m.general_rov_settings_esc_firmware_version_title()}</CardTitle>
-      <CardDescription>{m.general_rov_settings_esc_firmware_version_description()}</CardDescription>
-      <CardAction class='flex flex-wrap gap-2'>
-        <EscFirmwareFlashAction />
-      </CardAction>
-    </CardHeader>
-    <CardContent class='flex flex-col gap-4'>
-      <div class='flex flex-wrap items-center gap-3'>
-        <Show
-          when={getCommonEscFirmwareVersion()}
-          fallback={
-            <Show
-              when={hasReportedEscFirmwareVersion()}
-              fallback={<VersionBadge version={m.common_not_available()} />}
-            >
-              <div class='flex flex-wrap gap-2'>
-                <For each={getEscFirmwareVersions()}>
-                  {(version, index) => (
-                    <VersionBadge version={version ?? m.common_not_available()} class='normal-case'>
-                      {m.general_rov_settings_esc_firmware_version_item({
-                        esc: index() + 1,
-                        version: version === null ? m.common_not_available() : `v${version}`,
-                      })}
-                    </VersionBadge>
-                  )}
-                </For>
-              </div>
-            </Show>
-          }
-        >
-          {(version) => <VersionBadge version={version()} />}
-        </Show>
-        <p class='text-sm text-muted-foreground'>{getEscFirmwareVersionStatus()}</p>
-        <Show when={rovStatusStore.escFirmwareUpdate.active}>
-          <p class='text-sm text-muted-foreground'>
-            {m.general_rov_settings_esc_firmware_flash_progress({
-              percent: rovStatusStore.escFirmwareUpdate.progress,
-            })}
-          </p>
-        </Show>
-      </div>
-    </CardContent>
-  </Card>
+  <SettingAnchor id='firmware.esc'>
+    <Card class='my-8'>
+      <CardHeader>
+        <CardTitle>{m.general_rov_settings_esc_firmware_version_title()}</CardTitle>
+        <CardDescription>
+          {m.general_rov_settings_esc_firmware_version_description()}
+        </CardDescription>
+        <CardAction class='flex flex-wrap gap-2'>
+          <EscFirmwareFlashAction />
+        </CardAction>
+      </CardHeader>
+      <CardContent class='flex flex-col gap-4'>
+        <div class='flex flex-wrap items-center gap-3'>
+          <EscFirmwareVersionBadges />
+          <p class='text-sm text-muted-foreground'>{getEscFirmwareVersionStatus()}</p>
+          <Show when={rovStatusStore.escFirmwareUpdate.active}>
+            <p class='text-sm text-muted-foreground'>
+              {m.general_rov_settings_esc_firmware_flash_progress({
+                percent: rovStatusStore.escFirmwareUpdate.progress,
+              })}
+            </p>
+          </Show>
+        </div>
+      </CardContent>
+    </Card>
+  </SettingAnchor>
 );

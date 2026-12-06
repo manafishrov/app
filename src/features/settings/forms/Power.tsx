@@ -1,27 +1,16 @@
 import type { Component, JSXElement } from 'solid-js';
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogOverlay,
-  AlertDialogPositioner,
-  AlertDialogTitle,
-} from '@manafishrov/ui/alert-dialog';
 import { useAppForm } from '@manafishrov/ui/form';
-import { Portal } from 'solid-js/web';
 import { z } from 'zod';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 import { configStore } from '@/stores/config';
 import { rovConfigStore } from '@/stores/rovConfig';
 import { setRovConfig } from '@/tauri';
 import { playConfirmHaptic } from '@/tauri/gamepad';
 
+import { HighPowerWarningDialog } from './HighPowerWarningDialog';
 import { saveRovConfigForm } from './rovConfigForm';
 
 const MAX_POWER = 100;
@@ -75,75 +64,90 @@ type PowerSliderFieldsProps = {
   onSliderEnd: (name: WarnedSliderName, value: number[]) => void;
 };
 
+/** A power limit slider; the thruster and regulator limits warn when raised past the threshold. */
+const PowerSliderField: Component<{
+  AppField: PowerFieldRenderer;
+  name: PowerSliderName;
+  label: string;
+  description: string;
+  onSliderEnd?: (value: number[]) => void;
+}> = (props) => (
+  <SettingAnchor id={`power.${props.name}` as const}>
+    <props.AppField name={props.name}>
+      {(field) => (
+        <field.SliderField
+          class={SLIDER_CLASS}
+          label={props.label}
+          description={props.description}
+          min={0}
+          max={MAX_POWER}
+          step={1}
+          onValueChangeEnd={(details): void => {
+            if (props.onSliderEnd) {
+              props.onSliderEnd(details.value);
+            }
+          }}
+        />
+      )}
+    </props.AppField>
+  </SettingAnchor>
+);
+
 const PowerSliderFields: Component<PowerSliderFieldsProps> = (props) => (
   <>
-    <props.AppField name='thrustersLimit'>
-      {(field) => (
-        <field.SliderField
-          class={SLIDER_CLASS}
-          label={m.power_thrusters_limit_label()}
-          description={m.power_thrusters_limit_description()}
-          min={0}
-          max={MAX_POWER}
-          step={1}
-          onValueChangeEnd={(details): void => {
-            props.onSliderEnd('thrustersLimit', details.value);
-          }}
-        />
-      )}
-    </props.AppField>
-    <props.AppField name='actionsLimit'>
-      {(field) => (
-        <field.SliderField
-          class={SLIDER_CLASS}
-          label={m.power_actions_limit_label()}
-          description={m.power_actions_limit_description()}
-          min={0}
-          max={MAX_POWER}
-          step={1}
-        />
-      )}
-    </props.AppField>
-    <props.AppField name='regulatorLimit'>
-      {(field) => (
-        <field.SliderField
-          class={SLIDER_CLASS}
-          label={m.power_regulator_limit_label()}
-          description={m.power_regulator_limit_description()}
-          min={0}
-          max={MAX_POWER}
-          step={1}
-          onValueChangeEnd={(details): void => {
-            props.onSliderEnd('regulatorLimit', details.value);
-          }}
-        />
-      )}
-    </props.AppField>
+    <PowerSliderField
+      AppField={props.AppField}
+      name='thrustersLimit'
+      label={m.power_thrusters_limit_label()}
+      description={m.power_thrusters_limit_description()}
+      onSliderEnd={(value) => {
+        props.onSliderEnd('thrustersLimit', value);
+      }}
+    />
+    <PowerSliderField
+      AppField={props.AppField}
+      name='actionsLimit'
+      label={m.power_actions_limit_label()}
+      description={m.power_actions_limit_description()}
+    />
+    <PowerSliderField
+      AppField={props.AppField}
+      name='regulatorLimit'
+      label={m.power_regulator_limit_label()}
+      description={m.power_regulator_limit_description()}
+      onSliderEnd={(value) => {
+        props.onSliderEnd('regulatorLimit', value);
+      }}
+    />
   </>
 );
 
 const PowerVoltageFields: Component<{ AppField: PowerFieldRenderer }> = (props) => (
   <>
-    <props.AppField name='minBatteryVoltage'>
-      {(field) => (
-        <field.NumberInputField
-          label={m.power_min_battery_voltage_label()}
-          description={m.power_min_battery_voltage_description()}
-          min={0}
-          step={0.1}
-        />
-      )}
-    </props.AppField>
-    <props.AppField name='maxBatteryVoltage'>
-      {(field) => (
-        <field.NumberInputField
-          label={m.power_max_battery_voltage_label()}
-          description={m.power_max_battery_voltage_description()}
-          min={0}
-          step={0.1}
-        />
-      )}
-    </props.AppField>
+    <SettingAnchor id='power.minBatteryVoltage'>
+      <props.AppField name='minBatteryVoltage'>
+        {(field) => (
+          <field.NumberInputField
+            label={m.power_min_battery_voltage_label()}
+            description={m.power_min_battery_voltage_description()}
+            min={0}
+            step={0.1}
+          />
+        )}
+      </props.AppField>
+    </SettingAnchor>
+    <SettingAnchor id='power.maxBatteryVoltage'>
+      <props.AppField name='maxBatteryVoltage'>
+        {(field) => (
+          <field.NumberInputField
+            label={m.power_max_battery_voltage_label()}
+            description={m.power_max_battery_voltage_description()}
+            min={0}
+            step={0.1}
+          />
+        )}
+      </props.AppField>
+    </SettingAnchor>
   </>
 );
 
@@ -152,43 +156,6 @@ const PowerFields: Component<PowerSliderFieldsProps> = (props) => (
     <PowerSliderFields AppField={props.AppField} onSliderEnd={props.onSliderEnd} />
     <PowerVoltageFields AppField={props.AppField} />
   </>
-);
-
-const HighPowerWarningDialog: Component<{
-  open: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}> = (props) => (
-  <AlertDialog
-    open={props.open}
-    onOpenChange={(details): void => {
-      if (!details.open) {
-        props.onCancel();
-      }
-    }}
-  >
-    <Portal>
-      <AlertDialogOverlay class='rounded-2xl' />
-      <AlertDialogPositioner>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{m.power_high_power_warning_title()}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {m.power_high_power_warning_description()}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={props.onCancel}>
-              {m.power_high_power_warning_cancel()}
-            </AlertDialogCancel>
-            <AlertDialogAction variant='destructive' onClick={props.onConfirm}>
-              {m.power_high_power_warning_confirm()}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialogPositioner>
-    </Portal>
-  </AlertDialog>
 );
 
 const submitPowerSettings = (value: z.infer<typeof formSchema>): Promise<void> => {

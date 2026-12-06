@@ -1,6 +1,7 @@
 import { FieldLegend, Fieldset } from '@manafishrov/ui/field';
 import { withForm } from '@manafishrov/ui/form';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 
 import { MAX_PID_VALUE } from './constants';
@@ -26,17 +27,19 @@ const DirectionField = withForm({
   defaultValues: REGULATOR_FORM_DEFAULT_VALUES,
   props: DEFAULT_DIRECTION_FIELD_PROPS,
   render: (props) => (
-    <props.form.AppField name={props.name}>
-      {(field) => (
-        <field.NumberInputField
-          label={props.label}
-          description={props.description}
-          min={0}
-          max={MAX_PID_VALUE}
-          step={1}
-        />
-      )}
-    </props.form.AppField>
+    <SettingAnchor id={`regulator.${props.name}` as const}>
+      <props.form.AppField name={props.name}>
+        {(field) => (
+          <field.NumberInputField
+            label={props.label}
+            description={props.description}
+            min={0}
+            max={MAX_PID_VALUE}
+            step={1}
+          />
+        )}
+      </props.form.AppField>
+    </SettingAnchor>
   ),
 });
 
@@ -66,7 +69,7 @@ export const DirectionCoefficientsFieldset = withForm({
   props: {},
   render: (props) => (
     // A fieldset positions children below its legend, so the wrapper anchors the reset to the heading.
-    <div class='relative'>
+    <SettingAnchor id='regulator.directionCoefficients' class='relative'>
       <DirectionReset form={props.form} />
       <Fieldset>
         <FieldLegend>{m.regulator_direction_coefficients_title()}</FieldLegend>
@@ -94,6 +97,6 @@ export const DirectionCoefficientsFieldset = withForm({
           />
         </div>
       </Fieldset>
-    </div>
+    </SettingAnchor>
   ),
 });

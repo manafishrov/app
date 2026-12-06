@@ -2,6 +2,7 @@ import type { Component } from 'solid-js';
 
 import { H3 } from '@manafishrov/ui/typography';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { logError } from '@/lib/log';
 import { type KeyboardBindings, type KeyboardInput, configStore, setConfig } from '@/stores/config';
 import { playConfirmHaptic } from '@/tauri/gamepad';
@@ -33,13 +34,15 @@ const KeyboardSettings: Component = () => (
           <H3>{section.title()}</H3>
           <For each={section.fields}>
             {(field) => (
-              <KeyboardBindInput
-                label={field.label()}
-                value={configStore.keyboard[field.key]}
-                onChange={(next) => {
-                  updateKeyboardBinding(field.key, next);
-                }}
-              />
+              <SettingAnchor id={`controls.keyboard.${field.key}` as const}>
+                <KeyboardBindInput
+                  label={field.label()}
+                  value={configStore.keyboard[field.key]}
+                  onChange={(next) => {
+                    updateKeyboardBinding(field.key, next);
+                  }}
+                />
+              </SettingAnchor>
             )}
           </For>
         </div>

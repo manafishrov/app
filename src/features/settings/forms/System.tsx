@@ -10,6 +10,7 @@ import {
 import { SelectItem } from '@manafishrov/ui/select';
 import { z } from 'zod';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 import { FluidType, rovConfigStore, type RovConfig } from '@/stores/rovConfig';
 import { setRovConfig } from '@/tauri';
@@ -76,49 +77,55 @@ type AppFieldComponent = Component<{
 }>;
 
 const RovNameTextInputField: Component<{ AppField: AppFieldComponent }> = (props) => (
-  <props.AppField name='rovName'>
-    {(field: AppFieldContext): JSXElement => (
-      <field.TextInputField
-        label={m.general_rov_settings_rov_name_title()}
-        description={m.general_rov_settings_rov_name_description()}
-      />
-    )}
-  </props.AppField>
+  <SettingAnchor id='system.rovName'>
+    <props.AppField name='rovName'>
+      {(field: AppFieldContext): JSXElement => (
+        <field.TextInputField
+          label={m.general_rov_settings_rov_name_title()}
+          description={m.general_rov_settings_rov_name_description()}
+        />
+      )}
+    </props.AppField>
+  </SettingAnchor>
 );
 
 const FluidTypeSelectField: Component<{
   AppField: AppFieldComponent;
   fluidTypes: SelectCollection;
 }> = (props) => (
-  <props.AppField name='fluidType'>
-    {(field: AppFieldContext): JSXElement => (
-      <field.SelectField
-        label={m.general_rov_settings_fluid_type_title()}
-        description={m.general_rov_settings_fluid_type_description()}
-        collection={props.fluidTypes}
-        placeholder={m.general_rov_settings_fluid_type_select_placeholder()}
-      >
-        <For each={props.fluidTypes.items}>
-          {(item: SelectOption): JSXElement => <SelectItem item={item}>{item.label}</SelectItem>}
-        </For>
-      </field.SelectField>
-    )}
-  </props.AppField>
+  <SettingAnchor id='system.fluidType'>
+    <props.AppField name='fluidType'>
+      {(field: AppFieldContext): JSXElement => (
+        <field.SelectField
+          label={m.general_rov_settings_fluid_type_title()}
+          description={m.general_rov_settings_fluid_type_description()}
+          collection={props.fluidTypes}
+          placeholder={m.general_rov_settings_fluid_type_select_placeholder()}
+        >
+          <For each={props.fluidTypes.items}>
+            {(item: SelectOption): JSXElement => <SelectItem item={item}>{item.label}</SelectItem>}
+          </For>
+        </field.SelectField>
+      )}
+    </props.AppField>
+  </SettingAnchor>
 );
 
 const SmoothingFactorSliderField: Component<{ AppField: AppFieldComponent }> = (props) => (
-  <props.AppField name='smoothingFactor'>
-    {(field: AppFieldContext): JSXElement => (
-      <field.SliderField
-        label={m.general_rov_settings_smoothing_factor_title()}
-        description={m.general_rov_settings_smoothing_factor_description()}
-        min={0}
-        max={1}
-        step={0.01}
-        marks={smoothingFactorMarks}
-      />
-    )}
-  </props.AppField>
+  <SettingAnchor id='system.smoothingFactor'>
+    <props.AppField name='smoothingFactor'>
+      {(field: AppFieldContext): JSXElement => (
+        <field.SliderField
+          label={m.general_rov_settings_smoothing_factor_title()}
+          description={m.general_rov_settings_smoothing_factor_description()}
+          min={0}
+          max={1}
+          step={0.01}
+          marks={smoothingFactorMarks}
+        />
+      )}
+    </props.AppField>
+  </SettingAnchor>
 );
 
 const getDefaultFormValues = (): SystemFormValues => ({

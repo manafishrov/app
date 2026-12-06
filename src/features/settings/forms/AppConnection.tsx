@@ -4,6 +4,7 @@ import { useAppForm } from '@manafishrov/ui/form';
 import { revalidateLogic } from '@tanstack/solid-form';
 import { z } from 'zod';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 import { configStore } from '@/stores/config';
 import { setConfig } from '@/tauri';
@@ -51,48 +52,63 @@ type AppConnectionFieldRenderer = (props: {
   children: (field: AppConnectionFieldApi) => JSXElement;
 }) => JSXElement;
 
+/** The video stream connects to the ROV through the WebRTC signaling API. */
+const VideoConnectionFields: Component<{ AppField: AppConnectionFieldRenderer }> = (props) => (
+  <>
+    <SettingAnchor id='appConnection.webrtcSignalingApiPort'>
+      <props.AppField name='webrtcSignalingApiPort'>
+        {(field) => (
+          <field.NumberInputField
+            label={m.app_connection_webrtc_signaling_api_port_label()}
+            placeholder={m.app_connection_webrtc_signaling_api_port_placeholder()}
+            description={m.app_connection_webrtc_signaling_api_port_description()}
+            min={1}
+            max={MAX_PORT}
+          />
+        )}
+      </props.AppField>
+    </SettingAnchor>
+    <SettingAnchor id='appConnection.webrtcSignalingApiPath'>
+      <props.AppField name='webrtcSignalingApiPath'>
+        {(field) => (
+          <field.TextInputField
+            label={m.app_connection_webrtc_signaling_api_path_label()}
+            placeholder={m.app_connection_webrtc_signaling_api_path_placeholder()}
+            description={m.app_connection_webrtc_signaling_api_path_description()}
+          />
+        )}
+      </props.AppField>
+    </SettingAnchor>
+  </>
+);
+
 const AppConnectionFields: Component<{ AppField: AppConnectionFieldRenderer }> = (props) => (
   <>
-    <props.AppField name='ipAddress'>
-      {(field) => (
-        <field.TextInputField
-          label={m.app_connection_ip_address_label()}
-          placeholder={m.app_connection_ip_address_placeholder()}
-          description={m.app_connection_ip_address_description()}
-        />
-      )}
-    </props.AppField>
-    <props.AppField name='webrtcSignalingApiPort'>
-      {(field) => (
-        <field.NumberInputField
-          label={m.app_connection_webrtc_signaling_api_port_label()}
-          placeholder={m.app_connection_webrtc_signaling_api_port_placeholder()}
-          description={m.app_connection_webrtc_signaling_api_port_description()}
-          min={1}
-          max={MAX_PORT}
-        />
-      )}
-    </props.AppField>
-    <props.AppField name='webrtcSignalingApiPath'>
-      {(field) => (
-        <field.TextInputField
-          label={m.app_connection_webrtc_signaling_api_path_label()}
-          placeholder={m.app_connection_webrtc_signaling_api_path_placeholder()}
-          description={m.app_connection_webrtc_signaling_api_path_description()}
-        />
-      )}
-    </props.AppField>
-    <props.AppField name='webSocketPort'>
-      {(field) => (
-        <field.NumberInputField
-          label={m.app_connection_web_socket_port_label()}
-          placeholder={m.app_connection_web_socket_port_placeholder()}
-          description={m.app_connection_web_socket_port_description()}
-          min={1}
-          max={MAX_PORT}
-        />
-      )}
-    </props.AppField>
+    <SettingAnchor id='appConnection.ipAddress'>
+      <props.AppField name='ipAddress'>
+        {(field) => (
+          <field.TextInputField
+            label={m.app_connection_ip_address_label()}
+            placeholder={m.app_connection_ip_address_placeholder()}
+            description={m.app_connection_ip_address_description()}
+          />
+        )}
+      </props.AppField>
+    </SettingAnchor>
+    <VideoConnectionFields AppField={props.AppField} />
+    <SettingAnchor id='appConnection.webSocketPort'>
+      <props.AppField name='webSocketPort'>
+        {(field) => (
+          <field.NumberInputField
+            label={m.app_connection_web_socket_port_label()}
+            placeholder={m.app_connection_web_socket_port_placeholder()}
+            description={m.app_connection_web_socket_port_description()}
+            min={1}
+            max={MAX_PORT}
+          />
+        )}
+      </props.AppField>
+    </SettingAnchor>
   </>
 );
 

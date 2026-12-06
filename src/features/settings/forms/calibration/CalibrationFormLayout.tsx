@@ -22,6 +22,7 @@ import { Portal } from 'solid-js/web';
 import RestartAltIcon from '~icons/material-symbols/restart-alt';
 
 import { ThrusterRpm } from '@/components/ThrusterRpm';
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 import { rovStatusStore } from '@/stores/rovStatus';
 import { rovTelemetryStore } from '@/stores/rovTelemetry';
@@ -232,51 +233,65 @@ const PinSetupTable: Component<PinSetupProps> = (props) => (
   </Table>
 );
 
+const PinSetupFieldset: Component<LayoutProps> = (props) => (
+  <SettingAnchor id='calibration.pinSetup'>
+    <Fieldset>
+      <FieldLegend>{m.calibration_thruster_pin_setup_title()}</FieldLegend>
+      <p class='mb-4 text-sm text-muted-foreground'>
+        {m.calibration_thruster_pin_setup_description()}
+      </p>
+      {!rovStatusStore.thrusterControlReady && (
+        <p class='mb-4 text-sm text-amber-600 dark:text-amber-400'>
+          {rovStatusStore.thrusterProtocolError ?? m.calibration_thruster_test_unavailable()}
+        </p>
+      )}
+      <PinSetupTable
+        pinNumbers={props.pinNumbers}
+        testDisabled={props.testDisabled}
+        onTestThruster={props.onTestThruster}
+        form={props.form}
+        identifierCollection={props.identifierCollection}
+        zeroValue={props.zeroValue}
+      />
+    </Fieldset>
+  </SettingAnchor>
+);
+
+const AllocationFieldset: Component<LayoutProps> = (props) => (
+  <SettingAnchor id='calibration.allocation'>
+    <Fieldset>
+      <FieldLegend>{m.calibration_thruster_allocation_title()}</FieldLegend>
+      <p class='mb-4 text-sm text-muted-foreground'>
+        {m.calibration_thruster_allocation_description()}
+      </p>
+      <div class='flex items-center gap-2'>
+        <AllocationPresetMenu onApplyPreset={props.onApplyPreset} />
+        <AllocationResetButton onResetAllocation={props.onResetAllocation} />
+      </div>
+      <AllocationTable
+        thrusterColumns={props.thrusterColumns}
+        rowLabels={props.rowLabels}
+        rowLabelTooltips={props.rowLabelTooltips}
+        form={props.form}
+      />
+    </Fieldset>
+  </SettingAnchor>
+);
+
 export const CalibrationFormLayout: Component<LayoutProps> = (props) => (
   <props.form.AppForm>
     <props.form.Form class='mb-24'>
-      <Fieldset>
-        <FieldLegend>{m.calibration_thruster_pin_setup_title()}</FieldLegend>
-        <p class='mb-4 text-sm text-muted-foreground'>
-          {m.calibration_thruster_pin_setup_description()}
-        </p>
-        {!rovStatusStore.thrusterControlReady && (
-          <p class='mb-4 text-sm text-amber-600 dark:text-amber-400'>
-            {rovStatusStore.thrusterProtocolError ?? m.calibration_thruster_test_unavailable()}
+      <PinSetupFieldset {...props} />
+      <AllocationFieldset {...props} />
+      <SettingAnchor id='calibration.deadzoneAvoidance'>
+        <Fieldset>
+          <FieldLegend>{m.calibration_deadzone_avoidance_title()}</FieldLegend>
+          <p class='mb-4 text-sm text-muted-foreground'>
+            {m.calibration_deadzone_avoidance_description()}
           </p>
-        )}
-        <PinSetupTable
-          pinNumbers={props.pinNumbers}
-          testDisabled={props.testDisabled}
-          onTestThruster={props.onTestThruster}
-          form={props.form}
-          identifierCollection={props.identifierCollection}
-          zeroValue={props.zeroValue}
-        />
-      </Fieldset>
-      <Fieldset>
-        <FieldLegend>{m.calibration_thruster_allocation_title()}</FieldLegend>
-        <p class='mb-4 text-sm text-muted-foreground'>
-          {m.calibration_thruster_allocation_description()}
-        </p>
-        <div class='flex items-center gap-2'>
-          <AllocationPresetMenu onApplyPreset={props.onApplyPreset} />
-          <AllocationResetButton onResetAllocation={props.onResetAllocation} />
-        </div>
-        <AllocationTable
-          thrusterColumns={props.thrusterColumns}
-          rowLabels={props.rowLabels}
-          rowLabelTooltips={props.rowLabelTooltips}
-          form={props.form}
-        />
-      </Fieldset>
-      <Fieldset>
-        <FieldLegend>{m.calibration_deadzone_avoidance_title()}</FieldLegend>
-        <p class='mb-4 text-sm text-muted-foreground'>
-          {m.calibration_deadzone_avoidance_description()}
-        </p>
-        <DeadzoneTable form={props.form} />
-      </Fieldset>
+          <DeadzoneTable form={props.form} />
+        </Fieldset>
+      </SettingAnchor>
       <props.form.AutoSubmit />
     </props.form.Form>
   </props.form.AppForm>

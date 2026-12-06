@@ -22,6 +22,7 @@ import {
 } from '@manafishrov/ui/select';
 import SportsEsportsIcon from '~icons/material-symbols/sports-esports';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { getConnectedGamepads } from '@/input';
 import * as m from '@/paraglide/messages';
 import {
@@ -205,27 +206,31 @@ const GamepadSettingsContent: Component<{
     <Show
       when={props.connectedGamepads().length > 0}
       fallback={
-        <Empty>
-          <EmptyMedia>
-            <SportsEsportsIcon class='size-12 text-muted-foreground' />
-          </EmptyMedia>
-          <EmptyHeader>
-            <EmptyTitle>{m.gamepad_no_gamepad_connected_title()}</EmptyTitle>
-            <EmptyDescription>{m.gamepad_no_gamepad_connected_description()}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <SettingAnchor id='controls.gamepad.controller'>
+          <Empty>
+            <EmptyMedia>
+              <SportsEsportsIcon class='size-12 text-muted-foreground' />
+            </EmptyMedia>
+            <EmptyHeader>
+              <EmptyTitle>{m.gamepad_no_gamepad_connected_title()}</EmptyTitle>
+              <EmptyDescription>{m.gamepad_no_gamepad_connected_description()}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </SettingAnchor>
       }
     >
-      <GamepadSelect
-        gamepadOptions={props.gamepadOptions}
-        selectedGamepadValue={props.selectedGamepadValue}
-        selectedGamepadId={props.selectedGamepadId}
-        onSelect={(gamepadId): void => {
-          setSelectedGamepad(gamepadId, props.connectedGamepads())
-            .then(ignoreSetConfigResult)
-            .catch(ignoreSetConfigResult);
-        }}
-      />
+      <SettingAnchor id='controls.gamepad.controller'>
+        <GamepadSelect
+          gamepadOptions={props.gamepadOptions}
+          selectedGamepadValue={props.selectedGamepadValue}
+          selectedGamepadId={props.selectedGamepadId}
+          onSelect={(gamepadId): void => {
+            setSelectedGamepad(gamepadId, props.connectedGamepads())
+              .then(ignoreSetConfigResult)
+              .catch(ignoreSetConfigResult);
+          }}
+        />
+      </SettingAnchor>
       <BindingGuide
         bindings={props.selectedBindings()}
         gamepad={props

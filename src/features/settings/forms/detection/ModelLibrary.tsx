@@ -19,6 +19,7 @@ import UploadFileIcon from '~icons/material-symbols/upload-file';
 
 import { refreshDetectionModels } from '@/features/detection/controller';
 import { selectModelIfNoneActive } from '@/features/detection/models';
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { configStore } from '@/stores/config';
@@ -132,46 +133,48 @@ export const ModelLibrary: Component = () => {
   const [showCatalog, setShowCatalog] = createSignal(false);
   const [isImporting, setImporting] = createSignal(false);
   return (
-    <section class='flex flex-col gap-3'>
-      <div class='flex flex-wrap items-start justify-between gap-4'>
-        <div class='flex flex-col gap-1'>
-          <H3>{m.detection_models_title()}</H3>
-          <P class='text-sm text-muted-foreground'>
-            {m.detection_models_description()} <code>{EXPORT_COMMAND}</code>
-          </P>
+    <SettingAnchor id='detection.models'>
+      <section class='flex flex-col gap-3'>
+        <div class='flex flex-wrap items-start justify-between gap-4'>
+          <div class='flex flex-col gap-1'>
+            <H3>{m.detection_models_title()}</H3>
+            <P class='text-sm text-muted-foreground'>
+              {m.detection_models_description()} <code>{EXPORT_COMMAND}</code>
+            </P>
+          </div>
+          <div class='flex flex-wrap gap-2'>
+            <Button
+              variant='outline'
+              aria-expanded={showCatalog()}
+              onClick={() => setShowCatalog((shown) => !shown)}
+            >
+              <DownloadIcon />
+              {m.detection_download_model_button()}
+            </Button>
+            <Button
+              variant='outline'
+              disabled={isImporting()}
+              onClick={() => {
+                importModel(setImporting);
+              }}
+            >
+              <UploadFileIcon />
+              {isImporting() ? m.detection_import_loading() : m.detection_import_button()}
+            </Button>
+          </div>
         </div>
-        <div class='flex flex-wrap gap-2'>
-          <Button
-            variant='outline'
-            aria-expanded={showCatalog()}
-            onClick={() => setShowCatalog((shown) => !shown)}
-          >
-            <DownloadIcon />
-            {m.detection_download_model_button()}
-          </Button>
-          <Button
-            variant='outline'
-            disabled={isImporting()}
-            onClick={() => {
-              importModel(setImporting);
-            }}
-          >
-            <UploadFileIcon />
-            {isImporting() ? m.detection_import_loading() : m.detection_import_button()}
-          </Button>
-        </div>
-      </div>
-      <Show when={showCatalog()}>
-        <ModelCatalog />
-      </Show>
-      <Show
-        when={detectionStore.models.length > 0}
-        fallback={<P class='text-sm text-muted-foreground'>{m.detection_models_empty()}</P>}
-      >
-        <ItemGroup class='gap-2'>
-          <For each={detectionStore.models}>{(model) => <ModelItem model={model} />}</For>
-        </ItemGroup>
-      </Show>
-    </section>
+        <Show when={showCatalog()}>
+          <ModelCatalog />
+        </Show>
+        <Show
+          when={detectionStore.models.length > 0}
+          fallback={<P class='text-sm text-muted-foreground'>{m.detection_models_empty()}</P>}
+        >
+          <ItemGroup class='gap-2'>
+            <For each={detectionStore.models}>{(model) => <ModelItem model={model} />}</For>
+          </ItemGroup>
+        </Show>
+      </section>
+    </SettingAnchor>
   );
 };

@@ -10,6 +10,7 @@ import { createResource, type Component, type JSXElement } from 'solid-js';
 import { unwrap } from 'solid-js/store';
 import { z } from 'zod';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { configStore, ExecutionProviderPreference } from '@/stores/config';
@@ -138,30 +139,34 @@ const ModelFields: Component<{ AppField: AppFieldComponent; models: SelectCollec
   props,
 ) => (
   <>
-    <props.AppField name='enabled'>
-      {(field: AppFieldContext): JSXElement => (
-        <field.SwitchField
-          label={m.detection_enabled_title()}
-          description={m.detection_enabled_description()}
-        />
-      )}
-    </props.AppField>
-    <props.AppField name='modelId'>
-      {(field: AppFieldContext): JSXElement => (
-        <field.SelectField
-          label={m.detection_model_title()}
-          description={m.detection_model_description()}
-          collection={props.models}
-          placeholder={
-            props.models.items.length === 0
-              ? m.detection_model_none_imported()
-              : m.detection_model_placeholder()
-          }
-        >
-          <SelectOptions collection={props.models} />
-        </field.SelectField>
-      )}
-    </props.AppField>
+    <SettingAnchor id='detection.enabled'>
+      <props.AppField name='enabled'>
+        {(field: AppFieldContext): JSXElement => (
+          <field.SwitchField
+            label={m.detection_enabled_title()}
+            description={m.detection_enabled_description()}
+          />
+        )}
+      </props.AppField>
+    </SettingAnchor>
+    <SettingAnchor id='detection.model'>
+      <props.AppField name='modelId'>
+        {(field: AppFieldContext): JSXElement => (
+          <field.SelectField
+            label={m.detection_model_title()}
+            description={m.detection_model_description()}
+            collection={props.models}
+            placeholder={
+              props.models.items.length === 0
+                ? m.detection_model_none_imported()
+                : m.detection_model_placeholder()
+            }
+          >
+            <SelectOptions collection={props.models} />
+          </field.SelectField>
+        )}
+      </props.AppField>
+    </SettingAnchor>
   </>
 );
 
@@ -170,51 +175,59 @@ const TuningFields: Component<{
   executionProviders: SelectCollection;
 }> = (props) => (
   <>
-    <props.AppField name='confidencePercent'>
-      {(field: AppFieldContext): JSXElement => (
-        <field.SliderField
-          label={m.detection_confidence_title()}
-          description={m.detection_confidence_description()}
-          min={MIN_CONFIDENCE_PERCENT}
-          max={MAX_CONFIDENCE_PERCENT}
-          step={CONFIDENCE_STEP_PERCENT}
-          marks={confidenceMarks}
-        />
-      )}
-    </props.AppField>
-    <props.AppField name='executionProvider'>
-      {(field: AppFieldContext): JSXElement => (
-        <field.SelectField
-          label={m.detection_hardware_title()}
-          description={m.detection_hardware_description()}
-          collection={props.executionProviders}
-          placeholder={m.detection_hardware_title()}
-        >
-          <SelectOptions collection={props.executionProviders} />
-        </field.SelectField>
-      )}
-    </props.AppField>
+    <SettingAnchor id='detection.confidence'>
+      <props.AppField name='confidencePercent'>
+        {(field: AppFieldContext): JSXElement => (
+          <field.SliderField
+            label={m.detection_confidence_title()}
+            description={m.detection_confidence_description()}
+            min={MIN_CONFIDENCE_PERCENT}
+            max={MAX_CONFIDENCE_PERCENT}
+            step={CONFIDENCE_STEP_PERCENT}
+            marks={confidenceMarks}
+          />
+        )}
+      </props.AppField>
+    </SettingAnchor>
+    <SettingAnchor id='detection.hardware'>
+      <props.AppField name='executionProvider'>
+        {(field: AppFieldContext): JSXElement => (
+          <field.SelectField
+            label={m.detection_hardware_title()}
+            description={m.detection_hardware_description()}
+            collection={props.executionProviders}
+            placeholder={m.detection_hardware_title()}
+          >
+            <SelectOptions collection={props.executionProviders} />
+          </field.SelectField>
+        )}
+      </props.AppField>
+    </SettingAnchor>
   </>
 );
 
 const DisplayFields: Component<{ AppField: AppFieldComponent }> = (props) => (
   <>
-    <props.AppField name='showLabels'>
-      {(field: AppFieldContext): JSXElement => (
-        <field.SwitchField
-          label={m.detection_show_labels_title()}
-          description={m.detection_show_labels_description()}
-        />
-      )}
-    </props.AppField>
-    <props.AppField name='showTrackIds'>
-      {(field: AppFieldContext): JSXElement => (
-        <field.SwitchField
-          label={m.detection_show_track_ids_title()}
-          description={m.detection_show_track_ids_description()}
-        />
-      )}
-    </props.AppField>
+    <SettingAnchor id='detection.showLabels'>
+      <props.AppField name='showLabels'>
+        {(field: AppFieldContext): JSXElement => (
+          <field.SwitchField
+            label={m.detection_show_labels_title()}
+            description={m.detection_show_labels_description()}
+          />
+        )}
+      </props.AppField>
+    </SettingAnchor>
+    <SettingAnchor id='detection.showTrackIds'>
+      <props.AppField name='showTrackIds'>
+        {(field: AppFieldContext): JSXElement => (
+          <field.SwitchField
+            label={m.detection_show_track_ids_title()}
+            description={m.detection_show_track_ids_description()}
+          />
+        )}
+      </props.AppField>
+    </SettingAnchor>
   </>
 );
 

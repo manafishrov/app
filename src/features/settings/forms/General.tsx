@@ -6,6 +6,7 @@ import { toast } from '@manafishrov/ui/toaster';
 import { open } from '@tauri-apps/plugin-dialog';
 import { z } from 'zod';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { logError } from '@/lib/log';
 import { isMobile } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
@@ -99,6 +100,7 @@ type GeneralFieldRenderer = (props: {
 type DirectoryFieldProps = {
   AppField: GeneralFieldRenderer;
   name: 'videoDirectory' | 'photoDirectory';
+  settingId: 'general.videoDirectory' | 'general.photoDirectory';
   label: string;
   description: string;
   selectLabel: string;
@@ -109,22 +111,24 @@ type DirectoryFieldProps = {
 
 /** A folder from the desktop folder picker; mobile shows the system picker field. */
 const DirectoryField: Component<DirectoryFieldProps> = (props) => (
-  <Show when={!isMobile} fallback={props.mobileField}>
-    <props.AppField name={props.name}>
-      {(field) => (
-        <field.TextInputField
-          label={props.label}
-          description={props.description}
-          readonly
-          trailingAddon={
-            <Button onClick={props.onSelect} aria-label={props.ariaLabel} variant='outline'>
-              {props.selectLabel}
-            </Button>
-          }
-        />
-      )}
-    </props.AppField>
-  </Show>
+  <SettingAnchor id={props.settingId}>
+    <Show when={!isMobile} fallback={props.mobileField}>
+      <props.AppField name={props.name}>
+        {(field) => (
+          <field.TextInputField
+            label={props.label}
+            description={props.description}
+            readonly
+            trailingAddon={
+              <Button onClick={props.onSelect} aria-label={props.ariaLabel} variant='outline'>
+                {props.selectLabel}
+              </Button>
+            }
+          />
+        )}
+      </props.AppField>
+    </Show>
+  </SettingAnchor>
 );
 
 const GeneralFields: Component<{
@@ -136,6 +140,7 @@ const GeneralFields: Component<{
     <DirectoryField
       AppField={props.AppField}
       name='videoDirectory'
+      settingId='general.videoDirectory'
       label={m.general_settings_video_directory_title()}
       description={m.general_settings_video_directory_description()}
       selectLabel={m.general_settings_video_directory_select_directory()}
@@ -146,6 +151,7 @@ const GeneralFields: Component<{
     <DirectoryField
       AppField={props.AppField}
       name='photoDirectory'
+      settingId='general.photoDirectory'
       label={m.general_settings_photo_directory_title()}
       description={m.general_settings_photo_directory_description()}
       selectLabel={m.general_settings_photo_directory_select_directory()}
@@ -154,14 +160,16 @@ const GeneralFields: Component<{
       mobileField={<MobilePhotoDirectory />}
     />
     <Show when={isUpdaterEnabled}>
-      <props.AppField name='checkForAppUpdatesOnStartup'>
-        {(field) => (
-          <field.SwitchField
-            label={m.general_settings_check_for_app_updates_title()}
-            description={m.general_settings_check_for_app_updates_description()}
-          />
-        )}
-      </props.AppField>
+      <SettingAnchor id='general.checkForAppUpdates'>
+        <props.AppField name='checkForAppUpdatesOnStartup'>
+          {(field) => (
+            <field.SwitchField
+              label={m.general_settings_check_for_app_updates_title()}
+              description={m.general_settings_check_for_app_updates_description()}
+            />
+          )}
+        </props.AppField>
+      </SettingAnchor>
     </Show>
   </>
 );

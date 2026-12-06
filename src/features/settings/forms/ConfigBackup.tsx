@@ -5,6 +5,7 @@ import { Card, CardAction, CardDescription, CardHeader, CardTitle } from '@manaf
 import { toast } from '@manafishrov/ui/toaster';
 import { unwrap } from 'solid-js/store';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { rovConfigStore } from '@/stores/rovConfig';
@@ -102,18 +103,20 @@ const handleImport = (): void => {
 };
 
 export const ConfigBackup: Component = () => (
-  <Card class='my-8'>
-    <CardHeader>
-      <CardTitle>{m.general_rov_settings_config_backup_title()}</CardTitle>
-      <CardDescription>{m.general_rov_settings_config_backup_description()}</CardDescription>
-      <CardAction class='flex flex-wrap gap-2'>
-        <Button variant='outline' onClick={handleExport}>
-          {m.general_rov_settings_config_backup_export()}
-        </Button>
-        <Button variant='outline' onClick={handleImport}>
-          {m.general_rov_settings_config_backup_import()}
-        </Button>
-      </CardAction>
-    </CardHeader>
-  </Card>
+  <SettingAnchor id='system.configBackup'>
+    <Card class='my-8'>
+      <CardHeader>
+        <CardTitle>{m.general_rov_settings_config_backup_title()}</CardTitle>
+        <CardDescription>{m.general_rov_settings_config_backup_description()}</CardDescription>
+        <CardAction class='flex flex-wrap gap-2'>
+          <Button variant='outline' onClick={handleExport}>
+            {m.general_rov_settings_config_backup_export()}
+          </Button>
+          <Button variant='outline' onClick={handleImport}>
+            {m.general_rov_settings_config_backup_import()}
+          </Button>
+        </CardAction>
+      </CardHeader>
+    </Card>
+  </SettingAnchor>
 );

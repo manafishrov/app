@@ -2,6 +2,7 @@ import type { Component } from 'solid-js';
 
 import type { GridCell } from '@/stores/overlayLayout';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 
 import { GridCanvas } from './GridCanvas';
@@ -20,7 +21,12 @@ const ARROW_KEYS: Record<string, GridCell> = {
 };
 
 const SelectionControls: Component<{ draft: LayoutDraft }> = (props) => (
-  <div class='flex items-start rounded-md border border-border/60 px-3 py-2 sm:min-h-24'>
+  <SettingAnchor
+    id='view.widgetOptions'
+    role='group'
+    aria-label={m.overlay_layout_widget_options()}
+    class='flex items-start rounded-md border border-border/60 px-3 py-2 sm:min-h-24'
+  >
     <Show
       when={props.draft.selectedWidget()}
       fallback={<p class='text-xs text-muted-foreground'>{m.overlay_layout_no_selection()}</p>}
@@ -36,7 +42,7 @@ const SelectionControls: Component<{ draft: LayoutDraft }> = (props) => (
         />
       )}
     </Show>
-  </div>
+  </SettingAnchor>
 );
 
 const handleEditorKey = (event: KeyboardEvent, draft: LayoutDraft): void => {
@@ -69,8 +75,10 @@ const OverlayLayoutEditor: Component = () => {
       }}
     >
       <div class='flex w-full max-w-3xl flex-col gap-2'>
-        <LayoutManager />
-        <div class='min-w-0'>
+        <SettingAnchor id='view.layouts'>
+          <LayoutManager />
+        </SettingAnchor>
+        <SettingAnchor id='view.canvas' class='min-w-0'>
           <GridCanvas
             layout={draft.layout}
             selectedId={draft.selectedId()}
@@ -80,11 +88,13 @@ const OverlayLayoutEditor: Component = () => {
             onRemove={draft.remove}
             onReset={draft.reset}
           />
-        </div>
+        </SettingAnchor>
 
         <SelectionControls draft={draft} />
       </div>
-      <WidgetPalette onAdd={draft.add} />
+      <SettingAnchor id='view.widgets'>
+        <WidgetPalette onAdd={draft.add} />
+      </SettingAnchor>
     </div>
   );
 };

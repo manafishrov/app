@@ -12,6 +12,7 @@ import { unwrap } from 'solid-js/store';
 
 import type { DetectionModelInfo } from '@/tauri/detection';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { configStore } from '@/stores/config';
@@ -97,10 +98,12 @@ const ClassCheckboxes: Component<{ model: DetectionModelInfo }> = (props) => (
 export const ClassFilter: Component = () => (
   <Show when={activeModel()}>
     {(model) => (
-      <section class='flex flex-col gap-3'>
-        <ClassFilterHeader model={model()} />
-        <ClassCheckboxes model={model()} />
-      </section>
+      <SettingAnchor id='detection.classes'>
+        <section class='flex flex-col gap-3'>
+          <ClassFilterHeader model={model()} />
+          <ClassCheckboxes model={model()} />
+        </section>
+      </SettingAnchor>
     )}
   </Show>
 );

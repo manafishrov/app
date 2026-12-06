@@ -15,6 +15,7 @@ import RefreshIcon from '~icons/material-symbols/refresh';
 import { VersionBadge } from '@/components/VersionBadge';
 import { LegacyNotice } from '@/features/compatibility/CompatibilityText';
 import { General } from '@/features/settings/forms/General';
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { AppVersionList } from '@/features/update/AppVersionList';
 import { ConfirmUpdateButton } from '@/features/update/ConfirmUpdateButton';
 import { ReleaseNotes } from '@/features/update/ReleaseNotes';
@@ -167,24 +168,26 @@ const AppVersionPicker: Component = () => {
 };
 
 const AppVersionSection: Component = () => (
-  <section class='settings-version' aria-label={m.general_settings_app_version_title()}>
-    <div class='settings-version-heading'>
-      <div class='flex flex-wrap items-center gap-3'>
-        <h2>{m.general_settings_app_version_title()}</h2>
-        <VersionBadge version={configStore.appVersion} />
+  <SettingAnchor id='general.appVersion'>
+    <section class='settings-version' aria-label={m.general_settings_app_version_title()}>
+      <div class='settings-version-heading'>
+        <div class='flex flex-wrap items-center gap-3'>
+          <h2>{m.general_settings_app_version_title()}</h2>
+          <VersionBadge version={configStore.appVersion} />
+        </div>
+        <Show when={isUpdaterEnabled}>
+          <AppUpdateActions />
+        </Show>
       </div>
-      <Show when={isUpdaterEnabled}>
-        <AppUpdateActions />
+      <p class='text-sm text-muted-foreground'>{appVersionStatusMessage()}</p>
+      <Show when={isUpdaterEnabled && updatesStore.app.status === 'available'}>
+        <ReleaseNotes notes={updatesStore.app.releaseNotes} />
       </Show>
-    </div>
-    <p class='text-sm text-muted-foreground'>{appVersionStatusMessage()}</p>
-    <Show when={isUpdaterEnabled && updatesStore.app.status === 'available'}>
-      <ReleaseNotes notes={updatesStore.app.releaseNotes} />
-    </Show>
-    <Show when={isUpdaterEnabled}>
-      <AppVersionPicker />
-    </Show>
-  </section>
+      <Show when={isUpdaterEnabled}>
+        <AppVersionPicker />
+      </Show>
+    </section>
+  </SettingAnchor>
 );
 
 const GeneralSettingsPage: Component = () => (

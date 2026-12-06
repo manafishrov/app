@@ -3,6 +3,7 @@ import type { Component } from 'solid-js';
 import { createListCollection } from '@manafishrov/ui';
 import { FieldLegend, Fieldset } from '@manafishrov/ui/field';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 import { AwbMode, DenoiseMode } from '@/stores/rovConfig';
 
@@ -134,19 +135,21 @@ const SLIDER_FIELDS: SliderFieldConfig[] = [
 ];
 
 export const ImageFieldset: Component<{ AppField: CameraFieldRenderer }> = (props) => (
-  <Fieldset>
-    <FieldLegend>{m.camera_settings_image_title()}</FieldLegend>
-    <p class='mb-4 text-sm text-muted-foreground'>{m.camera_settings_image_description()}</p>
-    <div class='space-y-4'>
-      <For each={SELECT_FIELDS}>
-        {(config) => <CameraSelectField AppField={props.AppField} config={config} />}
-      </For>
-      <For each={SWITCH_FIELDS}>
-        {(config) => <CameraSwitchField AppField={props.AppField} config={config} />}
-      </For>
-      <For each={SLIDER_FIELDS}>
-        {(config) => <CameraSliderField AppField={props.AppField} config={config} />}
-      </For>
-    </div>
-  </Fieldset>
+  <SettingAnchor id='camera.image'>
+    <Fieldset>
+      <FieldLegend>{m.camera_settings_image_title()}</FieldLegend>
+      <p class='mb-4 text-sm text-muted-foreground'>{m.camera_settings_image_description()}</p>
+      <div class='space-y-4'>
+        <For each={SELECT_FIELDS}>
+          {(config) => <CameraSelectField AppField={props.AppField} config={config} />}
+        </For>
+        <For each={SWITCH_FIELDS}>
+          {(config) => <CameraSwitchField AppField={props.AppField} config={config} />}
+        </For>
+        <For each={SLIDER_FIELDS}>
+          {(config) => <CameraSliderField AppField={props.AppField} config={config} />}
+        </For>
+      </div>
+    </Fieldset>
+  </SettingAnchor>
 );

@@ -19,6 +19,7 @@ import {
   modelDownloads,
   startModelDownload,
 } from '@/features/detection/modelDownloads';
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { detectionStore } from '@/stores/detection';
@@ -172,31 +173,33 @@ const CatalogItem: Component<ModelProps> = (props) => (
 export const ModelCatalog: Component = () => {
   const [catalog, { refetch }] = createResource(listDetectionCatalog);
   return (
-    <section class='flex flex-col gap-3'>
-      <H3>{m.detection_catalog_title()}</H3>
-      <P class='text-sm text-muted-foreground'>{m.detection_catalog_description()}</P>
-      <Show
-        when={catalog.state !== 'errored'}
-        fallback={
-          <div class='flex items-center justify-between gap-3'>
-            <P>{m.detection_catalog_failed()}</P>
-            <Button
-              variant='outline'
-              onClick={() => {
-                Promise.resolve(refetch()).catch(logError);
-              }}
-            >
-              {m.detection_catalog_retry()}
-            </Button>
-          </div>
-        }
-      >
-        <Show when={!catalog.loading} fallback={<P>{m.detection_catalog_loading()}</P>}>
-          <ItemGroup class='gap-2'>
-            <For each={catalog()}>{(model) => <CatalogItem model={model} />}</For>
-          </ItemGroup>
+    <SettingAnchor id='detection.catalog'>
+      <section class='flex flex-col gap-3'>
+        <H3>{m.detection_catalog_title()}</H3>
+        <P class='text-sm text-muted-foreground'>{m.detection_catalog_description()}</P>
+        <Show
+          when={catalog.state !== 'errored'}
+          fallback={
+            <div class='flex items-center justify-between gap-3'>
+              <P>{m.detection_catalog_failed()}</P>
+              <Button
+                variant='outline'
+                onClick={() => {
+                  Promise.resolve(refetch()).catch(logError);
+                }}
+              >
+                {m.detection_catalog_retry()}
+              </Button>
+            </div>
+          }
+        >
+          <Show when={!catalog.loading} fallback={<P>{m.detection_catalog_loading()}</P>}>
+            <ItemGroup class='gap-2'>
+              <For each={catalog()}>{(model) => <CatalogItem model={model} />}</For>
+            </ItemGroup>
+          </Show>
         </Show>
-      </Show>
-    </section>
+      </section>
+    </SettingAnchor>
   );
 };

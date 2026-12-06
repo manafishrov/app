@@ -10,6 +10,7 @@ import {
 import { createSignal, Show, type Component, type JSXElement } from 'solid-js';
 
 import { VersionBadge } from '@/components/VersionBadge';
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 import { rovStatusStore } from '@/stores/rovStatus';
 
@@ -50,27 +51,33 @@ export const McuFirmwareVersionCard: Component<{
   };
 
   return (
-    <Card class='my-8'>
-      <CardHeader>
-        <CardTitle>{m.general_rov_settings_mcu_firmware_version_title()}</CardTitle>
-        <CardDescription>
-          {m.general_rov_settings_mcu_firmware_version_description()}
-        </CardDescription>
-        <CardAction class='flex flex-wrap gap-2'>
-          <div class='w-32 [&_[data-slot=field-label]:empty]:hidden'>{props.boardField}</div>
-          <Button type='button' disabled={(props.disabled ?? false) || isPending()} onClick={flash}>
-            {m.general_rov_settings_mcu_firmware_flash_button()}
-          </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent class='flex flex-col gap-4'>
-        <div class='flex flex-wrap items-center gap-3'>
-          <VersionBadge version={getMcuFirmwareVersion()} />
-          <Show when={getMcuFirmwareVersionStatus()}>
-            {(status) => <p class='text-sm text-muted-foreground'>{status()}</p>}
-          </Show>
-        </div>
-      </CardContent>
-    </Card>
+    <SettingAnchor id='firmware.mcu'>
+      <Card class='my-8'>
+        <CardHeader>
+          <CardTitle>{m.general_rov_settings_mcu_firmware_version_title()}</CardTitle>
+          <CardDescription>
+            {m.general_rov_settings_mcu_firmware_version_description()}
+          </CardDescription>
+          <CardAction class='flex flex-wrap gap-2'>
+            <div class='w-32 [&_[data-slot=field-label]:empty]:hidden'>{props.boardField}</div>
+            <Button
+              type='button'
+              disabled={(props.disabled ?? false) || isPending()}
+              onClick={flash}
+            >
+              {m.general_rov_settings_mcu_firmware_flash_button()}
+            </Button>
+          </CardAction>
+        </CardHeader>
+        <CardContent class='flex flex-col gap-4'>
+          <div class='flex flex-wrap items-center gap-3'>
+            <VersionBadge version={getMcuFirmwareVersion()} />
+            <Show when={getMcuFirmwareVersionStatus()}>
+              {(status) => <p class='text-sm text-muted-foreground'>{status()}</p>}
+            </Show>
+          </div>
+        </CardContent>
+      </Card>
+    </SettingAnchor>
   );
 };

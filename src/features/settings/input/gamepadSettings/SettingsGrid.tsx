@@ -4,6 +4,8 @@ import { H3 } from '@manafishrov/ui/typography';
 
 import type { GamepadBindings, GamepadInput } from '@/stores/config';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
+
 import { GamepadBindInput } from '../gamepadBindInput';
 import { BINDING_SECTIONS } from './gamepadSettingsData';
 
@@ -19,14 +21,16 @@ const SettingsGrid: Component<{
           <H3>{section.title()}</H3>
           <For each={section.fields}>
             {(field) => (
-              <GamepadBindInput
-                label={field.label()}
-                value={props.bindings[field.key]}
-                selectedGamepadId={props.selectedGamepadId}
-                onChange={(next): void => {
-                  props.onBindChange(field.key, next);
-                }}
-              />
+              <SettingAnchor id={`controls.gamepad.${field.key}` as const}>
+                <GamepadBindInput
+                  label={field.label()}
+                  value={props.bindings[field.key]}
+                  selectedGamepadId={props.selectedGamepadId}
+                  onChange={(next): void => {
+                    props.onBindChange(field.key, next);
+                  }}
+                />
+              </SettingAnchor>
             )}
           </For>
         </div>

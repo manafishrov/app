@@ -3,6 +3,7 @@ import type { ComponentProps, JSX } from 'solid-js';
 import { FieldLegend, Fieldset } from '@manafishrov/ui/field';
 import { withForm } from '@manafishrov/ui/form';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 
 import { DEPTH_RATE_STEP, MAX_DEPTH_RATE, MAX_PID_VALUE, MAX_TURN_RATE } from './constants';
@@ -84,11 +85,13 @@ const AxisNumberField = withForm({
   defaultValues: REGULATOR_FORM_DEFAULT_VALUES,
   props: AXIS_NUMBER_FIELD_DEFAULT_PROPS,
   render: (props) => (
-    <props.form.AppField name={`${props.axisName}.${props.fieldName}`}>
-      {(field) => (
-        <field.NumberInputField label={props.label} min={0} max={MAX_PID_VALUE} step={1} />
-      )}
-    </props.form.AppField>
+    <SettingAnchor id={`regulator.${props.axisName}.${props.fieldName}` as const}>
+      <props.form.AppField name={`${props.axisName}.${props.fieldName}`}>
+        {(field) => (
+          <field.NumberInputField label={props.label} min={0} max={MAX_PID_VALUE} step={1} />
+        )}
+      </props.form.AppField>
+    </SettingAnchor>
   ),
 });
 
@@ -111,18 +114,20 @@ const AxisRateField = withForm({
   render: (props) => {
     const config = AXIS_RATE_CONFIG[props.axisName];
     return (
-      <props.form.AppField name={`${props.axisName}.rate`}>
-        {(field) => (
-          <field.SliderField
-            class={`[&_[data-scope=slider][data-part=value-text]::after]:content-["${config.unit}"]`}
-            label={config.label()}
-            description={config.description()}
-            min={0}
-            max={config.max}
-            step={props.axisName === 'depth' ? DEPTH_RATE_STEP : 1}
-          />
-        )}
-      </props.form.AppField>
+      <SettingAnchor id={`regulator.${props.axisName}.rate` as const}>
+        <props.form.AppField name={`${props.axisName}.rate`}>
+          {(field) => (
+            <field.SliderField
+              class={`[&_[data-scope=slider][data-part=value-text]::after]:content-["${config.unit}"]`}
+              label={config.label()}
+              description={config.description()}
+              min={0}
+              max={config.max}
+              step={props.axisName === 'depth' ? DEPTH_RATE_STEP : 1}
+            />
+          )}
+        </props.form.AppField>
+      </SettingAnchor>
     );
   },
 });
@@ -155,7 +160,7 @@ export const AxisFieldset = withForm({
   props: AXIS_FIELDSET_DEFAULT_PROPS,
   render: (props) => (
     // A fieldset positions children below its legend, so the wrapper anchors the reset to the heading.
-    <div class='relative'>
+    <SettingAnchor id={`regulator.${props.axisName}` as const} class='relative'>
       <AxisReset
         form={props.form}
         title={props.title}
@@ -177,6 +182,6 @@ export const AxisFieldset = withForm({
           <AxisRateField form={props.form} axisName={props.axisName} />
         </div>
       </Fieldset>
-    </div>
+    </SettingAnchor>
   ),
 });

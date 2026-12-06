@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@mana
 import { Select } from '@manafishrov/ui/select';
 import { toast } from '@manafishrov/ui/toaster';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import {
@@ -84,36 +85,38 @@ const PartCard: Component<{
   value: ModelPartAppearance;
   onChange: (change: Partial<ModelPartAppearance>) => void;
 }> = (props) => (
-  <Card size='sm'>
-    <CardHeader>
-      <CardTitle>{PART_LABELS[props.part].title()}</CardTitle>
-      <CardDescription>{PART_LABELS[props.part].description()}</CardDescription>
-    </CardHeader>
-    <CardContent class='flex flex-col gap-4'>
-      <div class='flex flex-col gap-2'>
-        <span class='text-sm font-medium'>{m.model_material_label()}</span>
-        <Select.Tabs
-          items={PRINT_MATERIALS.map((material) => ({
-            value: material,
-            label: MATERIAL_LABELS[material](),
-          }))}
-          value={props.value.material}
-          onValueChange={(value) => {
-            const material = PRINT_MATERIALS.find((option) => option === value);
-            if (material) {
-              props.onChange({ material });
-            }
+  <SettingAnchor id={`model.${props.part}` as const}>
+    <Card size='sm'>
+      <CardHeader>
+        <CardTitle>{PART_LABELS[props.part].title()}</CardTitle>
+        <CardDescription>{PART_LABELS[props.part].description()}</CardDescription>
+      </CardHeader>
+      <CardContent class='flex flex-col gap-4'>
+        <div class='flex flex-col gap-2'>
+          <span class='text-sm font-medium'>{m.model_material_label()}</span>
+          <Select.Tabs
+            items={PRINT_MATERIALS.map((material) => ({
+              value: material,
+              label: MATERIAL_LABELS[material](),
+            }))}
+            value={props.value.material}
+            onValueChange={(value) => {
+              const material = PRINT_MATERIALS.find((option) => option === value);
+              if (material) {
+                props.onChange({ material });
+              }
+            }}
+          />
+        </div>
+        <ColorSwatches
+          value={props.value.color}
+          onChange={(color) => {
+            props.onChange({ color });
           }}
         />
-      </div>
-      <ColorSwatches
-        value={props.value.color}
-        onChange={(color) => {
-          props.onChange({ color });
-        }}
-      />
-    </CardContent>
-  </Card>
+      </CardContent>
+    </Card>
+  </SettingAnchor>
 );
 
 /**

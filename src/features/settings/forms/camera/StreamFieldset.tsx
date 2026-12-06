@@ -3,6 +3,7 @@ import type { Component } from 'solid-js';
 import { createListCollection } from '@manafishrov/ui';
 import { FieldLegend, Fieldset } from '@manafishrov/ui/field';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 import { H264Level, H264Profile } from '@/stores/rovConfig';
 
@@ -111,33 +112,37 @@ const resolveFramerateMax = (resolutionKey: ResolutionKey, cropFov: boolean): nu
 const FramerateNumberInputField: Component<{ AppField: CameraFieldRenderer; max: number }> = (
   props,
 ) => (
-  <props.AppField name='framerate'>
-    {(field) => (
-      <field.NumberInputField
-        label={m.camera_settings_framerate_title()}
-        description={m.camera_settings_framerate_description()}
-        min={MIN_FRAMERATE}
-        max={props.max}
-        step={1}
-        clampValueOnBlur
-        trailingAddon='fps'
-      />
-    )}
-  </props.AppField>
+  <SettingAnchor id='camera.framerate'>
+    <props.AppField name='framerate'>
+      {(field) => (
+        <field.NumberInputField
+          label={m.camera_settings_framerate_title()}
+          description={m.camera_settings_framerate_description()}
+          min={MIN_FRAMERATE}
+          max={props.max}
+          step={1}
+          clampValueOnBlur
+          trailingAddon='fps'
+        />
+      )}
+    </props.AppField>
+  </SettingAnchor>
 );
 
 const BitrateSliderField: Component<{ AppField: CameraFieldRenderer }> = (props) => (
-  <props.AppField name='bitrateMbps'>
-    {(field) => (
-      <field.SliderField
-        label={m.camera_settings_bitrate_title()}
-        description={m.camera_settings_bitrate_description()}
-        min={MIN_BITRATE_MBPS}
-        max={MAX_BITRATE_MBPS}
-        step={1}
-      />
-    )}
-  </props.AppField>
+  <SettingAnchor id='camera.bitrateMbps'>
+    <props.AppField name='bitrateMbps'>
+      {(field) => (
+        <field.SliderField
+          label={m.camera_settings_bitrate_title()}
+          description={m.camera_settings_bitrate_description()}
+          min={MIN_BITRATE_MBPS}
+          max={MAX_BITRATE_MBPS}
+          step={1}
+        />
+      )}
+    </props.AppField>
+  </SettingAnchor>
 );
 
 type StreamFieldsetProps = {
@@ -175,24 +180,26 @@ export const StreamFieldset: Component<StreamFieldsetProps> = (props) => {
   createAutoTuneEffects(props, { resolution, cropFov, framerate, automaticBitrate });
 
   return (
-    <Fieldset>
-      <FieldLegend>{m.camera_settings_stream_title()}</FieldLegend>
-      <p class='mb-4 text-sm text-muted-foreground'>{m.camera_settings_stream_description()}</p>
-      <div class='space-y-4'>
-        <CameraSelectField AppField={props.AppField} config={RESOLUTION_FIELD} />
-        <CameraSwitchField AppField={props.AppField} config={CROP_FOV_FIELD} />
-        <FramerateNumberInputField AppField={props.AppField} max={framerateMax()} />
-        <CameraSwitchField AppField={props.AppField} config={AUTOMATIC_BITRATE_FIELD} />
-        <Show when={!automaticBitrate()}>
-          <BitrateSliderField AppField={props.AppField} />
-        </Show>
-        <For each={NUMBER_FIELDS}>
-          {(config) => <CameraNumberInputField AppField={props.AppField} config={config} />}
-        </For>
-        <For each={SELECT_FIELDS}>
-          {(config) => <CameraSelectField AppField={props.AppField} config={config} />}
-        </For>
-      </div>
-    </Fieldset>
+    <SettingAnchor id='camera.stream'>
+      <Fieldset>
+        <FieldLegend>{m.camera_settings_stream_title()}</FieldLegend>
+        <p class='mb-4 text-sm text-muted-foreground'>{m.camera_settings_stream_description()}</p>
+        <div class='space-y-4'>
+          <CameraSelectField AppField={props.AppField} config={RESOLUTION_FIELD} />
+          <CameraSwitchField AppField={props.AppField} config={CROP_FOV_FIELD} />
+          <FramerateNumberInputField AppField={props.AppField} max={framerateMax()} />
+          <CameraSwitchField AppField={props.AppField} config={AUTOMATIC_BITRATE_FIELD} />
+          <Show when={!automaticBitrate()}>
+            <BitrateSliderField AppField={props.AppField} />
+          </Show>
+          <For each={NUMBER_FIELDS}>
+            {(config) => <CameraNumberInputField AppField={props.AppField} config={config} />}
+          </For>
+          <For each={SELECT_FIELDS}>
+            {(config) => <CameraSelectField AppField={props.AppField} config={config} />}
+          </For>
+        </div>
+      </Fieldset>
+    </SettingAnchor>
   );
 };

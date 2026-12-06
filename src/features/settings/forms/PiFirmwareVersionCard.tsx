@@ -3,6 +3,7 @@ import { Link } from '@manafishrov/ui/link';
 import { Show, createMemo, onMount, type Component } from 'solid-js';
 
 import { VersionBadge } from '@/components/VersionBadge';
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { compatibleFirmware, isVerifiedPair } from '@/lib/compatibility';
 import { logError } from '@/lib/log';
 import { isMobile } from '@/lib/platform';
@@ -44,24 +45,29 @@ export const PiFirmwareVersionCard: Component = () => {
   });
 
   return (
-    <Card class='my-8'>
-      <CardHeader>
-        <CardTitle>{m.general_rov_settings_firmware_version_title()}</CardTitle>
-        <CardDescription>{m.general_rov_settings_firmware_version_description()}</CardDescription>
-      </CardHeader>
-      <CardContent class='flex flex-col gap-3'>
-        <VersionBadge version={rovConfigStore.firmwareVersion} />
-        <Show when={latestNewer()}>
-          {(version) => (
-            <p class='text-sm text-muted-foreground'>
-              {m.general_rov_settings_firmware_update_available({ version: version() })}{' '}
-              <Link to='/settings/sd-card' class='text-primary underline-offset-4 hover:underline'>
-                {m.general_rov_settings_firmware_update_link()}
-              </Link>
-            </p>
-          )}
-        </Show>
-      </CardContent>
-    </Card>
+    <SettingAnchor id='firmware.rov'>
+      <Card class='my-8'>
+        <CardHeader>
+          <CardTitle>{m.general_rov_settings_firmware_version_title()}</CardTitle>
+          <CardDescription>{m.general_rov_settings_firmware_version_description()}</CardDescription>
+        </CardHeader>
+        <CardContent class='flex flex-col gap-3'>
+          <VersionBadge version={rovConfigStore.firmwareVersion} />
+          <Show when={latestNewer()}>
+            {(version) => (
+              <p class='text-sm text-muted-foreground'>
+                {m.general_rov_settings_firmware_update_available({ version: version() })}{' '}
+                <Link
+                  to='/settings/sd-card'
+                  class='text-primary underline-offset-4 hover:underline'
+                >
+                  {m.general_rov_settings_firmware_update_link()}
+                </Link>
+              </p>
+            )}
+          </Show>
+        </CardContent>
+      </Card>
+    </SettingAnchor>
   );
 };

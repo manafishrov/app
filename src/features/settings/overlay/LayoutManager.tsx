@@ -7,6 +7,7 @@ import DeleteIcon from '~icons/material-symbols/delete-outline';
 
 import type { OverlayLayout } from '@/stores/overlayTypes';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 import { connectionStatusStore } from '@/stores/connectionStatus';
 import { getActiveLayout } from '@/stores/overlayLayout';
@@ -108,7 +109,9 @@ export const LayoutManager: Component = () => {
         <div class='flex flex-col gap-2'>
           <LayoutTabs active={layout()} />
           <Show when={isCustomLayout(layout().id)}>
-            <CustomLayoutDetails layout={layout()} />
+            <SettingAnchor id='view.layoutName'>
+              <CustomLayoutDetails layout={layout()} />
+            </SettingAnchor>
           </Show>
         </div>
       )}

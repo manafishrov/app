@@ -11,6 +11,7 @@ import EditIcon from '~icons/material-symbols/edit';
 
 import type { CustomActionDescriptor } from '@/stores/capabilityTypes';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 import { capabilityStore } from '@/stores/capabilities';
 import { requestCapability } from '@/tauri/capabilities';
@@ -165,17 +166,19 @@ const CustomActionCard: Component<CustomActionProps & { customAction: CustomActi
 };
 
 export const InstalledCustomActions: Component<CustomActionProps> = (props) => (
-  <section class='flex flex-col gap-3'>
-    <H3>{m.custom_action_scripts_installed()}</H3>
-    <For
-      each={capabilityStore.catalog.customActions}
-      fallback={
-        <Empty>
-          <EmptyDescription>{m.custom_action_scripts_empty()}</EmptyDescription>
-        </Empty>
-      }
-    >
-      {(customAction) => <CustomActionCard customAction={customAction} onLoad={props.onLoad} />}
-    </For>
-  </section>
+  <SettingAnchor id='customActions.installed'>
+    <section class='flex flex-col gap-3'>
+      <H3>{m.custom_action_scripts_installed()}</H3>
+      <For
+        each={capabilityStore.catalog.customActions}
+        fallback={
+          <Empty>
+            <EmptyDescription>{m.custom_action_scripts_empty()}</EmptyDescription>
+          </Empty>
+        }
+      >
+        {(customAction) => <CustomActionCard customAction={customAction} onLoad={props.onLoad} />}
+      </For>
+    </section>
+  </SettingAnchor>
 );

@@ -2,6 +2,7 @@ import type { Component } from 'solid-js';
 
 import { H3, P } from '@manafishrov/ui/typography';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { capabilityStore } from '@/stores/capabilities';
@@ -102,22 +103,24 @@ const BindingInput: Component<{ action: BindableAction; settings: CustomActionsS
 );
 
 export const CustomActionsSettings: Component<CustomActionsSettingsProps> = (props) => (
-  <section class='mt-8 space-y-4'>
-    <H3>{m.capability_bindings()}</H3>
-    <P>{m.capability_bindings_description()}</P>
-    <Show when={availableActions().length > 0} fallback={<P>{m.capability_bindings_empty()}</P>}>
-      <div class='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-        <For each={availableActions()}>
-          {(action) => (
-            <div class='min-w-0'>
-              <BindingInput action={action} settings={props} />
-              <Show when={!action.available}>
-                <p class='mt-1 text-xs text-muted-foreground'>{m.capability_unavailable()}</p>
-              </Show>
-            </div>
-          )}
-        </For>
-      </div>
-    </Show>
-  </section>
+  <SettingAnchor id={`controls.${props.kind}.customActions` as const}>
+    <section class='mt-8 space-y-4'>
+      <H3>{m.capability_bindings()}</H3>
+      <P>{m.capability_bindings_description()}</P>
+      <Show when={availableActions().length > 0} fallback={<P>{m.capability_bindings_empty()}</P>}>
+        <div class='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+          <For each={availableActions()}>
+            {(action) => (
+              <div class='min-w-0'>
+                <BindingInput action={action} settings={props} />
+                <Show when={!action.available}>
+                  <p class='mt-1 text-xs text-muted-foreground'>{m.capability_unavailable()}</p>
+                </Show>
+              </div>
+            )}
+          </For>
+        </div>
+      </Show>
+    </section>
+  </SettingAnchor>
 );

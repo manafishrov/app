@@ -3,6 +3,7 @@ import { SelectItem } from '@manafishrov/ui/select';
 import { createMemo, type Component, type JSXElement } from 'solid-js';
 
 import { McuFirmwareVersionCard } from '@/features/settings/forms/McuFirmwareVersionCard';
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { McuBoard, ThrusterProtocol, rovConfigStore } from '@/stores/rovConfig';
@@ -102,21 +103,23 @@ const ThrusterProtocolSelectField: Component<{
   protocols: SelectCollection;
   disabled?: boolean;
 }> = (props) => (
-  <props.AppField name='thrusterProtocol'>
-    {(field: AppFieldContext): JSXElement => (
-      <field.SelectField
-        label={m.general_rov_settings_thruster_protocol_title()}
-        description={m.general_rov_settings_thruster_protocol_description()}
-        collection={props.protocols}
-        placeholder={m.general_rov_settings_thruster_protocol_select_placeholder()}
-        disabled={props.disabled}
-      >
-        <For each={props.protocols.items}>
-          {(item: SelectOption): JSXElement => <SelectItem item={item}>{item.label}</SelectItem>}
-        </For>
-      </field.SelectField>
-    )}
-  </props.AppField>
+  <SettingAnchor id='mcu.thrusterProtocol'>
+    <props.AppField name='thrusterProtocol'>
+      {(field: AppFieldContext): JSXElement => (
+        <field.SelectField
+          label={m.general_rov_settings_thruster_protocol_title()}
+          description={m.general_rov_settings_thruster_protocol_description()}
+          collection={props.protocols}
+          placeholder={m.general_rov_settings_thruster_protocol_select_placeholder()}
+          disabled={props.disabled}
+        >
+          <For each={props.protocols.items}>
+            {(item: SelectOption): JSXElement => <SelectItem item={item}>{item.label}</SelectItem>}
+          </For>
+        </field.SelectField>
+      )}
+    </props.AppField>
+  </SettingAnchor>
 );
 
 const DshotSpeedSelectField: Component<{
@@ -124,21 +127,23 @@ const DshotSpeedSelectField: Component<{
   speeds: SelectCollection;
   disabled: boolean;
 }> = (props) => (
-  <props.AppField name='dshotSpeed'>
-    {(field: AppFieldContext): JSXElement => (
-      <field.SelectField
-        label={m.general_rov_settings_dshot_speed_title()}
-        description={m.general_rov_settings_dshot_speed_description()}
-        collection={props.speeds}
-        placeholder={m.general_rov_settings_dshot_speed_select_placeholder()}
-        disabled={props.disabled}
-      >
-        <For each={props.speeds.items}>
-          {(item: SelectOption): JSXElement => <SelectItem item={item}>{item.label}</SelectItem>}
-        </For>
-      </field.SelectField>
-    )}
-  </props.AppField>
+  <SettingAnchor id='mcu.dshotSpeed'>
+    <props.AppField name='dshotSpeed'>
+      {(field: AppFieldContext): JSXElement => (
+        <field.SelectField
+          label={m.general_rov_settings_dshot_speed_title()}
+          description={m.general_rov_settings_dshot_speed_description()}
+          collection={props.speeds}
+          placeholder={m.general_rov_settings_dshot_speed_select_placeholder()}
+          disabled={props.disabled}
+        >
+          <For each={props.speeds.items}>
+            {(item: SelectOption): JSXElement => <SelectItem item={item}>{item.label}</SelectItem>}
+          </For>
+        </field.SelectField>
+      )}
+    </props.AppField>
+  </SettingAnchor>
 );
 
 const getDefaultFormValues = (): McuFormValues => ({

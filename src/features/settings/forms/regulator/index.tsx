@@ -2,6 +2,7 @@ import type { Component, ComponentProps } from 'solid-js';
 
 import { useAppForm } from '@manafishrov/ui/form';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 import {
   type AxisConfig,
@@ -135,14 +136,16 @@ export const Regulator: Component = () => {
   return (
     <form.AppForm>
       <form.Form>
-        <form.AppField name='fpvMode'>
-          {(field) => (
-            <field.SwitchField
-              label={m.regulator_fpv_mode_title()}
-              description={m.regulator_fpv_mode_description()}
-            />
-          )}
-        </form.AppField>
+        <SettingAnchor id='regulator.fpvMode'>
+          <form.AppField name='fpvMode'>
+            {(field) => (
+              <field.SwitchField
+                label={m.regulator_fpv_mode_title()}
+                description={m.regulator_fpv_mode_description()}
+              />
+            )}
+          </form.AppField>
+        </SettingAnchor>
 
         <AxisFieldsets form={form} />
 

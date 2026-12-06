@@ -1,27 +1,29 @@
-import type { Accessor, Component, Setter } from 'solid-js';
+import type { Accessor, Component } from 'solid-js';
 
-import { TextInput, TextInputControl, TextInputInput } from '@manafishrov/ui/text-input';
-import { Link } from '@tanstack/solid-router';
+import { Link, useNavigate } from '@tanstack/solid-router';
 import ArrowBackIcon from '~icons/material-symbols/arrow-back';
 
+import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { connectionStatusStore } from '@/stores/connectionStatus';
 
+import { SettingsSearch } from './search/SettingsSearch';
+import { SettingsSearchDialog } from './search/SettingsSearchDialog';
 import { getSettingsGroups, type SidebarItem, type SettingsGroup } from './settingsSections';
 
-type IndexProps = { query: Accessor<string>; setQuery: Setter<string>; close: () => void };
-const SettingsGroupLinks: Component<{
-  group: SettingsGroup;
-  matches: (item: SidebarItem) => boolean;
-  close: () => void;
-}> = (props) => (
-  <Show when={props.group.items.some(props.matches)}>
+type IndexProps = {
+  query: Accessor<string>;
+  setQuery: (query: string) => void;
+  navigate: (to: SidebarItem['to']) => void;
+};
+const SettingsGroupLinks: Component<{ group: SettingsGroup }> = (props) => (
+  <Show when={props.group.items.length > 0}>
     <section class='settings-nav-group'>
       <h2>{props.group.title}</h2>
       <Show when={props.group.connectedOnly && !connectionStatusStore.isConnected}>
         <p class='settings-offline-note'>{m.settings_vehicle_offline()}</p>
       </Show>
-      <For each={props.group.items.filter(props.matches)}>
+      <For each={props.group.items}>
         {(item) => (
           <Show
             when={!props.group.connectedOnly || connectionStatusStore.isConnected}
@@ -36,7 +38,6 @@ const SettingsGroupLinks: Component<{
               to={item.to}
               class='settings-nav-item'
               activeOptions={{ exact: true }}
-              onClick={props.close}
               activeProps={{ 'aria-current': 'page' }}
               aria-label={item.ariaLabel()}
               title={item.label()}
@@ -51,50 +52,27 @@ const SettingsGroupLinks: Component<{
   </Show>
 );
 
-const SettingsIndex: Component<IndexProps> = (props) => {
-  const matches = (item: SidebarItem): boolean => {
-    const query = props.query().trim().toLocaleLowerCase();
-    return [item.label(), item.searchTerms ? item.searchTerms() : ''].some((text) =>
-      text.toLocaleLowerCase().includes(query),
-    );
-  };
-  return (
-    <>
-      <div class='settings-search'>
-        <TextInput>
-          <TextInputControl>
-            <TextInputInput
-              type='search'
-              aria-label={m.settings_find_section()}
-              placeholder={m.settings_find_section()}
-              value={props.query()}
-              onInput={(event) => {
-                props.setQuery(event.currentTarget.value);
-              }}
-            />
-          </TextInputControl>
-        </TextInput>
-      </div>
+const SettingsIndex: Component<IndexProps> = (props) => (
+  <>
+    <SettingsSearch query={props.query} setQuery={props.setQuery} navigate={props.navigate} />
+    <Show when={props.query().trim() === ''}>
       <nav aria-label={m.settings_sections_label()} class='settings-index'>
-        <For each={getSettingsGroups()}>
-          {(group) => <SettingsGroupLinks group={group} matches={matches} close={props.close} />}
-        </For>
-        <Show when={!getSettingsGroups().some((group) => group.items.some(matches))}>
-          <p class='p-3 text-sm text-muted-foreground'>{m.settings_no_sections()}</p>
-        </Show>
+        <For each={getSettingsGroups()}>{(group) => <SettingsGroupLinks group={group} />}</For>
       </nav>
-    </>
-  );
-};
+    </Show>
+  </>
+);
 
 /**
  * The settings index. On a wide window it is a labelled list with search; on a
- * narrow one it folds into a slim rail of icons so the page keeps the width.
+ * narrow one it folds into a slim rail of icons so the page keeps the width,
+ * and search opens in a dialog.
  */
 export const SettingsSidebar: Component = () => {
   const [query, setQuery] = createSignal('');
-  const close = (): void => {
-    setQuery('');
+  const routerNavigate = useNavigate();
+  const navigate = (to: SidebarItem['to']): void => {
+    routerNavigate({ to }).catch(logError);
   };
   return (
     <aside class='settings-nav'>
@@ -103,7 +81,8 @@ export const SettingsSidebar: Component = () => {
         <span>{m.common_back()}</span>
       </Link>
       <div class='settings-nav-title'>{m.common_settings()}</div>
-      <SettingsIndex query={query} setQuery={setQuery} close={close} />
+      <SettingsSearchDialog navigate={navigate} />
+      <SettingsIndex query={query} setQuery={setQuery} navigate={navigate} />
     </aside>
   );
 };

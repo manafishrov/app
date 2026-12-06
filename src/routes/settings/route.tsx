@@ -12,6 +12,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { createEffect, createSignal, on, onCleanup, onMount, Show, type Component } from 'solid-js';
 
 import { RecordingButton } from '@/features/header/RecordingButton';
+import { useSettingReveal } from '@/features/settings/search/revealSetting';
 import { SettingsSidebar } from '@/features/settings/SettingsSidebar';
 import { isMobile } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
@@ -93,6 +94,7 @@ const useSettingsFocus = (): {
       { defer: true },
     ),
   );
+  useSettingReveal(page);
 
   return { setViewport, setPage };
 };

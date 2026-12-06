@@ -46,10 +46,98 @@
   width: 100%;
   font-size: 0.8125rem;
 }
-.settings-index {
+.settings-index,
+.settings-results {
   overflow-y: auto;
   overscroll-behavior: contain;
   min-height: 0;
+}
+.settings-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--radius);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.settings-result svg {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.125rem;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+.settings-result[aria-selected='true'] {
+  background: var(--accent);
+}
+.settings-result[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+.settings-result-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.settings-result-context,
+.settings-result-snippet {
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+}
+.settings-result-snippet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* The rail opens search in a dialog; wide windows show the search box instead. */
+.settings-search-button {
+  display: none;
+}
+.settings-search-dialog-positioner {
+  align-items: flex-start;
+  padding-top: calc(var(--safe-top, 0px) + 1rem);
+}
+.settings-search-dialog {
+  max-height: calc(100dvh - var(--keyboard-height, 0px) - var(--safe-top, 0px) - 2rem);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.settings-search-dialog .settings-search {
+  padding: 0;
+}
+.settings-search-dialog .settings-search input {
+  font-size: 1rem;
+}
+/* A setting opened from search flashes so the eye finds it. */
+[data-setting-id] {
+  scroll-margin-block: 1.5rem;
+  border-radius: var(--radius);
+}
+[data-setting-id]:focus {
+  outline: none;
+}
+[data-setting-id][data-search-highlight] {
+  animation: setting-search-highlight 2s ease-out;
+}
+@keyframes setting-search-highlight {
+  from,
+  40% {
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    box-shadow: 0 0 0 0.375rem color-mix(in srgb, var(--primary) 12%, transparent);
+  }
+  to {
+    background: transparent;
+    box-shadow: 0 0 0 0.375rem transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-setting-id][data-search-highlight] {
+    animation: none;
+    outline: 2px solid var(--ring);
+    outline-offset: 0.25rem;
+  }
 }
 .settings-nav-group {
   margin-bottom: 0.875rem;
@@ -184,8 +272,9 @@
     align-items: center;
   }
   .settings-nav-title,
-  .settings-search,
-  .settings-offline-note,
+  .settings-nav .settings-search,
+  .settings-nav .settings-results,
+  .settings-nav .settings-offline-note,
   .settings-nav-group h2,
   .settings-nav-item > span,
   .settings-back > span {
@@ -215,6 +304,16 @@
   }
   .settings-back svg,
   .settings-nav-item svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .settings-search-button {
+    display: inline-flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 0.5rem;
+  }
+  .settings-search-button svg {
     width: 1.25rem;
     height: 1.25rem;
   }

@@ -22,6 +22,7 @@ import DeleteIcon from '~icons/material-symbols/delete-outline';
 import EditIcon from '~icons/material-symbols/edit-outline';
 import UploadIcon from '~icons/material-symbols/upload';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 
 import type { ThemeAppearance } from './roles';
@@ -168,28 +169,32 @@ export const ThemeLibrary: Component = () => {
   const [removing, setRemoving] = createSignal<ThemeDefinition>();
   return (
     <div class='flex flex-col gap-8'>
-      <section class='flex flex-col gap-3'>
-        <h2 class='text-base font-semibold'>{m.theme_color_scheme_title()}</h2>
-        <ThemeModeTiles />
-      </section>
-      <section class='flex flex-col gap-3'>
-        <LibraryHeader appearance={resolvedTheme()} />
-        <div class='grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2'>
-          <For each={BUILT_IN_THEMES}>
-            {(theme) => (
-              <LibraryCard theme={theme} actions={[duplicateAction(theme, resolvedTheme())]} />
-            )}
-          </For>
-          <For each={customThemes()}>
-            {(theme) => (
-              <LibraryCard
-                theme={theme}
-                actions={customActions(theme, resolvedTheme(), setRemoving)}
-              />
-            )}
-          </For>
-        </div>
-      </section>
+      <SettingAnchor id='appearance.colorScheme'>
+        <section class='flex flex-col gap-3'>
+          <h2 class='text-base font-semibold'>{m.theme_color_scheme_title()}</h2>
+          <ThemeModeTiles />
+        </section>
+      </SettingAnchor>
+      <SettingAnchor id='appearance.theme'>
+        <section class='flex flex-col gap-3'>
+          <LibraryHeader appearance={resolvedTheme()} />
+          <div class='grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2'>
+            <For each={BUILT_IN_THEMES}>
+              {(theme) => (
+                <LibraryCard theme={theme} actions={[duplicateAction(theme, resolvedTheme())]} />
+              )}
+            </For>
+            <For each={customThemes()}>
+              {(theme) => (
+                <LibraryCard
+                  theme={theme}
+                  actions={customActions(theme, resolvedTheme(), setRemoving)}
+                />
+              )}
+            </For>
+          </div>
+        </section>
+      </SettingAnchor>
       <RemoveThemeDialog
         theme={removing()}
         onClose={() => {

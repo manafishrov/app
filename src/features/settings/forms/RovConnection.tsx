@@ -8,6 +8,7 @@ import {
 import { revalidateLogic } from '@tanstack/solid-form';
 import { z } from 'zod';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 import { rovConfigStore } from '@/stores/rovConfig';
 import { updateRovConnection } from '@/tauri';
@@ -48,29 +49,33 @@ type AppFieldComponent = Component<{
 }>;
 
 const IpAddressTextInputField: Component<{ AppField: AppFieldComponent }> = (props) => (
-  <props.AppField name='ipAddress'>
-    {(field: AppFieldContext): JSXElement => (
-      <field.TextInputField
-        label={m.rov_connection_ip_address_label()}
-        placeholder='10.10.10.10'
-        description={m.rov_connection_ip_address_description()}
-      />
-    )}
-  </props.AppField>
+  <SettingAnchor id='rovConnection.ipAddress'>
+    <props.AppField name='ipAddress'>
+      {(field: AppFieldContext): JSXElement => (
+        <field.TextInputField
+          label={m.rov_connection_ip_address_label()}
+          placeholder='10.10.10.10'
+          description={m.rov_connection_ip_address_description()}
+        />
+      )}
+    </props.AppField>
+  </SettingAnchor>
 );
 
 const WebsocketPortNumberInputField: Component<{ AppField: AppFieldComponent }> = (props) => (
-  <props.AppField name='websocketPort'>
-    {(field: AppFieldContext): JSXElement => (
-      <field.NumberInputField
-        label={m.rov_connection_websocket_port_label()}
-        placeholder='9000'
-        description={m.rov_connection_websocket_port_description()}
-        min={1}
-        max={MAX_PORT}
-      />
-    )}
-  </props.AppField>
+  <SettingAnchor id='rovConnection.websocketPort'>
+    <props.AppField name='websocketPort'>
+      {(field: AppFieldContext): JSXElement => (
+        <field.NumberInputField
+          label={m.rov_connection_websocket_port_label()}
+          placeholder='9000'
+          description={m.rov_connection_websocket_port_description()}
+          min={1}
+          max={MAX_PORT}
+        />
+      )}
+    </props.AppField>
+  </SettingAnchor>
 );
 
 export const RovConnection: Component = () => {

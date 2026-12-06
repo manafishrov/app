@@ -2,6 +2,7 @@ import type { Component } from 'solid-js';
 
 import { H3 } from '@manafishrov/ui/typography';
 
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import * as m from '@/paraglide/messages';
 import { configStore } from '@/stores/config';
 import { type DetectionStats, detectionStore } from '@/stores/detection';
@@ -91,20 +92,22 @@ const showsMessage = (): boolean =>
   (detectionStore.state === 'error' || detectionStore.state === 'connecting');
 
 export const DetectionStatus: Component = () => (
-  <section class='flex flex-col gap-3'>
-    <H3>{m.detection_status_title()}</H3>
-    <dl class='divide-y rounded-lg border px-3'>
-      <StatusRow label={m.detection_status_state()} value={stateLabel()} />
-      <StatusRow label={m.detection_status_hardware()} value={providerLabel()} />
-      <StatusRow label={m.detection_status_rate()} value={formatStat('inferenceFps', 'fps')} />
-      <StatusRow
-        label={m.detection_status_inference_time()}
-        value={formatStat('inferenceMs', 'ms')}
-      />
-      <StatusRow label={m.detection_status_delay()} value={formatStat('latencyMs', 'ms')} />
-      <Show when={showsMessage()}>
-        <p class='py-2 text-sm break-words text-muted-foreground'>{detectionStore.message}</p>
-      </Show>
-    </dl>
-  </section>
+  <SettingAnchor id='detection.status'>
+    <section class='flex flex-col gap-3'>
+      <H3>{m.detection_status_title()}</H3>
+      <dl class='divide-y rounded-lg border px-3'>
+        <StatusRow label={m.detection_status_state()} value={stateLabel()} />
+        <StatusRow label={m.detection_status_hardware()} value={providerLabel()} />
+        <StatusRow label={m.detection_status_rate()} value={formatStat('inferenceFps', 'fps')} />
+        <StatusRow
+          label={m.detection_status_inference_time()}
+          value={formatStat('inferenceMs', 'ms')}
+        />
+        <StatusRow label={m.detection_status_delay()} value={formatStat('latencyMs', 'ms')} />
+        <Show when={showsMessage()}>
+          <p class='py-2 text-sm break-words text-muted-foreground'>{detectionStore.message}</p>
+        </Show>
+      </dl>
+    </section>
+  </SettingAnchor>
 );

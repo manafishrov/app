@@ -15,6 +15,7 @@ import RefreshIcon from '~icons/material-symbols/refresh';
 import { DriveList } from '@/features/sdFlash/DriveList';
 import { FlashAction } from '@/features/sdFlash/FlashAction';
 import { VersionList } from '@/features/sdFlash/VersionList';
+import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { VersionsStatus, isPipelineRunning, sdFlashStore } from '@/stores/sdFlash';
@@ -70,33 +71,39 @@ const SdCardPage: Component = () => {
       </div>
 
       <div class='flex flex-col gap-8'>
-        <section>
-          <div class='mb-3 flex items-center justify-between'>
-            <H3>{m.sd_flash_step_firmware()}</H3>
-            <RefreshFirmwareButton disabled={isPipelineRunning()} />
-          </div>
-          <VersionList
-            selectedVersion={selectedVersion()}
-            disabled={isPipelineRunning()}
-            onSelectVersion={(version: string): void => {
-              setSelectedVersion(version);
-            }}
-          />
-        </section>
+        <SettingAnchor id='sdCard.firmware'>
+          <section>
+            <div class='mb-3 flex items-center justify-between'>
+              <H3>{m.sd_flash_step_firmware()}</H3>
+              <RefreshFirmwareButton disabled={isPipelineRunning()} />
+            </div>
+            <VersionList
+              selectedVersion={selectedVersion()}
+              disabled={isPipelineRunning()}
+              onSelectVersion={(version: string): void => {
+                setSelectedVersion(version);
+              }}
+            />
+          </section>
+        </SettingAnchor>
 
         <Separator />
 
-        <section>
-          <H3 class='mb-3'>{m.sd_flash_step_sd_card()}</H3>
-          <DriveList disabled={isPipelineRunning()} />
-        </section>
+        <SettingAnchor id='sdCard.drive'>
+          <section>
+            <H3 class='mb-3'>{m.sd_flash_step_sd_card()}</H3>
+            <DriveList disabled={isPipelineRunning()} />
+          </section>
+        </SettingAnchor>
 
         <Separator />
 
-        <section>
-          <H3 class='mb-3'>{m.sd_flash_step_flash()}</H3>
-          <FlashAction selectedVersion={selectedVersion()} />
-        </section>
+        <SettingAnchor id='sdCard.flash'>
+          <section>
+            <H3 class='mb-3'>{m.sd_flash_step_flash()}</H3>
+            <FlashAction selectedVersion={selectedVersion()} />
+          </section>
+        </SettingAnchor>
       </div>
     </>
   );
