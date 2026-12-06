@@ -105,3 +105,40 @@ it('restores the last confirmed limit when cancelled', () =>
     .then(() => {
       expect(sentThrustersLimits().every((limit) => limit === STORED_LIMIT)).toBe(true);
     }));
+
+const pressThrustersKey = (key: string): void => {
+  const thumb = thrustersThumb();
+  thumb.focus();
+  thumb.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+};
+
+/** A closed dialog keeps its text in the document; only its state says it is shown. */
+const warningOpen = (): boolean =>
+  [...document.querySelectorAll('[data-part="content"][data-state="open"]')].some((element) =>
+    element.textContent.includes(m.power_high_power_warning_title()),
+  );
+
+it('asks again after the ROV rejected a confirmed high limit', () =>
+  raiseThrustersLimit()
+    .then(() => wait(PAST_DEBOUNCE_MS))
+    .then(() => {
+      // The mocked ROV keeps its stored limit, as when it rejects the save.
+      dialogButton(m.power_high_power_warning_confirm()).click();
+      return vi.waitFor(() => {
+        expect(sentThrustersLimits()).toContain(MAX_LIMIT);
+        expect(warningOpen()).toBe(false);
+      });
+    })
+    .then(() => wait(PAST_DEBOUNCE_MS))
+    .then(() => {
+      vi.mocked(setRovConfig).mockClear();
+      pressThrustersKey('Home');
+      pressThrustersKey('End');
+      return vi.waitFor(() => {
+        expect(warningOpen()).toBe(true);
+      });
+    })
+    .then(() => wait(PAST_DEBOUNCE_MS))
+    .then(() => {
+      expect(sentThrustersLimits()).not.toContain(MAX_LIMIT);
+    }));

@@ -188,43 +188,39 @@ type HighPowerWarningController = {
   handleSliderEnd: (name: WarnedSliderName, value: number[]) => void;
   confirmHighPower: (form: HighPowerForm) => void;
   cancelHighPower: (form: HighPowerForm) => void;
+  settle: () => void;
 };
 
 const WARNED_SLIDERS: WarnedSliderName[] = ['thrustersLimit', 'regulatorLimit'];
 
 /**
  * Holds a warned limit raised past the threshold back from the ROV until it is confirmed.
- * A limit at or below the threshold, already high when last settled, or already on the ROV
- * needs no confirmation.
+ * The baseline is the limit the ROV acknowledged, so a rejected save never counts as
+ * confirmed. A confirmation approves only the exact value accepted, until its save settles.
  */
 const createHighPowerWarning = (): HighPowerWarningController => {
-  const lastSettled: Record<WarnedSliderName, number> = {
-    thrustersLimit: rovConfigStore.power.thrustersLimit,
-    regulatorLimit: rovConfigStore.power.regulatorLimit,
-  };
+  const approved = new Map<WarnedSliderName, number>();
   const [pendingField, setPendingField] = createSignal<WarnedSliderName>();
   const needsConfirmation = (name: WarnedSliderName, value: number): boolean =>
     value > POWER_WARNING_THRESHOLD &&
-    lastSettled[name] <= POWER_WARNING_THRESHOLD &&
-    value !== rovConfigStore.power[name];
+    rovConfigStore.power[name] <= POWER_WARNING_THRESHOLD &&
+    value !== approved.get(name);
 
   return {
     pendingField,
     isConfirmed: (value): boolean =>
       WARNED_SLIDERS.every((name) => !needsConfirmation(name, value[name][0] ?? 0)),
     handleSliderEnd: (name, value): void => {
-      const newValue = value[0] ?? 0;
-      if (needsConfirmation(name, newValue)) {
+      if (needsConfirmation(name, value[0] ?? 0)) {
         playConfirmHaptic(configStore.selectedGamepadId);
         setPendingField(name);
-        return;
       }
-      lastSettled[name] = newValue;
     },
     confirmHighPower: (form): void => {
       const name = pendingField();
-      if (name) {
-        lastSettled[name] = form.getFieldValue(name)[0] ?? lastSettled[name];
+      const [value] = name ? form.getFieldValue(name) : [];
+      if (name && typeof value === 'number') {
+        approved.set(name, value);
       }
       setPendingField();
       // Autosubmit skipped the value while it was unconfirmed and will not see a new change.
@@ -233,9 +229,12 @@ const createHighPowerWarning = (): HighPowerWarningController => {
     cancelHighPower: (form): void => {
       const name = pendingField();
       if (name) {
-        form.setFieldValue(name, [lastSettled[name]]);
+        form.setFieldValue(name, [rovConfigStore.power[name]]);
       }
       setPendingField();
+    },
+    settle: (): void => {
+      approved.clear();
     },
   };
 };
@@ -258,7 +257,7 @@ export const Power: Component = () => {
         ? saveRovConfigForm(form, value, {
             save: submitPowerSettings,
             readStored: getDefaultFormValues,
-          })
+          }).finally(warning.settle)
         : Promise.resolve(),
   }));
 
