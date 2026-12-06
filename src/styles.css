@@ -58,9 +58,15 @@
   --scene-text-shadow: 0 1px 2px #000b;
   --instrument-active: #5fcf8e;
 }
+:root {
+  --corner-clearance: 0px;
+}
 @media (pointer: coarse) {
   :root {
     --hit: var(--touch-min);
+    /* Phone screens have corners rounded with radii up to about 4rem; a square
+       control a fifth of that in from both edges stays fully on screen. */
+    --corner-clearance: 1.25rem;
   }
 }
 html {

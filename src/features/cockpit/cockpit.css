@@ -1,9 +1,10 @@
 /* The scene owns the available area. Controls float at its edges. They ignore
-   the camera cutout and use the whole screen; only the iOS home indicator at
-   the bottom keeps its inset. */
+   the camera cutout and the home indicator, whose swipe the app defers, and use
+   the whole screen; controls in a corner keep clear of its rounding instead. */
 .cockpit {
   --safe-top: 0px;
   --safe-right: 0px;
+  --safe-bottom: 0px;
   --safe-left: 0px;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   position: relative;
@@ -60,14 +61,20 @@ body:has(.cockpit) header > div {
   background: transparent;
 }
 /* On touch the title bar's actions float over the scene as one surface. */
+/* Each half keeps clear of the screen's rounded corners. */
 .cockpit-toolbar {
   position: absolute;
-  top: calc(var(--safe-top) + var(--cockpit-gap));
-  right: calc(var(--safe-right) + var(--cockpit-gap));
+  top: max(calc(var(--safe-top) + var(--cockpit-gap)), var(--corner-clearance));
   z-index: 45;
   display: flex;
   align-items: center;
   border-radius: 6px;
+}
+.cockpit-toolbar--start {
+  left: max(calc(var(--safe-left) + var(--cockpit-gap)), var(--corner-clearance));
+}
+.cockpit-toolbar--end {
+  right: max(calc(var(--safe-right) + var(--cockpit-gap)), var(--corner-clearance));
 }
 .cockpit-toolbar .header-action {
   width: var(--touch-min);
@@ -98,12 +105,21 @@ body:has(.cockpit) header > div {
 .cockpit-toolbar .recording-symbol {
   color: var(--instrument-critical);
 }
-/* In landscape the actions form a square in the side band: beside the image and above the right-hand controls. */
+/* In landscape the halves stack into a square in the side band: beside the
+   image and above the right-hand controls. */
 @media (orientation: landscape) {
-  .cockpit-toolbar {
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-    justify-items: end;
+  .cockpit-toolbar--start {
+    left: auto;
+    right: max(calc(var(--safe-right) + var(--cockpit-gap)), var(--corner-clearance));
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .cockpit-toolbar--end {
+    top: calc(
+      max(calc(var(--safe-top) + var(--cockpit-gap)), var(--corner-clearance)) + var(--touch-min)
+    );
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
   }
 }
 /* Menus are lists: left-aligned rows at the pointer's hit size, grouped by hairlines. */
