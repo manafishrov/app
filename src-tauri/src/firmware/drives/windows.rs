@@ -26,8 +26,9 @@ impl PsDisk {
     WindowsDiskFacts {
       bus_type: self.bus_type.as_deref().unwrap_or("unknown"),
       removable_media: self.removable_media.unwrap_or(false),
-      is_boot: self.is_boot.unwrap_or(false),
-      is_system: self.is_system.unwrap_or(false),
+      // A disk whose boot or system flag Windows did not report is never erased.
+      is_boot: self.is_boot.unwrap_or(true),
+      is_system: self.is_system.unwrap_or(true),
     }
   }
 }
