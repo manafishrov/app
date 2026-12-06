@@ -2,10 +2,12 @@ import type { Component } from 'solid-js';
 
 import { cn, Theme, useTheme } from '@manafishrov/ui';
 import CheckIcon from '~icons/material-symbols/check-circle';
-import SystemIcon from '~icons/material-symbols/computer-outline';
+import ComputerIcon from '~icons/material-symbols/computer-outline';
 import DarkIcon from '~icons/material-symbols/dark-mode-outline';
 import LightIcon from '~icons/material-symbols/light-mode-outline';
+import PhoneIcon from '~icons/material-symbols/smartphone-outline';
 
+import { isMobile } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
 
 import { activeColors } from './store';
@@ -21,7 +23,7 @@ type ModeOption = {
 const MODES: ModeOption[] = [
   {
     mode: Theme.system,
-    Icon: SystemIcon,
+    Icon: isMobile ? PhoneIcon : ComputerIcon,
     title: () => m.theme_mode_system(),
     label: () => m.theme_mode_system_label(),
   },
