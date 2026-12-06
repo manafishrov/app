@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { LocaleProvider, ThemeProvider } from '@manafishrov/ui';
+import { LocaleProvider, Theme, ThemeProvider } from '@manafishrov/ui';
 import { Toaster } from '@manafishrov/ui/toaster';
 import { HeadContent, Outlet, createRootRoute } from '@tanstack/solid-router';
 
@@ -83,7 +83,8 @@ const RootLayout: Component = () => {
   return (
     <>
       <HeadContent />
-      <ThemeProvider>
+      {/* Keep the default in step with the pre-paint scripts in index.html and splashscreen.html. */}
+      <ThemeProvider defaultTheme={Theme.dark}>
         <LocaleProvider locale={getLocale()}>
           <VideoSessionProvider>
             <Show when={!isMobile}>
