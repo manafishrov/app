@@ -55,11 +55,14 @@ const SettingsGroupLinks: Component<{ group: SettingsGroup }> = (props) => (
 const SettingsIndex: Component<IndexProps> = (props) => (
   <>
     <SettingsSearch query={props.query} setQuery={props.setQuery} navigate={props.navigate} />
-    <Show when={props.query().trim() === ''}>
-      <nav aria-label={m.settings_sections_label()} class='settings-index'>
-        <For each={getSettingsGroups()}>{(group) => <SettingsGroupLinks group={group} />}</For>
-      </nav>
-    </Show>
+    {/* Stays mounted: a narrow window hides the search but must keep its icon rail. */}
+    <nav
+      aria-label={m.settings_sections_label()}
+      class='settings-index'
+      data-searching={String(props.query().trim() !== '')}
+    >
+      <For each={getSettingsGroups()}>{(group) => <SettingsGroupLinks group={group} />}</For>
+    </nav>
   </>
 );
 

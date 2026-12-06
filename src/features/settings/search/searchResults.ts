@@ -69,7 +69,9 @@ export const searchSettings = (query: string): SearchResult[] =>
       context: text.context,
       snippet: rank === MatchRank.description && text.description !== '' ? text.description : null,
       Icon: item.page.Icon,
-      disabled: item.group.connectedOnly && !connectionStatusStore.isConnected,
+      disabled:
+        (item.group.connectedOnly || Boolean(item.setting && item.setting.requiresConnection)) &&
+        !connectionStatusStore.isConnected,
       setting: item.setting,
     };
   });

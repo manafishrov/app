@@ -188,7 +188,7 @@ const SearchInput: Component<{
           role='combobox'
           aria-label={m.settings_find_section()}
           aria-expanded={props.expanded}
-          aria-controls={props.listboxId}
+          aria-controls={props.expanded ? props.listboxId : undef}
           aria-autocomplete='list'
           aria-activedescendant={props.activeId ?? undef}
           placeholder={m.settings_find_section()}
@@ -212,6 +212,10 @@ const handleSearchKey = (
     result: SearchResult | undefined;
   },
 ): void => {
+  // Keys that confirm or move an input method's composition are not for search.
+  if (event.isComposing) {
+    return;
+  }
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
     context.option.move(event.key === 'ArrowDown' ? 'next' : 'previous');
@@ -247,7 +251,8 @@ export const SettingsSearch: Component<SettingsSearchProps> = (props) => {
       <SearchInput
         query={props.query()}
         listboxId={listboxId}
-        expanded={searching()}
+        // The listbox only exists while there are results to list.
+        expanded={results().length > 0}
         activeId={searching() && option.active() !== NO_OPTION ? optionId(option.active()) : null}
         ref={props.inputRef}
         onInput={props.setQuery}

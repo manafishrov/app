@@ -156,6 +156,7 @@ export const CUSTOM_ACTIONS = onPage('/settings/rov/custom-actions', [
       m.custom_action_scripts_edit,
     ],
     section: true,
+    requiresConnection: true,
   },
 ]);
 

@@ -35,6 +35,14 @@ export const requestSettingReveal = (entry: RevealRequest): void => {
   setRevealRequest(entry);
 };
 
+/* A request that was given up on, or whose page was left, must not fire on a
+   later visit. A newer request is left alone. */
+const clearRevealRequest = (request: RevealRequest): void => {
+  if (untrack(revealRequest) === request) {
+    setRevealRequest(null);
+  }
+};
+
 const findAnchor = (root: HTMLElement, id: string): HTMLElement | null =>
   root.querySelector<HTMLElement>(`[data-setting-id="${id}"]`);
 
@@ -129,6 +137,7 @@ const watchForAnchor = (
   };
   watch.timers.giveUp = setTimeout(() => {
     stopWatch(watch);
+    clearRevealRequest(request);
   }, ANCHOR_TIMEOUT_MS);
   watch.observer.observe(root, { childList: true, subtree: true });
   scanForAnchor(watch);
@@ -152,6 +161,9 @@ export const useSettingReveal = (root: Accessor<HTMLElement | undefined>): void 
         revealSettingAnchor(anchor, exact && request.section !== true);
       });
     });
-    onCleanup(stop);
+    onCleanup(() => {
+      stop();
+      clearRevealRequest(request);
+    });
   });
 };

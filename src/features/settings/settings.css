@@ -340,6 +340,10 @@
   }
 }
 @media (min-width: 900px) {
+  /* Search results replace the section list while a query is entered. */
+  .settings-index[data-searching='true'] {
+    display: none;
+  }
   .settings-shell--touch {
     padding-top: var(--safe-top);
     padding-left: var(--safe-left);

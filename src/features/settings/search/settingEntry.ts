@@ -23,6 +23,8 @@ export type SettingEntry = {
   fallback?: string;
   /** False where the setting does not exist, such as touch controls without a touch screen. */
   available?: boolean;
+  /** Only rendered while the ROV is connected, such as what is installed on it. */
+  requiresConnection?: boolean;
 };
 
 type PageEntry = Omit<SettingEntry, 'to'>;

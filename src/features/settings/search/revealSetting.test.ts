@@ -12,6 +12,7 @@ let dispose = (): void => {
 };
 const scrollIntoView = vi.fn();
 const HIGHLIGHT_MS = 2000;
+const ANCHOR_TIMEOUT_MS = 5000;
 
 beforeEach(() => {
   document.body.append(root);
@@ -108,4 +109,31 @@ it('removes the highlight after a moment', () => {
   expect(setting.dataset['searchHighlight']).toBe('');
   vi.advanceTimersByTime(HIGHLIGHT_MS);
   expect(setting.dataset['searchHighlight']).toBeUndefined();
+});
+
+it('forgets a setting that never showed, so a later visit does not jump to it', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'requestAnimationFrame'] });
+  requestSettingReveal({ id: 'customActions.installed', section: true });
+  vi.advanceTimersByTime(ANCHOR_TIMEOUT_MS);
+  dispose();
+  anchor('customActions.installed');
+  createRoot((disposeRoot) => {
+    dispose = disposeRoot;
+    useSettingReveal(() => root);
+  });
+  vi.advanceTimersToNextFrame();
+  expect(scrollIntoView).not.toHaveBeenCalled();
+});
+
+it('forgets the request when settings close before the setting shows', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'requestAnimationFrame'] });
+  requestSettingReveal({ id: 'customActions.installed', section: true });
+  dispose();
+  anchor('customActions.installed');
+  createRoot((disposeRoot) => {
+    dispose = disposeRoot;
+    useSettingReveal(() => root);
+  });
+  vi.advanceTimersToNextFrame();
+  expect(scrollIntoView).not.toHaveBeenCalled();
 });

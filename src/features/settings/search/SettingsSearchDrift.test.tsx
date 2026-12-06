@@ -217,5 +217,7 @@ describe('settings search index', () => {
     const routes = new Set(CASES.map((page) => page.to));
     const pages = getSettingsGroups().flatMap((group) => group.items.map((item) => item.to));
     expect(pages.filter((to) => !routes.has(to))).toEqual([]);
+    // A settings route missing from the sidebar would be unreachable from search too.
+    expect([...routes].filter((to) => !pages.includes(to))).toEqual([]);
   });
 });
