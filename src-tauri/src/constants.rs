@@ -19,6 +19,8 @@ pub const FLASH_PROGRESS_EVENT: &str = "firmware_flash_progress";
 
 // Firmware drive / flash tuning
 pub const MIN_DRIVE_SIZE_BYTES: u64 = 8_000_000_000;
+// SDXC cards and USB sticks stop at 2 TB; anything larger is a hard disk.
+pub const MAX_DRIVE_SIZE_BYTES: u64 = 2 * 1024 * 1024 * 1024 * 1024;
 pub const PROGRESS_THROTTLE_MS: u128 = 200;
 pub const READ_BUFFER_SIZE: usize = 1024 * 1024;
 

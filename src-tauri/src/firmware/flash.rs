@@ -276,22 +276,9 @@ fn close_windows_volume_handles(handles: &mut Vec<windows::Win32::Foundation::HA
 
 #[cfg(target_os = "windows")]
 fn ensure_windows_disk_is_flash_target(drive_number: u32) -> Result<(), String> {
-  let script = format!(
-    "$ErrorActionPreference = 'Stop'; $disk = Get-Disk -Number {drive_number}; if ($disk.IsBoot -or $disk.IsSystem) {{ Write-Error 'Refusing to flash a boot/system disk'; exit 10 }}; $bus = [string]$disk.BusType; if (@('USB', 'SD', 'MMC', 'Removable') -notcontains $bus) {{ Write-Error \"Refusing to flash non-removable disk with bus type $bus\"; exit 11 }}"
-  );
-  let output = super::hidden_command("powershell")
-    .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-    .output()
-    .map_err(|e| format!("Failed to validate selected Windows disk: {e}"))?;
-  if output.status.success() {
-    return Ok(());
-  }
-
-  let stdout = String::from_utf8_lossy(&output.stdout);
-  let stderr = String::from_utf8_lossy(&output.stderr);
-  Err(format!(
-    "Windows rejected the selected flash target before erasing. PowerShell stdout: {stdout}. PowerShell stderr: {stderr}"
-  ))
+  super::drives::ensure_windows_flash_target(drive_number).map_err(|reason| {
+    format!("Windows rejected the selected flash target before erasing: {reason}")
+  })
 }
 
 #[cfg(target_os = "windows")]
