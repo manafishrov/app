@@ -39,6 +39,8 @@ pub struct FlashControl {
 #[serde(rename_all = "camelCase")]
 pub struct PrepareFlashRequest {
   pub device: String,
+  /// Size of the selected disk; the elevated flasher refuses another one.
+  pub size: u64,
 }
 
 #[derive(Deserialize)]
@@ -333,6 +335,7 @@ pub async fn prepare_flash(
   });
 
   let device = payload.device.clone();
+  let expected_size = payload.size;
   let status_arg = status_file.display().to_string();
   let signal_arg = signal_file.display().to_string();
 
@@ -341,6 +344,7 @@ pub async fn prepare_flash(
     let flasher_args = [
       "--flash".to_string(),
       format!("--device={device}"),
+      format!("--expect-size={expected_size}"),
       format!("--status-file={status_arg}"),
       format!("--wait-for-signal={signal_arg}"),
     ];

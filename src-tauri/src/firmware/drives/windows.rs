@@ -136,11 +136,12 @@ pub fn list_drives() -> Result<Vec<FlashDrive>, String> {
   Ok(drives)
 }
 
-/// Applies the listing rule to Windows' current view of one disk.
+/// Applies the listing rule to Windows' current view of one disk and returns
+/// its size, so a later check can tell whether the disk number moved.
 ///
 /// # Errors
 /// Returns why the disk is missing or must not be erased.
-pub fn ensure_flash_target(disk_number: u32) -> Result<(), String> {
+pub fn ensure_flash_target(disk_number: u32) -> Result<u64, String> {
   let disk = list_disks()?
     .into_iter()
     .find(|disk| disk.number == disk_number)
@@ -155,5 +156,5 @@ pub fn ensure_flash_target(disk_number: u32) -> Result<(), String> {
       disk.name()
     ));
   }
-  Ok(())
+  Ok(size)
 }

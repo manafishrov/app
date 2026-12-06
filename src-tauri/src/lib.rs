@@ -126,8 +126,10 @@ fn run_flasher_cli(args: &[String]) -> i32 {
     return 2;
   };
 
+  let expected_size = parse_flag("--expect-size=", args).and_then(|raw| raw.parse::<u64>().ok());
+
   let result = if let Some(signal_file) = parse_flag("--wait-for-signal=", args) {
-    firmware::run_flash_deferred(&device, &status_file, &signal_file)
+    firmware::run_flash_deferred(&device, expected_size, &status_file, &signal_file)
   } else {
     let Some(image) = parse_flag("--image=", args) else {
       eprintln!("flasher: --image=PATH or --wait-for-signal=PATH is required");
@@ -143,6 +145,7 @@ fn run_flasher_cli(args: &[String]) -> i32 {
       status_file: status_file.clone(),
       image_size,
       verify,
+      expected_size,
     };
     firmware::run_flash(&flash_args)
   };

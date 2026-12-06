@@ -41,14 +41,48 @@ pub const fn is_flash_target_size(size: u64) -> bool {
   size >= MIN_DRIVE_SIZE_BYTES && size <= MAX_DRIVE_SIZE_BYTES
 }
 
-/// Re-checks the selected disk right before it is erased, with the same rule
-/// that decided whether it was offered.
+/// Re-checks the selected Windows disk right before it is erased, with the
+/// same rule that decided whether it was offered, and returns its size.
 ///
 /// # Errors
 /// Returns why Windows' current view of the disk makes it unsafe to erase.
 #[cfg(target_os = "windows")]
-pub fn ensure_windows_flash_target(disk_number: u32) -> Result<(), String> {
+pub fn ensure_windows_flash_target(disk_number: u32) -> Result<u64, String> {
   windows::ensure_flash_target(disk_number)
+}
+
+/// Checks that `device` is among the offered drives and still has the size
+/// the user selected, so a card swapped while the image downloaded is caught.
+///
+/// # Errors
+/// Returns why the device no longer matches the selection.
+fn check_selected_target(
+  drives: &[FlashDrive],
+  device: &str,
+  expected_size: Option<u64>,
+) -> Result<(), String> {
+  let drive = drives
+    .iter()
+    .find(|drive| drive.device == device)
+    .ok_or_else(|| format!("{device} is no longer an SD card or USB stick that can be flashed"))?;
+  match expected_size {
+    Some(expected) if drive.size != expected => Err(format!(
+      "{device} now holds a {} byte disk, not the selected {expected} byte one",
+      drive.size
+    )),
+    _ => Ok(()),
+  }
+}
+
+/// Re-checks the selected device right before it is erased.
+///
+/// # Errors
+/// Returns why the device is no longer the flash target the user selected.
+pub fn ensure_selected_flash_target(
+  device: &str,
+  expected_size: Option<u64>,
+) -> Result<(), String> {
+  check_selected_target(&list_drives()?, device, expected_size)
 }
 
 /// # Errors
@@ -71,10 +105,10 @@ pub fn list_drives() -> Result<Vec<FlashDrive>, String> {
       .filter(|drive| {
         let offered = is_flash_target_size(drive.size)
           && !drive.is_system
-          && (drive.is_removable || drive.is_usb || drive.is_card);
+          && (drive.is_removable || drive.is_card);
         if !offered {
           crate::log_info!(
-            "Not offering {} ({}, {} bytes) for flashing: it is a system disk, not removable, or outside {MIN_DRIVE_SIZE_BYTES}..={MAX_DRIVE_SIZE_BYTES} bytes",
+            "Not offering {} ({}, {} bytes) for flashing: it is a system disk, not removable media, or outside {MIN_DRIVE_SIZE_BYTES}..={MAX_DRIVE_SIZE_BYTES} bytes",
             drive.device,
             drive.description,
             drive.size,
@@ -91,6 +125,35 @@ mod tests {
   // Assertions are the purpose of these tests.
   #![allow(clippy::missing_panics_doc)]
   use super::*;
+
+  fn drive(device: &str, size: u64) -> FlashDrive {
+    FlashDrive {
+      device: device.to_string(),
+      raw_device: device.to_string(),
+      description: "SD card".to_string(),
+      size,
+      block_size: 512,
+      is_read_only: false,
+      is_removable: true,
+      is_usb: false,
+      is_card: true,
+      is_system: false,
+      mountpoints: Vec::new(),
+    }
+  }
+
+  #[test]
+  fn accepts_the_selected_card_while_it_is_still_offered() {
+    let drives = [drive("/dev/sdb", 32_000_000_000)];
+    assert!(check_selected_target(&drives, "/dev/sdb", Some(32_000_000_000)).is_ok());
+  }
+
+  #[test]
+  fn refuses_a_device_that_is_no_longer_offered_or_changed_size() {
+    let drives = [drive("/dev/sdb", 64_000_000_000)];
+    assert!(check_selected_target(&drives, "/dev/sdc", Some(64_000_000_000)).is_err());
+    assert!(check_selected_target(&drives, "/dev/sdb", Some(32_000_000_000)).is_err());
+  }
 
   #[test]
   fn flash_targets_are_sd_card_or_usb_stick_sized() {

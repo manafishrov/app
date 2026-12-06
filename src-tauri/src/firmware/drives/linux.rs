@@ -39,8 +39,6 @@ struct LsblkDevice {
   ro: Option<bool>,
   #[serde(default, deserialize_with = "deserialize_flag")]
   rm: Option<bool>,
-  #[serde(default, deserialize_with = "deserialize_flag")]
-  hotplug: Option<bool>,
   tran: Option<String>,
   subsystems: Option<String>,
   model: Option<String>,
@@ -139,7 +137,9 @@ fn build_drive(device: &LsblkDevice) -> Option<FlashDrive> {
   // removable flag, so treat them as removable cards explicitly.
   let is_mmc = tran == "mmc" || tran == "sd" || name.starts_with("/dev/mmcblk");
   let is_card = is_mmc;
-  let is_removable = flag(device.rm) || flag(device.hotplug) || is_mmc;
+  // Only removable media counts: an external USB SSD is hotplug but fixed media,
+  // and the ROV image belongs on an SD card or stick, never on such a disk.
+  let is_removable = flag(device.rm) || is_mmc;
   let is_system = !is_removable && !is_usb;
 
   let device_path = name.to_string();

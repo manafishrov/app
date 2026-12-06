@@ -83,8 +83,9 @@ fn build_drive(disk_identifier: &str) -> Result<Option<FlashDrive>, String> {
   }
 
   let is_internal = dict_bool(disk_info, "Internal");
-  let is_removable = dict_bool(disk_info, "RemovableMediaOrExternalDevice")
-    || dict_bool(disk_info, "Removable")
+  // Only removable media counts: an external SSD is an external device but
+  // fixed media, and the ROV image belongs on an SD card or stick.
+  let is_removable = dict_bool(disk_info, "Removable")
     || dict_bool(disk_info, "DeviceMediaIsRemovable")
     || dict_bool(disk_info, "RemovableMedia");
   let bus_protocol = dict_string(disk_info, "BusProtocol").unwrap_or_default();

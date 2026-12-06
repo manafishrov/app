@@ -17,6 +17,8 @@ pub struct FlashArgs {
   pub status_file: String,
   pub image_size: u64,
   pub verify: bool,
+  /// Size of the disk the user selected; the device must still have it.
+  pub expected_size: Option<u64>,
 }
 
 pub struct DeviceHandle {
@@ -208,7 +210,7 @@ fn open_device(device: &str) -> Result<DeviceHandle, String> {
     .and_then(|n| n.parse::<u32>().ok())
     .ok_or_else(|| format!("Unsupported Windows device path {device}"))?;
 
-  ensure_windows_disk_is_flash_target(drive_number)?;
+  let disk_size = ensure_windows_disk_is_flash_target(drive_number)?;
 
   let volumes = enumerate_volumes_for_drive(drive_number)?;
   let mut volume_handles: Vec<HANDLE> = Vec::new();
@@ -252,6 +254,13 @@ fn open_device(device: &str) -> Result<DeviceHandle, String> {
   }
 
   close_windows_volume_handles(&mut volume_handles);
+  // Dismounting can take a while; the disk number must still name the same
+  // removable disk right before it is wiped.
+  if ensure_windows_disk_is_flash_target(drive_number)? != disk_size {
+    return Err(format!(
+      "PhysicalDrive{drive_number} changed while its volumes were dismounted; nothing was erased"
+    ));
+  }
   clean_windows_disk(drive_number)?;
   let drive_handle = open_physical_drive_with_retries(device)?;
 
@@ -275,7 +284,7 @@ fn close_windows_volume_handles(handles: &mut Vec<windows::Win32::Foundation::HA
 }
 
 #[cfg(target_os = "windows")]
-fn ensure_windows_disk_is_flash_target(drive_number: u32) -> Result<(), String> {
+fn ensure_windows_disk_is_flash_target(drive_number: u32) -> Result<u64, String> {
   super::drives::ensure_windows_flash_target(drive_number).map_err(|reason| {
     format!("Windows rejected the selected flash target before erasing: {reason}")
   })
@@ -588,6 +597,7 @@ fn flash_image(
 pub fn run(args: &FlashArgs) -> Result<(), String> {
   let mut status = StatusWriter::new(Path::new(&args.status_file))?;
   status.write(&FlashStatus::Starting)?;
+  super::drives::ensure_selected_flash_target(&args.device, args.expected_size)?;
   let mut device = open_device(&args.device)?;
   flash_image(&mut status, &mut device, &args.image, args.image_size, args.verify)
 }
@@ -595,7 +605,12 @@ pub fn run(args: &FlashArgs) -> Result<(), String> {
 /// # Errors
 /// Returns an error if the device cannot be opened or the signal file is
 /// missing or malformed.
-pub fn run_deferred(device_path: &str, status_file: &str, signal_file: &str) -> Result<(), String> {
+pub fn run_deferred(
+  device_path: &str,
+  expected_size: Option<u64>,
+  status_file: &str,
+  signal_file: &str,
+) -> Result<(), String> {
   let mut status = StatusWriter::new(Path::new(status_file))?;
   status.write(&FlashStatus::WaitingForImage)?;
 
@@ -609,6 +624,9 @@ pub fn run_deferred(device_path: &str, status_file: &str, signal_file: &str) -> 
   };
 
   status.write(&FlashStatus::Starting)?;
+  // The image downloads while this process waits, so check the selected card
+  // again now, as the elevated user, right before anything is erased.
+  super::drives::ensure_selected_flash_target(device_path, expected_size)?;
   let mut device = open_device(device_path)?;
   flash_image(&mut status, &mut device, &signal.image, signal.image_size, false)
 }

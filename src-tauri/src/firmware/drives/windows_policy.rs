@@ -29,13 +29,14 @@ pub fn classify_windows_disk(facts: &WindowsDiskFacts<'_>) -> Result<WindowsFlas
   let bus = facts.bus_type.to_ascii_lowercase();
   let is_usb = bus == "usb";
   let is_card = bus == "sd" || bus == "mmc";
-  // Built-in PCIe card readers (Realtek and others) report a SCSI or ATA bus;
-  // only the removable-media flag tells their card apart from a fixed disk.
-  if is_usb || is_card || bus == "removable" || facts.removable_media {
+  // The bus alone proves nothing: a USB SSD is fixed media on a USB bus, and a
+  // built-in Realtek card reader puts its card on a SCSI bus. Only an SD/MMC
+  // bus or Windows' removable-media flag marks an SD card or stick.
+  if is_card || facts.removable_media {
     return Ok(WindowsFlashTarget { is_usb, is_card });
   }
   Err(format!(
-    "bus type {:?} is not removable and Windows does not report removable media",
+    "Windows does not report removable media on bus type {:?}",
     facts.bus_type
   ))
 }
@@ -73,14 +74,23 @@ mod tests {
   }
 
   #[test]
-  fn offers_usb_and_sd_buses_without_the_media_flag() {
+  fn offers_a_usb_stick_or_card_reader_with_removable_media() {
     assert_eq!(
-      classify_windows_disk(&facts("USB", false)),
+      classify_windows_disk(&facts("USB", true)),
       Ok(WindowsFlashTarget {
         is_usb: true,
         is_card: false
       })
     );
+  }
+
+  #[test]
+  fn refuses_a_usb_ssd_with_fixed_media() {
+    assert!(classify_windows_disk(&facts("USB", false)).is_err());
+  }
+
+  #[test]
+  fn offers_an_sd_bus_without_the_media_flag() {
     assert_eq!(
       classify_windows_disk(&facts("SD", false)),
       Ok(WindowsFlashTarget {

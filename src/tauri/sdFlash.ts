@@ -145,8 +145,9 @@ export const selectFlashDrive = (device?: string): void => {
   setSdFlashState({ selectedDevice: device });
 };
 
-const requestElevation = (device: string): Promise<undefined> =>
-  invoke<undefined>('prepare_flash', { payload: { device } });
+// The size lets the elevated flasher refuse a different disk at the same path.
+const requestElevation = (drive: FlashDrive): Promise<undefined> =>
+  invoke<undefined>('prepare_flash', { payload: { device: drive.device, size: drive.size } });
 
 const downloadArtifact = (version: string, artifact: FirmwareArtifact): Promise<string> =>
   invoke<string>('download_firmware_update', {
@@ -228,11 +229,11 @@ const initializeFlashState = (version: string): void => {
 
 const beginFlashDownload = (
   version: string,
-  device: string,
+  drive: FlashDrive,
   artifact: FirmwareArtifact,
 ): Promise<void> => {
   setSdFlashFlashState({ totalBytes: artifact.size });
-  return requestElevation(device)
+  return requestElevation(drive)
     .then(() => {
       setSdFlashFlashState({ status: PipelineStatus.downloading });
       return downloadArtifact(version, artifact);
@@ -257,8 +258,8 @@ export const startFirmwareFlash = (version: string): Promise<void> => {
   if (!entry) {
     return Promise.resolve();
   }
-  const device = sdFlashStore.selectedDevice;
-  if (typeof device !== 'string') {
+  const drive = sdFlashStore.drives.find((item) => item.device === sdFlashStore.selectedDevice);
+  if (!drive) {
     return Promise.resolve();
   }
 
@@ -266,7 +267,7 @@ export const startFirmwareFlash = (version: string): Promise<void> => {
 
   return fetchManifest(version)
     .then((manifest) => requireSdImage(manifest))
-    .then((artifact) => beginFlashDownload(version, device, artifact))
+    .then((artifact) => beginFlashDownload(version, drive, artifact))
     .catch((error: unknown) => {
       handleFlashFailure(error);
     });
