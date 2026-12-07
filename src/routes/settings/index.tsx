@@ -21,7 +21,7 @@ import { ConfirmUpdateButton } from '@/features/update/ConfirmUpdateButton';
 import { ReleaseNotes } from '@/features/update/ReleaseNotes';
 import { leavesLegacyApp } from '@/lib/compatibility';
 import { logError } from '@/lib/log';
-import { isMobile } from '@/lib/platform';
+import { isAndroid, isIOS } from '@/lib/platform';
 import * as m from '@/paraglide/messages';
 import { configStore } from '@/stores/config';
 import { ReleasesStatus, updatesStore } from '@/stores/updates';
@@ -60,8 +60,11 @@ const appVersionStatusMessage = (): string => {
   if (isUpdaterEnabled) {
     return createAppUpdateStatusMessage();
   }
-  return isMobile
-    ? m.general_settings_app_update_mobile()
+  if (isIOS) {
+    return m.general_settings_app_update_ios();
+  }
+  return isAndroid
+    ? m.general_settings_app_update_android()
     : m.general_settings_app_update_managed_externally();
 };
 
