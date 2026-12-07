@@ -48,6 +48,7 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.2.0-rc.7" date="2026-12-07" type="development" />
     <release version="1.2.0-rc.6" date="2026-12-06" type="development" />
     <release version="1.2.0-rc.5" date="2026-12-06" type="development" />
     <release version="1.2.0-rc.4" date="2026-12-01" type="development" />
