@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Hand a published release's mobile builds to external testers.
+"""Hand a published release's mobile builds to testers, and stable ones to the stores.
 
 The release build uploads each build to Play internal testing and TestFlight.
 Once the GitHub release is published, this promotes the same build to Play
 closed and open testing, and gives it to every TestFlight group with an
-external beta review submission. The release notes become the "What's new" and
-"What to Test" text. Every step is safe to repeat, so a failed run can simply
-be re-run.
+external beta review submission. A stable release (a tag without a
+pre-release part such as `-rc.1`) also goes to Play production and is
+submitted to App Review as a new App Store version; both stores publish it as
+soon as their review approves it. The release notes become the "What's new"
+and "What to Test" text. Every step is safe to repeat, so a failed run can
+simply be re-run.
 
-Reads TAG, RELEASE_NOTES and BUILD_NUMBER from the environment, plus
+Reads TAG, RELEASE_NOTES, BUILD_NUMBER and PRERELEASE (the GitHub release's
+pre-release flag) from the environment, plus
 GOOGLE_PLAY_SERVICE_ACCOUNT_JSON for `play` and APPLE_API_KEY,
 APPLE_API_ISSUER and APPLE_API_KEY_P8 for `testflight`.
 """
@@ -32,10 +36,20 @@ from typing import Any
 APP_ID = "com.manafishrov.manafish"
 RELEASES_URL = "https://github.com/manafishrov/app/releases/tag"
 PLAY_API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications"
-PLAY_TRACKS = ("alpha", "beta")
+PLAY_TESTING_TRACKS = ("alpha", "beta")
 PLAY_NOTES_LIMIT = 500
 APPLE_API = "https://api.appstoreconnect.apple.com/v1"
 TESTFLIGHT_NOTES_LIMIT = 4000
+APP_STORE_NOTES_LIMIT = 4000
+# App Store versions in these states can still take a build and be submitted.
+# READY_FOR_REVIEW is a version in a draft submission that was never sent.
+APP_STORE_EDITABLE_STATES = (
+    "PREPARE_FOR_SUBMISSION",
+    "READY_FOR_REVIEW",
+    "DEVELOPER_REJECTED",
+    "REJECTED",
+    "METADATA_REJECTED",
+)
 POLL_INTERVAL_SECONDS = 30
 REQUEST_TIMEOUT_SECONDS = 60
 PROCESSING_TIMEOUT_SECONDS = 60 * 60
@@ -50,10 +64,19 @@ def store_version(tag: str) -> str:
     return tag.removeprefix("v").partition("+")[0].partition("-")[0]
 
 
+def is_stable(tag: str) -> bool:
+    """`v1.2.0` is stable; `v1.2.0-rc.1`, or any release marked as a
+    pre-release on GitHub, is not."""
+    if os.environ.get("PRERELEASE") == "true":
+        return False
+    return "-" not in tag.removeprefix("v").partition("+")[0]
+
+
 def release_notes(notes: str, tag: str, limit: int) -> str:
-    """Fit the notes into a store's limit, cut at a sentence, with a link."""
+    """Fit the notes into a store's limit, cut at a sentence, with a link.
+    The stores show plain text, so Markdown bold and code marks go."""
     url = f"{RELEASES_URL}/{tag}"
-    notes = notes.strip()
+    notes = re.sub(r"\*\*|`", "", notes).strip()
     if not notes:
         return f"{tag}: {url}"
     if len(notes) <= limit:
@@ -164,10 +187,13 @@ def play(tag: str, notes: str, version_code: str) -> None:
             {"language": language, "text": release_notes(notes, tag, PLAY_NOTES_LIMIT)}
         ],
     }
-    for track in PLAY_TRACKS:
+    tracks = (*PLAY_TESTING_TRACKS, "production") if is_stable(tag) else PLAY_TESTING_TRACKS
+    for track in tracks:
         request("PUT", f"{edits}/{edit_id}/tracks/{track}", token, {"track": track, "releases": [release]})
+    # Committing sends the changes for review; with managed publishing off,
+    # Play publishes them once approved.
     request("POST", f"{edits}/{edit_id}:commit", token)
-    print(f"Promoted version code {version_code} to {', '.join(PLAY_TRACKS)}", flush=True)
+    print(f"Promoted version code {version_code} to {', '.join(tracks)}", flush=True)
 
 
 class AppStoreConnect:
@@ -284,6 +310,141 @@ def testflight(tag: str, notes: str, build_number: str) -> None:
             },
         )
         print("Submitted build for external beta review", flush=True)
+
+    if is_stable(tag):
+        submit_to_app_store(
+            api,
+            app_id,
+            store_version(tag),
+            build_ref,
+            release_notes(notes, tag, APP_STORE_NOTES_LIMIT),
+        )
+
+
+def submit_to_app_store(
+    api: AppStoreConnect, app_id: str, version: str, build_ref: dict, whats_new: str
+) -> None:
+    """Submit the build to App Review as App Store version `version`, released
+    as soon as it is approved. A new version starts from the last one's
+    screenshots and listing text, so only the build and "What's New" change."""
+    app_ref = {"type": "apps", "id": app_id}
+    query = urllib.parse.urlencode({"filter[versionString]": version, "filter[platform]": "IOS"})
+    versions = api.data(f"/apps/{app_id}/appStoreVersions?{query}")
+    if versions:
+        store_version_id = versions[0]["id"]
+        attributes = versions[0]["attributes"]
+        state = attributes.get("appVersionState") or attributes.get("appStoreState")
+        if state not in APP_STORE_EDITABLE_STATES:
+            print(f"App Store version {version} is already {state}", flush=True)
+            return
+        api.call(
+            "PATCH",
+            f"/appStoreVersions/{store_version_id}",
+            {
+                "data": {
+                    "type": "appStoreVersions",
+                    "id": store_version_id,
+                    "attributes": {"releaseType": "AFTER_APPROVAL"},
+                }
+            },
+        )
+    else:
+        store_version_id = api.call(
+            "POST",
+            "/appStoreVersions",
+            {
+                "data": {
+                    "type": "appStoreVersions",
+                    "attributes": {
+                        "platform": "IOS",
+                        "versionString": version,
+                        "releaseType": "AFTER_APPROVAL",
+                    },
+                    "relationships": {"app": {"data": app_ref}},
+                }
+            },
+        )["data"]["id"]
+    version_ref = {"type": "appStoreVersions", "id": store_version_id}
+    api.call(
+        "PATCH", f"/appStoreVersions/{store_version_id}/relationships/build", {"data": build_ref}
+    )
+
+    for localization in api.data(
+        f"/appStoreVersions/{store_version_id}/appStoreVersionLocalizations"
+    ):
+        api.call(
+            "PATCH",
+            f"/appStoreVersionLocalizations/{localization['id']}",
+            {
+                "data": {
+                    "type": "appStoreVersionLocalizations",
+                    "id": localization["id"],
+                    "attributes": {"whatsNew": whats_new},
+                }
+            },
+        )
+
+    # Resume the draft a failed run left this version in. Any other draft may
+    # hold items that aren't ready, so it is left alone.
+    query = urllib.parse.urlencode(
+        {"filter[app]": app_id, "filter[platform]": "IOS", "filter[state]": "READY_FOR_REVIEW"}
+    )
+    submission_id = next(
+        (
+            draft["id"]
+            for draft in api.data(f"/reviewSubmissions?{query}")
+            if holds_version(api, draft["id"], store_version_id)
+        ),
+        None,
+    )
+    if submission_id is None:
+        submission_id = api.call(
+            "POST",
+            "/reviewSubmissions",
+            {
+                "data": {
+                    "type": "reviewSubmissions",
+                    "attributes": {"platform": "IOS"},
+                    "relationships": {"app": {"data": app_ref}},
+                }
+            },
+        )["data"]["id"]
+        api.call(
+            "POST",
+            "/reviewSubmissionItems",
+            {
+                "data": {
+                    "type": "reviewSubmissionItems",
+                    "relationships": {
+                        "reviewSubmission": {
+                            "data": {"type": "reviewSubmissions", "id": submission_id}
+                        },
+                        "appStoreVersion": {"data": version_ref},
+                    },
+                }
+            },
+        )
+    api.call(
+        "PATCH",
+        f"/reviewSubmissions/{submission_id}",
+        {
+            "data": {
+                "type": "reviewSubmissions",
+                "id": submission_id,
+                "attributes": {"submitted": True},
+            }
+        },
+    )
+    print(f"Submitted App Store version {version} for review", flush=True)
+
+
+def holds_version(api: AppStoreConnect, submission_id: str, store_version_id: str) -> bool:
+    items = api.data(f"/reviewSubmissions/{submission_id}/items?include=appStoreVersion")
+    return any(
+        (item.get("relationships", {}).get("appStoreVersion", {}).get("data") or {}).get("id")
+        == store_version_id
+        for item in items
+    )
 
 
 def main() -> None:
