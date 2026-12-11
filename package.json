@@ -47,7 +47,7 @@
     "codemirror": "6.0.2",
     "dompurify": "3.5.0",
     "idb": "8.0.4",
-    "solid-js": "1.9.20",
+    "solid-js": "2.0.5",
     "three": "0.187.0",
     "vscode-languageserver-protocol": "3.18.7",
     "zod": "4.6.7"
