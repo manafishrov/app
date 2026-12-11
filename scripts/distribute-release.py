@@ -384,19 +384,7 @@ def submit_to_app_store(
             },
         )
 
-    # Resume the draft a failed run left this version in. Any other draft may
-    # hold items that aren't ready, so it is left alone.
-    query = urllib.parse.urlencode(
-        {"filter[app]": app_id, "filter[platform]": "IOS", "filter[state]": "READY_FOR_REVIEW"}
-    )
-    submission_id = next(
-        (
-            draft["id"]
-            for draft in api.data(f"/reviewSubmissions?{query}")
-            if holds_version(api, draft["id"], store_version_id)
-        ),
-        None,
-    )
+    submission_id, has_version = resumable_submission(api, app_id, store_version_id)
     if submission_id is None:
         submission_id = api.call(
             "POST",
@@ -409,6 +397,7 @@ def submit_to_app_store(
                 }
             },
         )["data"]["id"]
+    if not has_version:
         api.call(
             "POST",
             "/reviewSubmissionItems",
@@ -438,13 +427,39 @@ def submit_to_app_store(
     print(f"Submitted App Store version {version} for review", flush=True)
 
 
-def holds_version(api: AppStoreConnect, submission_id: str, store_version_id: str) -> bool:
-    items = api.data(f"/reviewSubmissions/{submission_id}/items?include=appStoreVersion")
-    return any(
-        (item.get("relationships", {}).get("appStoreVersion", {}).get("data") or {}).get("id")
-        == store_version_id
-        for item in items
+def resumable_submission(
+    api: AppStoreConnect, app_id: str, store_version_id: str
+) -> tuple[str | None, bool]:
+    """The review submission to send, and whether it already holds the version.
+
+    A failed run can leave a draft holding the version, or an empty one; a
+    rejected version stays in its submission, which moves to unresolved
+    issues and is resubmitted from there. A submission holding anything else
+    is never sent, so its other items don't go to review unasked."""
+    query = urllib.parse.urlencode(
+        {
+            "filter[app]": app_id,
+            "filter[platform]": "IOS",
+            "filter[state]": "READY_FOR_REVIEW,UNRESOLVED_ISSUES",
+        }
     )
+    empty = None
+    for submission in api.data(f"/reviewSubmissions?{query}"):
+        items = api.data(f"/reviewSubmissions/{submission['id']}/items?include=appStoreVersion")
+        versions = [
+            (item.get("relationships", {}).get("appStoreVersion", {}).get("data") or {}).get("id")
+            for item in items
+        ]
+        if store_version_id in versions:
+            if any(version != store_version_id for version in versions):
+                raise RuntimeError(
+                    f"Review submission {submission['id']} holds this version and other items; "
+                    "submit or remove them in App Store Connect, then re-run"
+                )
+            return submission["id"], True
+        if not items and submission["attributes"].get("state") == "READY_FOR_REVIEW":
+            empty = empty or submission["id"]
+    return empty, False
 
 
 def main() -> None:
