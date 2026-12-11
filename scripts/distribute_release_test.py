@@ -52,6 +52,13 @@ class ReleaseNotesTests(unittest.TestCase):
         result = distribute.release_notes(notes, TAG, 500)
         self.assertEqual(result, f"First sentence. Full notes: {URL}")
 
+    def test_drops_markdown_marks(self):
+        notes = "**Flash all ESCs** stays available. Set `MOCK__PORT=9100`."
+        self.assertEqual(
+            distribute.release_notes(notes, TAG, 500),
+            "Flash all ESCs stays available. Set MOCK__PORT=9100.",
+        )
+
     def test_cuts_long_notes_without_sentences(self):
         result = distribute.release_notes("word " * 200, TAG, 500)
         self.assertEqual(len(result), 500)
@@ -82,6 +89,143 @@ class StoreVersionTests(unittest.TestCase):
     def test_strips_prerelease_and_build(self):
         self.assertEqual(distribute.store_version("v1.1.0-rc.5+2"), "1.1.0")
         self.assertEqual(distribute.store_version("v1.0.18"), "1.0.18")
+
+
+class StableTests(unittest.TestCase):
+    def test_tells_stable_from_pre_releases(self):
+        self.assertTrue(distribute.is_stable("v1.2.0"))
+        self.assertTrue(distribute.is_stable("v1.2.0+3"))
+        self.assertFalse(distribute.is_stable("v1.2.0-rc.7"))
+
+    def test_a_release_marked_as_pre_release_is_not_stable(self):
+        with patch.dict("os.environ", {"PRERELEASE": "true"}):
+            self.assertFalse(distribute.is_stable("v1.2.0"))
+
+
+class PlayTests(unittest.TestCase):
+    def tracks(self, tag: str) -> list[str]:
+        account = {
+            "client_email": "ci@example.com",
+            "token_uri": "https://token",
+            "private_key": "KEY",
+        }
+        responses = {"https://token": {"access_token": "TOKEN"}}
+
+        def request(method, url, token=None, body=None, form=None):
+            if url in responses:
+                return responses[url]
+            if url.endswith("/edits"):
+                return {"id": "EDIT"}
+            if url.endswith("/details"):
+                return {"defaultLanguage": "en-GB"}
+            return None
+
+        with (
+            patch.dict("os.environ", {"GOOGLE_PLAY_SERVICE_ACCOUNT_JSON": json.dumps(account)}),
+            patch.object(distribute, "jwt", return_value="JWT"),
+            patch.object(distribute, "request", side_effect=request) as sent,
+        ):
+            distribute.play(tag, "Notes.", "96")
+        return [call.args[3]["track"] for call in sent.call_args_list if call.args[0] == "PUT"]
+
+    def test_pre_releases_go_to_testing(self):
+        self.assertEqual(self.tracks("v1.2.0-rc.7"), ["alpha", "beta"])
+
+    def test_stable_releases_also_go_to_production(self):
+        self.assertEqual(self.tracks("v1.2.0"), ["alpha", "beta", "production"])
+
+
+class FakeAppStoreConnect:
+    """Answers the reads with canned data and records every write."""
+
+    def __init__(self, reads: dict[str, list]) -> None:
+        self.reads = reads
+        self.writes: list[tuple[str, str, object]] = []
+
+    def data(self, path: str) -> list:
+        return next((value for prefix, value in self.reads.items() if path.startswith(prefix)), [])
+
+    def call(self, method: str, path: str, body: object = None) -> dict:
+        self.writes.append((method, path, body))
+        return {"data": {"id": "NEW"}}
+
+
+class AppStoreSubmissionTests(unittest.TestCase):
+    BUILD = {"type": "builds", "id": "BUILD"}
+
+    def test_creates_and_submits_a_new_version(self):
+        api = FakeAppStoreConnect(
+            {"/appStoreVersions/NEW/appStoreVersionLocalizations": [{"id": "LOC"}]}
+        )
+        distribute.submit_to_app_store(api, "APP", "1.3.0", self.BUILD, "What's new.")
+        writes = [(method, path) for method, path, _ in api.writes]
+        self.assertEqual(
+            writes,
+            [
+                ("POST", "/appStoreVersions"),
+                ("PATCH", "/appStoreVersions/NEW/relationships/build"),
+                ("PATCH", "/appStoreVersionLocalizations/LOC"),
+                ("POST", "/reviewSubmissions"),
+                ("POST", "/reviewSubmissionItems"),
+                ("PATCH", "/reviewSubmissions/NEW"),
+            ],
+        )
+        created = api.writes[0][2]["data"]["attributes"]
+        self.assertEqual(created["versionString"], "1.3.0")
+        self.assertEqual(created["releaseType"], "AFTER_APPROVAL")
+        self.assertEqual(api.writes[2][2]["data"]["attributes"], {"whatsNew": "What's new."})
+        self.assertEqual(api.writes[-1][2]["data"]["attributes"], {"submitted": True})
+
+    def test_leaves_a_version_already_in_review(self):
+        version = {"id": "V", "attributes": {"appVersionState": "WAITING_FOR_REVIEW"}}
+        api = FakeAppStoreConnect({"/apps/APP/appStoreVersions": [version]})
+        distribute.submit_to_app_store(api, "APP", "1.2.0", self.BUILD, "What's new.")
+        self.assertEqual(api.writes, [])
+
+    def test_resumes_the_draft_a_failed_run_left_the_version_in(self):
+        version = {"id": "V", "attributes": {"appVersionState": "READY_FOR_REVIEW"}}
+        item = {
+            "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": "V"}}}
+        }
+        api = FakeAppStoreConnect(
+            {
+                "/apps/APP/appStoreVersions": [version],
+                "/reviewSubmissions?": [{"id": "DRAFT"}],
+                "/reviewSubmissions/DRAFT/items": [item],
+            }
+        )
+        distribute.submit_to_app_store(api, "APP", "1.2.1", self.BUILD, "What's new.")
+        writes = [(method, path) for method, path, _ in api.writes]
+        self.assertEqual(
+            writes,
+            [
+                ("PATCH", "/appStoreVersions/V"),
+                ("PATCH", "/appStoreVersions/V/relationships/build"),
+                ("PATCH", "/reviewSubmissions/DRAFT"),
+            ],
+        )
+
+
+    def test_leaves_other_drafts_alone(self):
+        version = {"id": "V", "attributes": {"appVersionState": "PREPARE_FOR_SUBMISSION"}}
+        event = {"relationships": {"appEvent": {"data": {"type": "appEvents", "id": "E"}}}}
+        api = FakeAppStoreConnect(
+            {
+                "/apps/APP/appStoreVersions": [version],
+                "/reviewSubmissions?": [{"id": "OTHER"}],
+                "/reviewSubmissions/OTHER/items": [event],
+            }
+        )
+        distribute.submit_to_app_store(api, "APP", "1.2.1", self.BUILD, "What's new.")
+        writes = [(method, path) for method, path, _ in api.writes]
+        self.assertEqual(
+            writes[-3:],
+            [
+                ("POST", "/reviewSubmissions"),
+                ("POST", "/reviewSubmissionItems"),
+                ("PATCH", "/reviewSubmissions/NEW"),
+            ],
+        )
 
 
 class DerSignatureTests(unittest.TestCase):

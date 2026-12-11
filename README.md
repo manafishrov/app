@@ -33,7 +33,10 @@ Pushing a `vX.Y.Z` tag builds the desktop installers and the Android APK into a
 draft GitHub release, and uploads the mobile builds to TestFlight and Google
 Play internal testing. Publishing the release hands those builds to external
 testers with its notes: Play closed and open testing, and every TestFlight
-group after beta review.
+group after beta review. Publishing a stable release (a tag without `-rc.N`)
+also sends the build to Play production and submits it to App Review as a new
+App Store version, with the notes as "What's new". Each store publishes it as
+soon as its review approves it.
 
 ## License
 
