@@ -92,6 +92,7 @@ class StoreVersionTests(unittest.TestCase):
 
 
 class StableTests(unittest.TestCase):
+    @patch.dict("os.environ", {"PRERELEASE": "false"})
     def test_tells_stable_from_pre_releases(self):
         self.assertTrue(distribute.is_stable("v1.2.0"))
         self.assertTrue(distribute.is_stable("v1.2.0+3"))
@@ -121,7 +122,10 @@ class PlayTests(unittest.TestCase):
             return None
 
         with (
-            patch.dict("os.environ", {"GOOGLE_PLAY_SERVICE_ACCOUNT_JSON": json.dumps(account)}),
+            patch.dict(
+                "os.environ",
+                {"GOOGLE_PLAY_SERVICE_ACCOUNT_JSON": json.dumps(account), "PRERELEASE": "false"},
+            ),
             patch.object(distribute, "jwt", return_value="JWT"),
             patch.object(distribute, "request", side_effect=request) as sent,
         ):
@@ -190,7 +194,9 @@ class AppStoreSubmissionTests(unittest.TestCase):
         api = FakeAppStoreConnect(
             {
                 "/apps/APP/appStoreVersions": [version],
-                "/reviewSubmissions?": [{"id": "DRAFT"}],
+                "/reviewSubmissions?": [
+                    {"id": "DRAFT", "attributes": {"state": "READY_FOR_REVIEW"}}
+                ],
                 "/reviewSubmissions/DRAFT/items": [item],
             }
         )
@@ -205,14 +211,15 @@ class AppStoreSubmissionTests(unittest.TestCase):
             ],
         )
 
-
     def test_leaves_other_drafts_alone(self):
         version = {"id": "V", "attributes": {"appVersionState": "PREPARE_FOR_SUBMISSION"}}
         event = {"relationships": {"appEvent": {"data": {"type": "appEvents", "id": "E"}}}}
         api = FakeAppStoreConnect(
             {
                 "/apps/APP/appStoreVersions": [version],
-                "/reviewSubmissions?": [{"id": "OTHER"}],
+                "/reviewSubmissions?": [
+                    {"id": "OTHER", "attributes": {"state": "READY_FOR_REVIEW"}}
+                ],
                 "/reviewSubmissions/OTHER/items": [event],
             }
         )
@@ -226,6 +233,59 @@ class AppStoreSubmissionTests(unittest.TestCase):
                 ("PATCH", "/reviewSubmissions/NEW"),
             ],
         )
+
+    def test_resubmits_a_rejected_version_from_its_submission(self):
+        version = {"id": "V", "attributes": {"appVersionState": "REJECTED"}}
+        item = {
+            "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": "V"}}}
+        }
+        api = FakeAppStoreConnect(
+            {
+                "/apps/APP/appStoreVersions": [version],
+                "/reviewSubmissions?": [
+                    {"id": "SUB", "attributes": {"state": "UNRESOLVED_ISSUES"}}
+                ],
+                "/reviewSubmissions/SUB/items": [item],
+            }
+        )
+        distribute.submit_to_app_store(api, "APP", "1.2.1", self.BUILD, "What's new.")
+        self.assertEqual(api.writes[-1][:2], ("PATCH", "/reviewSubmissions/SUB"))
+        self.assertNotIn(("POST", "/reviewSubmissionItems"), [w[:2] for w in api.writes])
+
+    def test_reuses_an_empty_draft_a_failed_run_left(self):
+        version = {"id": "V", "attributes": {"appVersionState": "PREPARE_FOR_SUBMISSION"}}
+        api = FakeAppStoreConnect(
+            {
+                "/apps/APP/appStoreVersions": [version],
+                "/reviewSubmissions?": [
+                    {"id": "EMPTY", "attributes": {"state": "READY_FOR_REVIEW"}}
+                ],
+            }
+        )
+        distribute.submit_to_app_store(api, "APP", "1.2.1", self.BUILD, "What's new.")
+        writes = [(method, path) for method, path, _ in api.writes]
+        self.assertEqual(
+            writes[-2:], [("POST", "/reviewSubmissionItems"), ("PATCH", "/reviewSubmissions/EMPTY")]
+        )
+
+    def test_refuses_a_draft_that_also_holds_other_items(self):
+        version = {"id": "V", "attributes": {"appVersionState": "READY_FOR_REVIEW"}}
+        mine = {
+            "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": "V"}}}
+        }
+        event = {"relationships": {"appEvent": {"data": {"type": "appEvents", "id": "E"}}}}
+        api = FakeAppStoreConnect(
+            {
+                "/apps/APP/appStoreVersions": [version],
+                "/reviewSubmissions?": [
+                    {"id": "MIXED", "attributes": {"state": "READY_FOR_REVIEW"}}
+                ],
+                "/reviewSubmissions/MIXED/items": [mine, event],
+            }
+        )
+        with self.assertRaises(RuntimeError):
+            distribute.submit_to_app_store(api, "APP", "1.2.1", self.BUILD, "What's new.")
+        self.assertNotIn("/reviewSubmissions/MIXED", [path for _, path, _ in api.writes])
 
 
 class DerSignatureTests(unittest.TestCase):
