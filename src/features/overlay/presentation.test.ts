@@ -65,6 +65,19 @@ it('keeps a saved stack together, in order and at one width', () => {
   expect(new Set(rpms.map((rect) => rect.width)).size).toBe(1);
 });
 
+it('keeps both pairs of piloting indicators together against the left edge', () => {
+  const camera = { x: 0, y: 0, width: 1280, height: 720 };
+  const placements = presentWidgets(createDefaultOverlayLayout('Piloting'), camera);
+  const delay = rectOf(placements, 'connection-status');
+  expect(rectOf(placements, 'recording').x).toBe(delay.x + delay.width + 4);
+  const attitude = rectOf(placements, 'attitude');
+  const work = rectOf(placements, 'work');
+  expect(attitude.x).toBe(8);
+  expect(attitude.y + attitude.height).toBe(camera.height - 8);
+  expect(work.x).toBe(attitude.x);
+  expect(work.y + work.height + 4).toBe(attitude.y);
+});
+
 const SCENES: readonly (readonly [Rect, Rect])[] = [
   [
     { x: 0, y: 0, width: 568, height: 320 },

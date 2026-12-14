@@ -30,9 +30,8 @@ const extent = (stack: readonly Item[]): Size => ({
 /** A diagram follows the size of its saved cells on the image, never below its readable
  * minimum; readings keep one size so their type stays legible. */
 const itemOf = (widget: OverlayWidget, cell: Size): Item => {
-  const size = presentationSize(widget);
   if (!isDiagram(widget)) {
-    return { widget, ...size };
+    return { widget, ...presentationSize(widget) };
   }
   const [minimum] = minimumPresentation(widget);
   const fitted =
@@ -136,12 +135,13 @@ const savedCells = (block: Block, layout: OverlayLayout, camera: Rect): Rect => 
   };
 };
 
-/** Where the editor shows the block: anchored within its saved cells. */
+/** A diagram anchors its stack even when a reading like Work sits above it. */
 const savedRect = (block: Block, layout: OverlayLayout, camera: Rect): Rect => {
   const size = blockExtent(block);
   const cells = savedCells(block, layout, camera);
-  const [first] = block[0] ?? [];
-  const [horizontal, vertical] = first ? ANCHORS[first.widget.anchor] : [0, 0];
+  const stack = block[0] ?? [];
+  const anchor = stack.find(({ widget }) => isDiagram(widget)) ?? stack[0];
+  const [horizontal, vertical] = anchor ? ANCHORS[anchor.widget.anchor] : [0, 0];
   return {
     x: Math.round(cells.x + (cells.width - size.width) * horizontal),
     y: Math.round(cells.y + (cells.height - size.height) * vertical),

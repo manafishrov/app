@@ -273,21 +273,9 @@
   flex-shrink: 0;
 }
 
-/* The link is a compact pill sized to its text; every reading fills its cells
-   so a row or column of them lines up. */
+/* Fill the reserved width so the gap to the timer stays constant as latency changes. */
 .overlay-surface.overlay-connection {
-  width: fit-content;
-  min-width: 0;
-  max-width: 100%;
-  padding-inline: calc(8 * var(--u, 1px));
-}
-/* Digits keep one width, so the pill does not twitch as the delay changes. */
-.overlay-connection .overlay-value {
-  font-variant-numeric: tabular-nums;
-}
-/* The widget gallery centres a pill in its preview. */
-[data-widget-preview] .overlay-surface {
-  margin-inline: auto;
+  justify-content: center;
 }
 
 /* Work fills a thin track along the bottom edge. The small widget is only as tall as its text,
