@@ -96,9 +96,18 @@ pub(crate) async fn send_message_and_wait(
 pub async fn handle_send_direction_vector(
   state: &State<'_, DirectionVectorSendChannelState>,
   payload: DirectionVector,
+  fresh_since_ms: u64,
   sequence: u64,
 ) -> Result<(), String> {
-  publish_direction_input(&state.tx, DirectionVectorInput::active(payload, sequence))
+  // WebView Date.now() and the native clock are on the same device. Charge
+  // time spent in the IPC queue before switching to a monotonic deadline.
+  let received = std::time::Instant::now();
+  let age = std::time::SystemTime::now()
+    .duration_since(std::time::UNIX_EPOCH)
+    .ok()
+    .and_then(|elapsed| elapsed.checked_sub(Duration::from_millis(fresh_since_ms)))
+    .unwrap_or(Duration::MAX);
+  publish_direction_input(&state.tx, DirectionVectorInput::active(payload, sequence, received, age))
 }
 
 /// # Errors
@@ -215,48 +224,22 @@ mod tests {
   use super::*;
 
   /// # Panics
-  /// Panics if publishing fails or the receiver does not observe the latest input.
-  #[tokio::test]
-  async fn direction_vector_channel_keeps_only_the_latest_input() {
-    let (tx, mut rx) = tokio::sync::watch::channel(DirectionVectorInput::inactive(0));
-    let first = [0.1; 8];
-    let latest = [0.9; 8];
-
-    publish_direction_input(&tx, DirectionVectorInput::active(first, 1))
-      .expect("publish first input");
-    publish_direction_input(&tx, DirectionVectorInput::active(latest, 2))
-      .expect("publish latest input");
-    rx.changed().await.expect("observe changed input");
-
-    let (observed, active) =
-      rx.borrow_and_update().vector_for_tick(false, std::time::Instant::now());
-    let observed = observed.expect("active direction vector");
-    assert!(active);
-    assert!(
-      observed
-        .iter()
-        .zip(latest)
-        .all(|(actual, expected)| (*actual - expected).abs() < f32::EPSILON)
-    );
-  }
-
-  /// # Panics
-  /// Panics if an older send can override a newer deactivation command.
-  #[tokio::test]
-  async fn stale_direction_vector_cannot_reactivate_input() {
+  /// Panics if delayed IPC can replace a newer sample or reactivate a stopped session.
+  #[test]
+  fn direction_channel_keeps_the_latest_input_including_stops() {
     let (tx, rx) = tokio::sync::watch::channel(DirectionVectorInput::inactive(0));
+    let now = std::time::Instant::now();
+    let sample =
+      |vector, sequence| DirectionVectorInput::active(vector, sequence, now, Duration::ZERO);
+    let latest = [0.9; 8];
+    publish_direction_input(&tx, sample([0.1; 8], 1)).expect("publish first input");
+    publish_direction_input(&tx, sample(latest, 2)).expect("publish latest input");
+    assert_eq!(rx.borrow().vector_for_tick(false, now), (Some(latest), true));
 
-    publish_direction_input(&tx, DirectionVectorInput::active([0.8; 8], 2)).expect("publish input");
     publish_direction_input(&tx, DirectionVectorInput::inactive(3)).expect("deactivate input");
-    publish_direction_input(&tx, DirectionVectorInput::active([0.9; 8], 1))
-      .expect("drop stale input");
-
-    publish_direction_input(&tx, DirectionVectorInput::active([0.9; 8], 3))
-      .expect("drop duplicate input");
-    assert_eq!(rx.borrow().sequence, 3);
-    let (observed, active) = rx.borrow().vector_for_tick(true, std::time::Instant::now());
-    assert_eq!(observed, Some([0.0; 8]));
-    assert!(!active);
+    publish_direction_input(&tx, sample(latest, 2)).expect("drop stale input");
+    publish_direction_input(&tx, sample(latest, 3)).expect("drop duplicate input");
+    assert_eq!(rx.borrow().vector_for_tick(true, now), (Some([0.0; 8]), false));
   }
 
   /// # Panics

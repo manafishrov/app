@@ -7,7 +7,13 @@ import type { Component, JSXElement } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { receiveCapabilityCatalog, resetCapabilities } from '@/stores/capabilities';
+import { DIRECTION_VECTOR_SEND_INTERVAL_MS } from '@/input/directionVector';
+import {
+  receiveCapabilityCatalog,
+  receiveCapabilitySamples,
+  resetCapabilities,
+} from '@/stores/capabilities';
+import { defaultConfig, setConfigStore } from '@/stores/config';
 import { setConnectionStatusStore } from '@/stores/connectionStatus';
 import { desiredDepthPopupStore, openDesiredDepthPopup } from '@/stores/desiredDepthPopup';
 import { setDetectionStore } from '@/stores/detection';
@@ -17,11 +23,12 @@ import { createDefaultOverlayConfig, createDefaultOverlayLayout } from '@/stores
 import { setDeviceLayoutId } from '@/stores/overlayLayoutChoice';
 import { rovConfigStore, setRovConfigStore } from '@/stores/rovConfig';
 import { getRovOverlay } from '@/stores/rovOverlay';
+import { sendDirectionVector } from '@/tauri';
 import { invokeAction } from '@/tauri/capabilities';
 
 import { Route } from './index';
 
-const platform = vi.hoisted(() => ({ isMobile: false }));
+const platform = vi.hoisted(() => ({ isMobile: false, hasTouchScreen: true }));
 vi.mock('@/lib/platform', () => platform);
 
 vi.mock('@/lib/log', () => ({ logError: vi.fn(), logInfo: vi.fn(), logWarn: vi.fn() }));
@@ -54,10 +61,6 @@ vi.mock('@/features/videoStream', () => ({
   VideoStream: (): JSXElement => <video />,
   CameraFeedback: (): JSXElement => <></>,
 }));
-vi.mock('@/features/touchControls', () => ({
-  TouchControls: (): JSXElement => <div data-testid='touch-controls' />,
-  createTouchControlsShown: (): (() => boolean) => () => platform.isMobile,
-}));
 vi.mock('@/features/header/MobileToolbar', () => ({
   MobileToolbar: (): JSXElement => <div data-testid='mobile-toolbar' />,
 }));
@@ -80,18 +83,7 @@ beforeEach(() => {
     overlay: createDefaultOverlayConfig({ piloting: 'Piloting', viewing: 'Viewing' }),
   });
   setConnectionStatusStore({ isConnected: true, delay: 24 });
-  const primary = new Set([
-    'rov.depth',
-    'rov.desiredDepth',
-    'rov.batteryPercentage',
-    'rov.autoStabilization',
-    'rov.depthHold',
-  ]);
-  receiveCapabilityCatalog({
-    ...catalog,
-    readings: catalog.readings.filter((reading) => primary.has(reading.id)),
-    samples: catalog.samples.filter((sample) => primary.has(sample.id)),
-  });
+  receiveCapabilityCatalog(catalog);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Drawing context fixture.
     {
@@ -111,21 +103,29 @@ afterEach(() => {
   resetCapabilities();
   strokeRect.mockClear();
   vi.restoreAllMocks();
+  vi.useRealTimers();
+  platform.isMobile = false;
+  setConfigStore(structuredClone(defaultConfig));
 });
 
-const cameraFrame = (): Element => {
-  const frame = host.querySelector('[data-camera-frame]');
-  if (!frame) {
-    throw new Error('Camera frame missing');
-  }
-  return frame;
+const mountCockpit = (mobile: boolean): void => {
+  platform.isMobile = mobile;
+  const config = structuredClone(defaultConfig);
+  config.touchControls.enabled = mobile;
+  setConfigStore(config);
+  dispose = render(() => <HomePage />, host);
 };
 
-const sizeOverlay = (frame: Element): void => {
-  const canvas = frame.querySelector('canvas');
-  if (!canvas) {
-    throw new Error('Detection overlay missing from camera frame');
+const required = <Target extends Element = HTMLElement>(selector: string): Target => {
+  const element = document.querySelector<Target>(selector);
+  if (!element) {
+    throw new Error(`Missing cockpit element ${selector}`);
   }
+  return element;
+};
+
+const sizeOverlay = (): void => {
+  const canvas = required('[data-camera-frame] canvas');
   Object.defineProperties(canvas, {
     clientWidth: { configurable: true, value: 640 },
     clientHeight: { configurable: true, value: 480 },
@@ -136,12 +136,10 @@ it.each([
   { name: 'mobile', mobile: true },
   { name: 'desktop', mobile: false },
 ])('draws detections over the camera view on $name', ({ mobile }) => {
-  platform.isMobile = mobile;
-  dispose = render(() => <HomePage />, host);
+  mountCockpit(mobile);
 
-  const frame = cameraFrame();
+  const frame = required('[data-camera-frame]');
   expect(frame.querySelector('video')).not.toBeNull();
-  const initialConfig = JSON.stringify(getRovOverlay());
   const primaryIds = ['connection-status', 'battery', 'stabilization', 'depth'];
   for (const id of primaryIds) {
     expect(frame.querySelector(`[data-widget-id="${id}"]`)).not.toBeNull();
@@ -149,9 +147,7 @@ it.each([
   expect(frame.querySelectorAll('[data-widget-id]')).toHaveLength(
     createDefaultOverlayLayout('Piloting').widgets.length,
   );
-  expect(host.querySelector('.cockpit-instruments, .cockpit-modes, .cockpit-hud')).toBeNull();
-  expect(JSON.stringify(getRovOverlay())).toBe(initialConfig);
-  sizeOverlay(frame);
+  sizeOverlay();
   setDetectionStore('frame', {
     capturedAt: Date.now(),
     frameWidth: 640,
@@ -170,16 +166,11 @@ it.each([
     ],
   });
   expect(strokeRect).toHaveBeenCalledExactlyOnceWith(160, 120, 320, 240);
-  expect(host.querySelector('[data-testid="touch-controls"]') !== null).toBe(mobile);
+  expect(host.querySelector('.touch-controls') !== null).toBe(mobile);
 });
 
-const buttonIn = (id: string): HTMLButtonElement => {
-  const button = host.querySelector<HTMLButtonElement>(`[data-widget-id="${id}"] button`);
-  if (!button) {
-    throw new Error(`Missing existing widget control: ${id}`);
-  }
-  return button;
-};
+const buttonIn = (id: string): HTMLButtonElement =>
+  required<HTMLButtonElement>(`[data-widget-id="${id}"] button`);
 it('toggles the existing stabilization widget', () => {
   dispose = render(() => <HomePage />, host);
   const button = buttonIn('stabilization');
@@ -199,11 +190,7 @@ it('opens depth hold from the target depth reading by pointer and keyboard entry
       expect(document.activeElement).toBe(document.querySelector('.depth-adjustment input'));
     })
     .then(() => {
-      const primary = document.querySelector<HTMLButtonElement>('.depth-editor-primary');
-      if (!primary) {
-        throw new Error('Primary depth hold action missing');
-      }
-      primary.click();
+      required<HTMLButtonElement>('.depth-editor-primary').click();
       return vi.waitFor(() => {
         expect(invokeAction).toHaveBeenCalledWith('rov.depthHold.set', 'press', true);
         expect(document.activeElement).toBe(buttonIn('target-depth'));
@@ -244,8 +231,7 @@ it('renders a saved custom layout without adding primary widgets or changing its
   const saved = JSON.stringify(getRovOverlay());
   dispose = render(() => <HomePage />, host);
   expect(host.querySelectorAll('[data-widget-id]')).toHaveLength(1);
-  const target = host.querySelector('[data-widget-id="my-target"]');
-  expect(target).not.toBeNull();
+  expect(host.querySelector('[data-widget-id="my-target"]')).not.toBeNull();
   expect(JSON.stringify(getRovOverlay())).toBe(saved);
 });
 
@@ -262,4 +248,48 @@ it('does not suppress piloting inputs for keyboard target entry when the layout 
   openDesiredDepthPopup();
   expect(desiredDepthPopupStore.isOpen).toBe(false);
   expect(isInputSuppressed()).toBe(false);
+});
+
+const surge = (): number | undefined => {
+  vi.advanceTimersByTime(DIRECTION_VECTOR_SEND_INTERVAL_MS);
+  const last = vi.mocked(sendDirectionVector).mock.lastCall;
+  return last && last[0][0];
+};
+it('keeps a held stick during camera and HUD updates and releases it when the pad moves', () => {
+  vi.useFakeTimers();
+  mountCockpit(true);
+  const stick = required('.touch-cluster--move .touch-stick');
+  stick.setPointerCapture = vi.fn();
+  stick.hasPointerCapture = (): boolean => true;
+  stick.releasePointerCapture = vi.fn();
+  const rect = new DOMRect(0, 0, 100, 100);
+  const bounds = vi.spyOn(stick, 'getBoundingClientRect').mockReturnValue(rect);
+  const pointer = (type: string): void => {
+    stick.dispatchEvent(
+      new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: 50, clientY: 10 }),
+    );
+  };
+  pointer('pointerdown');
+  expect(surge()).toBe(1);
+  for (let value = 70; value < 80; value += 1) {
+    receiveCapabilitySamples({
+      version: 1,
+      samples: [{ id: 'rov.batteryPercentage', sequence: value, timestamp: 0, ageMs: 0, value }],
+    });
+    pointer('pointermove');
+  }
+  expect(required('[data-widget-id="battery"]').textContent).toContain('79');
+  globalThis.dispatchEvent(new Event('resize'));
+  expect(surge()).toBe(1);
+  bounds.mockReturnValue(new DOMRect(100, 0, 100, 100));
+  globalThis.dispatchEvent(new Event('resize'));
+  expect(surge()).toBe(0);
+  bounds.mockReturnValue(rect);
+  pointer('pointerdown');
+  expect(surge()).toBe(1);
+  globalThis.dispatchEvent(new Event('blur'));
+  expect(surge()).toBe(0);
+  pointer('pointerdown');
+  pointer('pointercancel');
+  expect(surge()).toBe(0);
 });

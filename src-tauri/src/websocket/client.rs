@@ -48,16 +48,21 @@ pub struct DirectionVectorSendChannelState {
 pub struct DirectionVectorInput {
   pub(super) sequence: u64,
   vector: DirectionVector,
-  updated_at: Instant,
+  expires_at: Instant,
   active: bool,
 }
 
 impl DirectionVectorInput {
-  pub(crate) fn active(vector: DirectionVector, sequence: u64) -> Self {
+  pub(crate) fn active(
+    vector: DirectionVector,
+    sequence: u64,
+    received: Instant,
+    age: Duration,
+  ) -> Self {
     Self {
       sequence,
       vector,
-      updated_at: Instant::now(),
+      expires_at: received + DIRECTION_VECTOR_INPUT_TIMEOUT.saturating_sub(age),
       active: true,
     }
   }
@@ -66,13 +71,13 @@ impl DirectionVectorInput {
     Self {
       sequence,
       vector: [0.0; 8],
-      updated_at: Instant::now(),
+      expires_at: Instant::now(),
       active: false,
     }
   }
 
   fn current_vector(self, now: Instant) -> DirectionVector {
-    if now.duration_since(self.updated_at) <= DIRECTION_VECTOR_INPUT_TIMEOUT {
+    if now < self.expires_at {
       self.vector
     } else {
       [0.0; 8]
@@ -477,74 +482,28 @@ async fn wait_before_retry(rx: &mut Receiver<Config>) -> Option<Config> {
 #[cfg(test)]
 mod tests {
   use super::*;
-  use tokio::net::TcpListener;
-  use tokio_tungstenite::accept_async;
   use tokio_tungstenite::tungstenite::protocol::{CloseFrame, frame::coding::CloseCode};
 
-  /// Connects to a local server that behaves like the firmware after the
-  /// handshake, and reports whether the app would show the ROV as connected.
-  ///
   /// # Panics
-  /// Panics if the local WebSocket test server cannot accept a connection or send its frame.
-  async fn session_reported_connected(first_server_frame: Message) -> bool {
-    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind test server");
-    let address = listener.local_addr().expect("test server address");
-    let server = tokio::spawn(async move {
-      let (stream, _) = listener.accept().await.expect("accept test client");
-      let mut socket = accept_async(stream).await.expect("server handshake");
-      socket.send(first_server_frame).await.expect("send first frame");
-      let _ = socket.next().await;
-    });
-
-    let (socket, _) = connect_async(format!("ws://{address}"))
-      .await
-      .expect("handshake completes before the ROV decides");
-    let (_, mut read) = socket.split();
-    let mut acceptance = SessionAcceptance::default();
-    let mut reported_connected = false;
-    while let Ok(Some(message)) = timeout(Duration::from_secs(2), read.next()).await {
-      let closed = matches!(message, Ok(Message::Close(_)) | Err(_));
-      reported_connected |= acceptance.confirms(&message);
-      if closed || reported_connected {
-        break;
-      }
-    }
-    server.abort();
-    reported_connected
-  }
-
-  /// # Panics
-  /// Panics if a ROV that rejects a second operator after the handshake is
-  /// briefly shown as connected, which made the overlay flicker on every retry.
-  #[tokio::test]
-  async fn rejected_operator_is_never_reported_connected() {
-    let rejection = Message::Close(Some(CloseFrame {
-      code: CloseCode::Policy,
-      reason: "Another operator is connected".into(),
-    }));
-
-    assert!(!session_reported_connected(rejection).await);
-  }
-
-  /// # Panics
-  /// Panics if an accepted session is not reported as soon as the ROV speaks.
-  #[tokio::test]
-  async fn accepted_session_is_reported_on_first_frame() {
-    let config = Message::Text(r#"{"type":"config","payload":{}}"#.into());
-
-    assert!(session_reported_connected(config).await);
-  }
-
-  /// # Panics
-  /// Panics if the connected status is announced more than once per session or
-  /// for frames that do not prove the ROV accepted it.
+  /// Panics if a rejected connection appears online or a session is announced twice.
   #[test]
   fn session_is_confirmed_once_by_a_frame_from_the_rov() {
-    let mut acceptance = SessionAcceptance::default();
-    assert!(!acceptance.confirms(&Ok(Message::Ping(Vec::new().into()))));
-    assert!(!acceptance.confirms(&Err(tungstenite::Error::ConnectionClosed)));
-    assert!(acceptance.confirms(&Ok(Message::Pong(Vec::new().into()))));
-    assert!(!acceptance.confirms(&Ok(Message::Text("{}".into()))));
+    let mut rejected = SessionAcceptance::default();
+    assert!(!rejected.confirms(&Ok(Message::Ping(Vec::new().into()))));
+    assert!(!rejected.confirms(&Ok(Message::Close(Some(CloseFrame {
+      code: CloseCode::Policy,
+      reason: "Another operator is connected".into(),
+    })))));
+    assert!(!rejected.confirms(&Err(tungstenite::Error::ConnectionClosed)));
+
+    for first in [
+      Message::Text(r#"{"type":"config","payload":{}}"#.into()),
+      Message::Pong(Vec::new().into()),
+    ] {
+      let mut accepted = SessionAcceptance::default();
+      assert!(accepted.confirms(&Ok(first)));
+      assert!(!accepted.confirms(&Ok(Message::Text("{}".into()))));
+    }
   }
 
   /// # Panics
@@ -563,15 +522,17 @@ mod tests {
   /// Panics if stale control input is not replaced with a neutral vector.
   #[test]
   fn stale_direction_input_is_neutralized() {
-    let input = DirectionVectorInput {
-      sequence: 1,
-      vector: [0.75; 8],
-      updated_at: Instant::now(),
-      active: true,
-    };
-
-    let observed = input.current_vector(input.updated_at + Duration::from_millis(201));
-    assert!(observed.iter().all(|value| value.abs() < f32::EPSILON));
+    let start = Instant::now();
+    let deadline = start + Duration::from_millis(200);
+    for delay_ms in [0, 183, 200, 450] {
+      let age = Duration::from_millis(delay_ms);
+      let received = start + age;
+      let input = DirectionVectorInput::active([0.75; 8], 1, received, age);
+      if received < deadline {
+        assert_eq!(input.current_vector(start + Duration::from_millis(199)), [0.75; 8]);
+      }
+      assert_eq!(input.current_vector(deadline.max(received)), [0.0; 8]);
+    }
   }
 
   /// # Panics

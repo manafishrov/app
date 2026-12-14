@@ -16,7 +16,7 @@ export const DIRECTION_VECTOR_SEND_INTERVAL_MS =
   MILLISECONDS_PER_SECOND / DIRECTION_VECTOR_SEND_FREQUENCY_HZ;
 // Allow one 200 ms window of 60 Hz samples while the UI is waiting for IPC replies.
 // If replies stop, the native input timeout still forces neutral.
-export const MAX_SENDS_IN_FLIGHT = 12;
+const MAX_SENDS_IN_FLIGHT = 12;
 
 const ignorePromiseRejection = (): boolean => false;
 
@@ -30,7 +30,7 @@ export type DirectionVectorSources = {
 };
 export type DirectionVectorTransport = {
   deactivate: () => Promise<void>;
-  send: (vector: DirectionVector) => Promise<void>;
+  send: (vector: DirectionVector, freshSinceMs: number) => Promise<void>;
 };
 
 const AxisBindingName = {
@@ -156,37 +156,36 @@ export const createDirectionVectorLoop = (
   transport: DirectionVectorTransport,
 ): CleanupFn => {
   let inFlight = 0;
-  let missedTick = false;
-  let stopped = false;
+  let sentMotion = false;
+  // Only a successful round trip renews the deadline for subsequent samples.
+  let freshSinceMs = Date.now();
 
   const sendCurrentInput = (): void => {
-    if (inFlight >= MAX_SENDS_IN_FLIGHT) {
-      missedTick = true;
-      return;
-    }
-    // Sample on dispatch so a delayed reply cannot replay a released input.
     const vector = isInputSuppressed()
       ? EMPTY_INPUT
       : computeDirectionVector(config, pressedKeys, touchAxes);
+    const moving = vector.some((axis) => axis !== 0);
+    // Let a release through a saturated queue once. Never queue missed samples.
+    if (inFlight >= MAX_SENDS_IN_FLIGHT && (moving || !sentMotion)) {
+      return;
+    }
+    sentMotion = moving;
     inFlight += 1;
     transport
-      .send(vector)
+      .send(vector, freshSinceMs)
+      .then(() => {
+        freshSinceMs = Date.now();
+      })
       .catch(ignorePromiseRejection)
       .finally(() => {
         inFlight -= 1;
-        if (!stopped && missedTick) {
-          missedTick = false;
-          sendCurrentInput();
-        }
-      })
-      .catch(ignorePromiseRejection);
+      });
   };
 
   sendCurrentInput();
   const interval = globalThis.setInterval(sendCurrentInput, DIRECTION_VECTOR_SEND_INTERVAL_MS);
 
   return (): void => {
-    stopped = true;
     globalThis.clearInterval(interval);
     transport.deactivate().catch(ignorePromiseRejection);
   };

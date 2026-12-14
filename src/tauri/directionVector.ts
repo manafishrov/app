@@ -17,9 +17,12 @@ export const deactivateDirectionVector = (): Promise<void> =>
     { warnOnly: true },
   );
 
-export const sendDirectionVector = (command: DirectionVector): Promise<void> =>
+export const sendDirectionVector = (
+  command: DirectionVector,
+  freshSinceMs: number,
+): Promise<void> =>
   invokeCommand(
     'send_direction_vector',
-    { payload: command, sequence: nextDirectionSequence() },
+    { payload: command, freshSinceMs, sequence: nextDirectionSequence() },
     { warnOnly: true },
   );
