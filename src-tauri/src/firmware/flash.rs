@@ -1,11 +1,14 @@
-use std::io::{Seek, SeekFrom, Write};
+use sha2::{Digest, Sha256};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
-use std::time::{Duration, Instant};
+#[cfg(target_os = "windows")]
+use std::time::Duration;
+use std::time::Instant;
 
 use serde::Deserialize;
 
-use super::decompress::{ChunkSink, stream_plain, stream_zstd};
-use super::status::{FlashSignal, FlashStatus, StatusWriter};
+use super::decompress::stream_image;
+use super::status::{FlashStatus, StatusWriter};
 
 use crate::constants::PROGRESS_THROTTLE_MS;
 
@@ -16,7 +19,6 @@ pub struct FlashArgs {
   pub device: String,
   pub status_file: String,
   pub image_size: u64,
-  pub verify: bool,
   /// Size of the disk the user selected; the device must still have it.
   pub expected_size: Option<u64>,
 }
@@ -335,7 +337,7 @@ fn open_physical_drive_with_retries(
 ) -> Result<windows::Win32::Foundation::HANDLE, String> {
   use windows::Win32::Foundation::{GENERIC_READ, GENERIC_WRITE};
   use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FILE_FLAG_NO_BUFFERING, FILE_SHARE_NONE, OPEN_EXISTING,
+    CreateFileW, FILE_FLAG_WRITE_THROUGH, FILE_SHARE_NONE, OPEN_EXISTING,
   };
   use windows::core::HSTRING;
 
@@ -352,7 +354,7 @@ fn open_physical_drive_with_retries(
         FILE_SHARE_NONE,
         None,
         OPEN_EXISTING,
-        FILE_FLAG_NO_BUFFERING,
+        FILE_FLAG_WRITE_THROUGH,
         None,
       )
     };
@@ -426,73 +428,46 @@ fn enumerate_volumes_for_drive(drive_number: u32) -> Result<Vec<char>, String> {
 struct DeviceSink<'a> {
   device: &'a mut DeviceHandle,
   status: &'a mut StatusWriter,
-  position: u64,
   bytes_written: u64,
   total_size: u64,
   first_buffer: Option<Vec<u8>>,
   delay_first: bool,
   started_at: Instant,
   last_progress: Instant,
-  cancelled: bool,
 }
 
-impl ChunkSink for DeviceSink<'_> {
+impl DeviceSink<'_> {
+  /// # Errors
+  /// Fails if cancelled, the image changed size, or the device rejects a write.
   fn write_chunk(&mut self, chunk: &[u8]) -> Result<(), String> {
-    if self.cancelled {
-      return Err("Cancelled".to_string());
+    self.status.check_cancelled()?;
+    let end = self.bytes_written + chunk.len() as u64;
+    if end > self.total_size {
+      return Err("Image grew after validation".into());
     }
     if self.delay_first && self.first_buffer.is_none() {
-      let chunk_len = u64::try_from(chunk.len()).map_err(|e| e.to_string())?;
       self.first_buffer = Some(chunk.to_vec());
-      // Reserve the offset range for the delayed first chunk so subsequent
-      // writes land at the correct device offsets instead of overwriting it.
+      self.device.file.seek(SeekFrom::Start(end)).map_err(|e| e.to_string())?;
+    } else {
       self
         .device
         .file
-        .seek(SeekFrom::Start(chunk_len))
-        .map_err(|e| format!("Failed to seek past delayed first chunk: {e}"))?;
-      self.position += chunk_len;
-      self.bytes_written += chunk_len;
-      return Ok(());
+        .write_all(chunk)
+        .map_err(|e| format!("Device write failed at {}: {e}", self.bytes_written))?;
     }
-    self
-      .device
-      .file
-      .write_all(chunk)
-      .map_err(|e| format!("Device write failed at position {}: {e}", self.position))?;
-    self.position += u64::try_from(chunk.len()).map_err(|e| e.to_string())?;
-    self.bytes_written += u64::try_from(chunk.len()).map_err(|e| e.to_string())?;
-    Ok(())
-  }
-
-  fn on_progress(&mut self, _bytes_read: u64, total_bytes: u64) {
+    self.bytes_written = end;
     let now = Instant::now();
-    if now.duration_since(self.last_progress).as_millis() < PROGRESS_THROTTLE_MS {
-      return;
+    if now.duration_since(self.last_progress).as_millis() >= PROGRESS_THROTTLE_MS {
+      self.last_progress = now;
+      let elapsed = now.duration_since(self.started_at).as_millis().max(1);
+      let rate = u128::from(end) * 1000 / elapsed;
+      self.status.write(&FlashStatus::Flashing {
+        bytes_written: end,
+        total_bytes: self.total_size,
+        bytes_per_second: u64::try_from(rate).unwrap_or(u64::MAX),
+      })?;
     }
-    if total_bytes > 0 {
-      self.total_size = total_bytes;
-    }
-    self.last_progress = now;
-    let elapsed = now.duration_since(self.started_at).as_secs_f64();
-    let speed = if elapsed > 0.0 {
-      #[allow(clippy::cast_sign_loss)]
-      // bytes_written is non-negative and elapsed > 0.0 keeps the computed rate non-negative.
-      {
-        (self.bytes_written as f64 / elapsed).floor().clamp(0.0, u64::MAX as f64) as u64
-      }
-    } else {
-      0
-    };
-    let _ = self.status.write(&FlashStatus::Flashing {
-      bytes_written: self.bytes_written,
-      total_bytes: self.total_size,
-      bytes_per_second: speed,
-    });
-  }
-
-  fn cancelled(&self) -> bool {
-    self.cancelled
+    Ok(())
   }
 }
 
@@ -576,86 +551,232 @@ fn flush_device_to_media(file: &std::fs::File) -> Result<(), String> {
   file.sync_all().map_err(|e| format!("Final sync failed: {e}"))
 }
 
+struct Image {
+  file: std::fs::File,
+  compressed: bool,
+  size: u64,
+  digest: [u8; 32],
+}
+
 /// # Errors
-///
-/// Returns an error if the image cannot be streamed, written to the device, or
-/// final device writes cannot be flushed.
+/// Rejects unreadable, corrupt or oversized images before erasing a card.
+fn inspect_image(args: &FlashArgs, status: &mut StatusWriter) -> Result<Image, String> {
+  let mut file = std::fs::File::open(&args.image).map_err(|e| e.to_string())?;
+  let actual = file.metadata().map_err(|e| e.to_string())?.len();
+  if args.image_size != 0 && actual != args.image_size {
+    return Err("Firmware download changed size. Download it again.".into());
+  }
+  let compressed = args.image.to_lowercase().ends_with(".zst");
+  status.write(&FlashStatus::Decompressing {
+    bytes_processed: 0,
+    total_bytes: 0,
+  })?;
+  let mut hash = Sha256::new();
+  let mut decoded = 0;
+  let size = stream_image(&mut file, compressed, |chunk| {
+    status.check_cancelled()?;
+    decoded += chunk.len() as u64;
+    if args.expected_size.is_some_and(|capacity| decoded > capacity) {
+      return Err("The firmware image is too large for the selected card.".into());
+    }
+    hash.update(chunk);
+    Ok(())
+  })?;
+  Ok(Image {
+    file,
+    compressed,
+    size,
+    digest: hash.finalize().into(),
+  })
+}
+
+/// # Errors
+/// Fails on cancellation, short reads or any digest mismatch.
+fn verify_device(
+  file: &mut std::fs::File,
+  image: &Image,
+  status: &mut StatusWriter,
+) -> Result<(), String> {
+  file.rewind().map_err(|e| e.to_string())?;
+  #[cfg(target_os = "linux")]
+  {
+    use std::os::fd::AsRawFd;
+    // Drop clean pages after sync so read-back goes to the card.
+    let result = unsafe { libc::posix_fadvise(file.as_raw_fd(), 0, 0, libc::POSIX_FADV_DONTNEED) };
+    if result != 0 {
+      return Err(format!(
+        "Cannot prepare card read-back: {}",
+        std::io::Error::from_raw_os_error(result)
+      ));
+    }
+  }
+  let mut hash = Sha256::new();
+  let mut buffer = vec![0; crate::constants::READ_BUFFER_SIZE];
+  let mut verified = 0;
+  let mut last = Instant::now();
+  while verified < image.size {
+    status.check_cancelled()?;
+    if verified == 0 || last.elapsed().as_millis() >= PROGRESS_THROTTLE_MS {
+      status.write(&FlashStatus::Verifying {
+        bytes_verified: verified,
+        total_bytes: image.size,
+      })?;
+      last = Instant::now();
+    }
+    let count = (image.size - verified).min(buffer.len() as u64) as usize;
+    file
+      .read_exact(&mut buffer[..count])
+      .map_err(|e| format!("Card read-back failed at byte {verified}: {e}"))?;
+    hash.update(&buffer[..count]);
+    verified += count as u64;
+  }
+  if <[u8; 32]>::from(hash.finalize()) != image.digest {
+    return Err(
+      "Card verification failed. The data read back differs from the firmware image.".into(),
+    );
+  }
+  status.check_cancelled()
+}
+
+/// # Errors
+/// Propagates write, sync, verification and progress reporting failures.
 fn flash_image(
   status: &mut StatusWriter,
   device: &mut DeviceHandle,
-  image: &str,
-  image_size: u64,
-  verify: bool,
+  image: &mut Image,
+  delay_first: bool,
 ) -> Result<(), String> {
   let mut sink = DeviceSink {
     device,
     status,
-    position: 0,
     bytes_written: 0,
-    total_size: image_size,
+    total_size: image.size,
     first_buffer: None,
-    delay_first: cfg!(target_os = "windows"),
+    delay_first,
     started_at: Instant::now(),
     last_progress: Instant::now(),
-    cancelled: false,
   };
-
-  let is_zstd = image.to_lowercase().ends_with(".zst");
-  let total_decompressed = if is_zstd {
-    stream_zstd(image, image_size, &mut sink)?
-  } else {
-    stream_plain(image, image_size, &mut sink)?
-  };
-
+  let written = stream_image(&mut image.file, image.compressed, |chunk| sink.write_chunk(chunk))?;
+  if written != image.size {
+    return Err("Image changed after validation".into());
+  }
+  sink.status.check_cancelled()?;
   finalise_device_writes(&mut sink)?;
-  let _ = total_decompressed;
-  let _ = verify;
+  verify_device(&mut device.file, image, status)?;
   status.write(&FlashStatus::Completed)
 }
 
 /// # Errors
-/// Returns an error if any phase of the flash fails: unmount, device open,
-/// decompression, write, or finalise.
+/// Returns an error if image validation, device access, writing or verification fails.
 pub fn run(args: &FlashArgs) -> Result<(), String> {
   let mut status = StatusWriter::new(Path::new(&args.status_file))?;
   status.write(&FlashStatus::Starting)?;
+  // Windows clears the disk inside open_device. Validate the entire source first.
+  let mut image = inspect_image(args, &mut status)?;
   super::drives::ensure_selected_flash_target(&args.device, args.expected_size)?;
+  status.check_cancelled()?;
   let mut device = open_device(&args.device)?;
-  flash_image(&mut status, &mut device, &args.image, args.image_size, args.verify)
-}
-
-/// # Errors
-/// Returns an error if the device cannot be opened or the signal file is
-/// missing or malformed.
-pub fn run_deferred(
-  device_path: &str,
-  expected_size: Option<u64>,
-  status_file: &str,
-  signal_file: &str,
-) -> Result<(), String> {
-  let mut status = StatusWriter::new(Path::new(status_file))?;
-  status.write(&FlashStatus::WaitingForImage)?;
-
-  let signal: FlashSignal = loop {
-    std::thread::sleep(Duration::from_millis(200));
-    if let Ok(contents) = std::fs::read_to_string(signal_file)
-      && let Ok(parsed) = serde_json::from_str::<FlashSignal>(&contents)
-    {
-      break parsed;
-    }
-  };
-
-  status.write(&FlashStatus::Starting)?;
-  // The image downloads while this process waits, so check the selected card
-  // again now, as the elevated user, right before anything is erased.
-  super::drives::ensure_selected_flash_target(device_path, expected_size)?;
-  let mut device = open_device(device_path)?;
-  flash_image(&mut status, &mut device, &signal.image, signal.image_size, false)
+  flash_image(&mut status, &mut device, &mut image, cfg!(target_os = "windows"))
 }
 
 #[cfg(test)]
 mod tests {
-  use super::is_device_or_partition;
+  #![allow(clippy::missing_panics_doc, clippy::missing_errors_doc)]
+  use super::*;
+
+  fn args(dir: &Path, name: &str, data: &[u8]) -> Result<FlashArgs, String> {
+    let path = dir.join(name);
+    std::fs::write(&path, data).map_err(|e| e.to_string())?;
+    Ok(FlashArgs {
+      image: path.display().to_string(),
+      device: String::new(),
+      status_file: dir.join("status").display().to_string(),
+      image_size: data.len() as u64,
+      expected_size: Some(8_000_000),
+    })
+  }
+
+  fn card() -> Result<DeviceHandle, String> {
+    Ok(DeviceHandle {
+      file: tempfile::tempfile().map_err(|e| e.to_string())?,
+      #[cfg(target_os = "windows")]
+      _volume_handles: Vec::new(),
+    })
+  }
+
+  // Single zstd frame containing an uncompressed three-byte block.
+  const FRAME: &[u8] = &[0x28, 0xb5, 0x2f, 0xfd, 0x20, 3, 25, 0, 0, 1, 2, 3];
+
+  #[test]
+  fn verifies_expanded_data_including_delayed_first_block_and_tail() -> Result<(), String> {
+    let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let mut raw = vec![7; crate::constants::READ_BUFFER_SIZE + 123];
+    raw[0] = 9;
+    for (name, source, expected) in [
+      ("test.img", &raw[..], &raw[..]),
+      ("test.img.zst", FRAME, &[1, 2, 3][..]),
+    ] {
+      let args = args(dir.path(), name, source)?;
+      let mut status = StatusWriter::new(Path::new(&args.status_file))?;
+      let mut image = inspect_image(&args, &mut status)?;
+      let mut device = card()?;
+      flash_image(&mut status, &mut device, &mut image, true)?;
+      let log = std::fs::read_to_string(&args.status_file).map_err(|e| e.to_string())?;
+      assert!(log.contains("verifying") && log.ends_with("{\"phase\":\"completed\"}\n"));
+      device.file.rewind().map_err(|e| e.to_string())?;
+      let mut actual = Vec::new();
+      device.file.read_to_end(&mut actual).map_err(|e| e.to_string())?;
+      assert_eq!(actual, expected);
+      for offset in [0, image.size - 1] {
+        device.file.seek(SeekFrom::Start(offset)).map_err(|e| e.to_string())?;
+        device.file.write_all(&[0]).map_err(|e| e.to_string())?;
+        assert!(verify_device(&mut device.file, &image, &mut status).is_err());
+        device.file.seek(SeekFrom::Start(offset)).map_err(|e| e.to_string())?;
+        device
+          .file
+          .write_all(&expected[offset as usize..=offset as usize])
+          .map_err(|e| e.to_string())?;
+      }
+      device.file.set_len(image.size - 1).map_err(|e| e.to_string())?;
+      assert!(verify_device(&mut device.file, &image, &mut status).is_err());
+    }
+    Ok(())
+  }
+
+  #[test]
+  fn invalid_images_fail_before_opening_a_card() -> Result<(), String> {
+    let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let mut status = StatusWriter::new(&dir.path().join("status"))?;
+    for bytes in [&[][..], &FRAME[..10], &[FRAME, &[1]].concat()] {
+      let args = args(dir.path(), "test.zst", bytes)?;
+      assert!(inspect_image(&args, &mut status).is_err());
+    }
+    let mut args = args(dir.path(), "test.zst", FRAME)?;
+    args.expected_size = Some(2);
+    assert!(inspect_image(&args, &mut status).is_err());
+    args.expected_size = None;
+    args.image_size += 1;
+    assert!(inspect_image(&args, &mut status).is_err());
+    Ok(())
+  }
+
+  #[test]
+  fn cancellation_and_changed_source_cannot_complete() -> Result<(), String> {
+    let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let args = args(dir.path(), "test.img", b"original")?;
+    let mut status = StatusWriter::new(Path::new(&args.status_file))?;
+    let mut image = inspect_image(&args, &mut status)?;
+    std::fs::write(&args.image, b"modified").map_err(|e| e.to_string())?;
+    assert!(flash_image(&mut status, &mut card()?, &mut image, false).is_err());
+    std::fs::write(dir.path().join("cancel.flag"), b"cancel").map_err(|e| e.to_string())?;
+    assert_eq!(
+      flash_image(&mut status, &mut card()?, &mut image, false),
+      Err("Flash cancelled".into())
+    );
+    let log = std::fs::read_to_string(args.status_file).map_err(|e| e.to_string())?;
+    assert!(!log.contains("completed"));
+    Ok(())
+  }
 
   /// # Panics
   /// Panics if a disk or one of its partitions is not matched.

@@ -50,9 +50,8 @@ use commands::{
 };
 #[cfg(desktop)]
 use commands::{
-  cancel_flash, cleanup_firmware_cache, download_firmware_update, fetch_app_releases,
-  fetch_firmware_manifest, install_app_release, list_firmware_releases, list_flash_drives,
-  prepare_flash, signal_flash_image,
+  cancel_flash, cleanup_firmware_cache, fetch_app_releases, fetch_firmware_manifest, flash_image,
+  install_app_release, list_firmware_releases, list_flash_drives,
 };
 #[cfg(mobile)]
 use commands::{describe_photo_directory, describe_video_directory, pick_video_directory};
@@ -127,27 +126,20 @@ fn run_flasher_cli(args: &[String]) -> i32 {
 
   let expected_size = parse_flag("--expect-size=", args).and_then(|raw| raw.parse::<u64>().ok());
 
-  let result = if let Some(signal_file) = parse_flag("--wait-for-signal=", args) {
-    firmware::run_flash_deferred(&device, expected_size, &status_file, &signal_file)
-  } else {
-    let Some(image) = parse_flag("--image=", args) else {
-      eprintln!("flasher: --image=PATH or --wait-for-signal=PATH is required");
-      return 2;
-    };
-    let image_size = parse_flag("--image-size=", args)
-      .and_then(|raw| raw.parse::<u64>().ok())
-      .unwrap_or(0);
-    let verify = parse_flag("--verify=", args).is_none_or(|raw| raw != "false");
-    let flash_args = firmware::FlashArgs {
-      image,
-      device,
-      status_file: status_file.clone(),
-      image_size,
-      verify,
-      expected_size,
-    };
-    firmware::run_flash(&flash_args)
+  let Some(image) = parse_flag("--image=", args) else {
+    eprintln!("flasher: --image=PATH is required");
+    return 2;
   };
+  let image_size = parse_flag("--image-size=", args)
+    .and_then(|raw| raw.parse::<u64>().ok())
+    .unwrap_or(0);
+  let result = firmware::run_flash(&firmware::FlashArgs {
+    image,
+    device,
+    status_file: status_file.clone(),
+    image_size,
+    expected_size,
+  });
 
   if let Err(error) = result {
     if let Ok(mut status) = firmware::status::StatusWriter::new(std::path::Path::new(&status_file))
@@ -405,15 +397,11 @@ pub fn run() -> tauri::Result<()> {
       #[cfg(desktop)]
       fetch_firmware_manifest,
       #[cfg(desktop)]
-      download_firmware_update,
+      flash_image,
       #[cfg(desktop)]
       cleanup_firmware_cache,
       #[cfg(desktop)]
       list_flash_drives,
-      #[cfg(desktop)]
-      prepare_flash,
-      #[cfg(desktop)]
-      signal_flash_image,
       #[cfg(desktop)]
       cancel_flash,
       save_recording,

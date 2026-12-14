@@ -64,7 +64,9 @@ type VersionsStatus = (typeof VersionsStatus)[keyof typeof VersionsStatus];
 
 const PipelineStatus = {
   idle: 'idle',
+  fetchingManifest: 'fetching-manifest',
   preparing: 'preparing',
+  checkingImage: 'checking-image',
   downloading: 'downloading',
   verifying: 'verifying',
   flashing: 'flashing',
@@ -150,6 +152,8 @@ export const setVersions = (entries: VersionEntryState[]): void => {
 export const isPipelineRunning = (): boolean => {
   const { status } = sdFlashStore.flash;
   return (
+    status === PipelineStatus.fetchingManifest ||
+    status === PipelineStatus.checkingImage ||
     status === PipelineStatus.preparing ||
     status === PipelineStatus.downloading ||
     status === PipelineStatus.verifying ||
