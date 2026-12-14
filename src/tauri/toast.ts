@@ -71,6 +71,8 @@ type ToastCreateOptions = {
 
 const activeLoadingToasts = new Map<string, ReturnType<typeof setTimeout>>();
 const LOADING_TOAST_TIMEOUT_MS = 15_000;
+// Scanning eight empty ESC slots can take 34 seconds at 10%.
+const ESC_FLASH_TIMEOUT_MS = 45_000;
 const noopCleanup: CleanupFn = () => Number.NaN;
 
 const camelToSnake = (str: string): string =>
@@ -116,7 +118,7 @@ const resolveToastMessage = (
 
 const clearLoadingTimeout = (toastId: string): void => {
   const timeout = activeLoadingToasts.get(toastId);
-  if (typeof timeout === 'number') {
+  if (timeout !== undef) {
     clearTimeout(timeout);
     activeLoadingToasts.delete(toastId);
   }
@@ -126,7 +128,6 @@ const clearAllLoadingTimeouts = (): void => {
   for (const timeout of activeLoadingToasts.values()) {
     clearTimeout(timeout);
   }
-
   activeLoadingToasts.clear();
 };
 
@@ -177,20 +178,19 @@ const createActionHandler =
   };
 
 const scheduleLoadingTimeout = (toastId: string): void => {
-  const timeout = setTimeout(() => {
-    toast.create({
-      id: toastId,
-      title: resolveToastMessage(
-        'toasts_operation_timed_out',
-        EMPTY_TOAST_ARGS,
-        m.toasts_operation_timed_out(),
-      ),
-      type: ToastRenderType.error,
-      description: undef,
-      action: undef,
-    });
-    activeLoadingToasts.delete(toastId);
-  }, LOADING_TOAST_TIMEOUT_MS);
+  const timeout = setTimeout(
+    () => {
+      toast.create({
+        id: toastId,
+        title: m.toasts_operation_timed_out(),
+        type: ToastRenderType.error,
+        description: undef,
+        action: undef,
+      });
+      activeLoadingToasts.delete(toastId);
+    },
+    toastId === 'flash-esc-firmware' ? ESC_FLASH_TIMEOUT_MS : LOADING_TOAST_TIMEOUT_MS,
+  );
 
   activeLoadingToasts.set(toastId, timeout);
 };

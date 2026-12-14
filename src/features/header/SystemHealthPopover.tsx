@@ -22,7 +22,12 @@ import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import { capabilityStore, type ReadingDescriptor, type ReadingSample } from '@/stores/capabilities';
 import { connectionStatusStore } from '@/stores/connectionStatus';
-import { hasReceivedStatus, rovStatusStore, type StatusField } from '@/stores/rovStatus';
+import {
+  hasReceivedStatus,
+  needsEscRecovery,
+  rovStatusStore,
+  type StatusField,
+} from '@/stores/rovStatus';
 
 import { headerButtonSize } from './buttonSize';
 import { combineHealthStates, getHealthSummary, type HealthSummary } from './healthSummary';
@@ -149,7 +154,7 @@ const HealthDetails = (): JSXElement => (
     <Show when={rovStatusStore.piUndervoltage}>
       <p class='text-xs text-destructive'>{m.cockpit_undervoltage()}</p>
     </Show>
-    <Show when={rovStatusStore.escFirmwareUpdate.recoveryRequired}>
+    <Show when={needsEscRecovery(rovStatusStore.escFirmwareUpdate)}>
       <p class='text-xs text-destructive'>{m.cockpit_esc_recovery()}</p>
     </Show>
   </div>

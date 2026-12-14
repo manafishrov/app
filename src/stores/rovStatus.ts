@@ -48,6 +48,11 @@ type EscFirmwareUpdate = {
 const isEscFirmwareUpdateRunning = (update: Pick<EscFirmwareUpdate, 'active' | 'stage'>): boolean =>
   update.active || update.stage === 'awaitingTelemetry';
 
+// The Pi sets its recovery journal before programming, including on a normal update.
+const needsEscRecovery = (
+  update: Pick<EscFirmwareUpdate, 'active' | 'recoveryRequired'>,
+): boolean => update.recoveryRequired && !update.active;
+
 /* Recovery also blocks other motor changes. Flashing is the only way out of
    it, so the flash actions check only for a running update. */
 const isEscFirmwareUpdatePending = (
@@ -151,6 +156,7 @@ export {
   resetReceivedStatus,
   isEscFirmwareUpdatePending,
   isEscFirmwareUpdateRunning,
+  needsEscRecovery,
   setAutoStabilizationOptimistic,
   setDepthHoldOptimistic,
   setRovStatusStore,
