@@ -48,6 +48,12 @@ const SPIN_DIRECTION_SELECT_DEFAULT_PROPS = {
   zeroValue: 0,
 };
 
+/*
+ * Matrix cells are signed. Decimal and numeric keypads on iOS (and some Android keyboards) have
+ * no minus key, so these cells ask for the full keyboard; the number parser still rejects letters.
+ */
+const SIGNED_INPUT_MODE = 'text';
+
 const ALLOCATION_FIELD_DEFAULT_PROPS = {
   rowIndex: 0,
   columnIndex: 0,
@@ -165,7 +171,7 @@ export const AllocationField = withForm({
         {(field) => (
           <field.NumberInputField
             class='px-1 text-center'
-            inputMode='decimal'
+            inputMode={SIGNED_INPUT_MODE}
             showTriggers={false}
             min={props.minimumValue}
             max={props.maximumValue}
@@ -188,7 +194,7 @@ export const DeadzoneField = withForm({
         {(field) => (
           <field.NumberInputField
             class='px-1 text-center'
-            inputMode='decimal'
+            inputMode={SIGNED_INPUT_MODE}
             showTriggers={false}
             min={props.minimumValue}
             max={props.maximumValue}
