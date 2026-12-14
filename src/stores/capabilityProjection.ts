@@ -51,7 +51,7 @@ const telemetrySchema = z.object({
 const statusSchema = z.object({
   autoStabilization: z.boolean(),
   depthHold: z.boolean(),
-  batteryPercentage: z.number(),
+  batteryPercentage: nullableNumber,
   currentDraw: nullableNumber,
   piUndervoltage: z.boolean(),
   thrusterControlReady: z.boolean(),

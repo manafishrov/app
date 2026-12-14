@@ -62,7 +62,7 @@ const isEscFirmwareUpdatePending = (
 type RovStatus = {
   autoStabilization: boolean;
   depthHold: boolean;
-  batteryPercentage: number;
+  batteryPercentage: number | null;
   currentDraw: number | null;
   piUndervoltage: boolean;
   thrusterControlReady: boolean;
@@ -93,7 +93,7 @@ const defaultEscFirmwareUpdate: EscFirmwareUpdate = {
 const [rovStatusStore, setRovStatusStoreInternal] = createStore<RovStatus>({
   autoStabilization: false,
   depthHold: false,
-  batteryPercentage: 0,
+  batteryPercentage: null,
   currentDraw: null,
   piUndervoltage: false,
   thrusterControlReady: false,
