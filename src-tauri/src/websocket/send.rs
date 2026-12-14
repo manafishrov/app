@@ -1,4 +1,3 @@
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 use tauri::State;
 use tokio::sync::{mpsc::Sender, oneshot};
@@ -18,43 +17,23 @@ const MESSAGE_DELIVERY_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// # Errors
 /// Returns an error if the WebSocket client has stopped receiving control input.
-fn publish_direction_vector(
+fn publish_direction_input(
   tx: &tokio::sync::watch::Sender<DirectionVectorInput>,
-  last_sequence: &AtomicU64,
-  payload: DirectionVector,
-  sequence: u64,
+  input: DirectionVectorInput,
 ) -> Result<(), String> {
-  if !accept_direction_sequence(last_sequence, sequence) {
-    return Ok(());
+  if tx.is_closed() {
+    return Err("The WebSocket client stopped receiving control input.".to_string());
   }
-  tx.send(DirectionVectorInput::active(payload)).map_err(|error| {
-    log_error!("Failed to publish DirectionVector: {error}");
-    error.to_string()
-  })
-}
-
-/// # Errors
-/// Returns an error if the WebSocket client has stopped receiving control input.
-fn deactivate_direction_vector(
-  tx: &tokio::sync::watch::Sender<DirectionVectorInput>,
-  last_sequence: &AtomicU64,
-  sequence: u64,
-) -> Result<(), String> {
-  if !accept_direction_sequence(last_sequence, sequence) {
-    return Ok(());
-  }
-  tx.send(DirectionVectorInput::inactive()).map_err(|error| {
-    log_error!("Failed to deactivate DirectionVector: {error}");
-    error.to_string()
-  })
-}
-
-fn accept_direction_sequence(last_sequence: &AtomicU64, sequence: u64) -> bool {
-  last_sequence
-    .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
-      (sequence > current).then_some(sequence)
-    })
-    .is_ok()
+  // Compare and publish under the same lock. An older IPC call must never
+  // resume between those operations and overwrite a newer stop.
+  tx.send_if_modified(|current| {
+    if input.sequence <= current.sequence {
+      return false;
+    }
+    *current = input;
+    true
+  });
+  Ok(())
 }
 
 /// # Errors
@@ -119,7 +98,7 @@ pub async fn handle_send_direction_vector(
   payload: DirectionVector,
   sequence: u64,
 ) -> Result<(), String> {
-  publish_direction_vector(&state.tx, &state.last_sequence, payload, sequence)
+  publish_direction_input(&state.tx, DirectionVectorInput::active(payload, sequence))
 }
 
 /// # Errors
@@ -128,7 +107,7 @@ pub async fn handle_deactivate_direction_vector(
   state: &State<'_, DirectionVectorSendChannelState>,
   sequence: u64,
 ) -> Result<(), String> {
-  deactivate_direction_vector(&state.tx, &state.last_sequence, sequence)
+  publish_direction_input(&state.tx, DirectionVectorInput::inactive(sequence))
 }
 
 /// # Errors
@@ -239,13 +218,14 @@ mod tests {
   /// Panics if publishing fails or the receiver does not observe the latest input.
   #[tokio::test]
   async fn direction_vector_channel_keeps_only_the_latest_input() {
-    let (tx, mut rx) = tokio::sync::watch::channel(DirectionVectorInput::inactive());
+    let (tx, mut rx) = tokio::sync::watch::channel(DirectionVectorInput::inactive(0));
     let first = [0.1; 8];
     let latest = [0.9; 8];
 
-    let last_sequence = AtomicU64::new(0);
-    publish_direction_vector(&tx, &last_sequence, first, 1).expect("publish first input");
-    publish_direction_vector(&tx, &last_sequence, latest, 2).expect("publish latest input");
+    publish_direction_input(&tx, DirectionVectorInput::active(first, 1))
+      .expect("publish first input");
+    publish_direction_input(&tx, DirectionVectorInput::active(latest, 2))
+      .expect("publish latest input");
     rx.changed().await.expect("observe changed input");
 
     let (observed, active) =
@@ -264,13 +244,16 @@ mod tests {
   /// Panics if an older send can override a newer deactivation command.
   #[tokio::test]
   async fn stale_direction_vector_cannot_reactivate_input() {
-    let (tx, rx) = tokio::sync::watch::channel(DirectionVectorInput::inactive());
-    let last_sequence = AtomicU64::new(0);
+    let (tx, rx) = tokio::sync::watch::channel(DirectionVectorInput::inactive(0));
 
-    publish_direction_vector(&tx, &last_sequence, [0.8; 8], 2).expect("publish input");
-    deactivate_direction_vector(&tx, &last_sequence, 3).expect("deactivate input");
-    publish_direction_vector(&tx, &last_sequence, [0.9; 8], 1).expect("drop stale input");
+    publish_direction_input(&tx, DirectionVectorInput::active([0.8; 8], 2)).expect("publish input");
+    publish_direction_input(&tx, DirectionVectorInput::inactive(3)).expect("deactivate input");
+    publish_direction_input(&tx, DirectionVectorInput::active([0.9; 8], 1))
+      .expect("drop stale input");
 
+    publish_direction_input(&tx, DirectionVectorInput::active([0.9; 8], 3))
+      .expect("drop duplicate input");
+    assert_eq!(rx.borrow().sequence, 3);
     let (observed, active) = rx.borrow().vector_for_tick(true, std::time::Instant::now());
     assert_eq!(observed, Some([0.0; 8]));
     assert!(!active);

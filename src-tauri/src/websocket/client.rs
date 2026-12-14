@@ -1,4 +1,3 @@
-use std::sync::atomic::AtomicU64;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use super::capabilities::{CapabilityState, action_message};
@@ -41,27 +40,29 @@ pub struct OutboundMessage {
 
 pub struct DirectionVectorSendChannelState {
   pub tx: watch::Sender<DirectionVectorInput>,
-  pub last_sequence: AtomicU64,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub struct DirectionVectorInput {
+  pub(super) sequence: u64,
   vector: DirectionVector,
   updated_at: Instant,
   active: bool,
 }
 
 impl DirectionVectorInput {
-  pub(crate) fn active(vector: DirectionVector) -> Self {
+  pub(crate) fn active(vector: DirectionVector, sequence: u64) -> Self {
     Self {
+      sequence,
       vector,
       updated_at: Instant::now(),
       active: true,
     }
   }
 
-  pub(crate) fn inactive() -> Self {
+  pub(crate) fn inactive(sequence: u64) -> Self {
     Self {
+      sequence,
       vector: [0.0; 8],
       updated_at: Instant::now(),
       active: false,
@@ -120,6 +121,28 @@ fn emit_connection_status(app: &AppHandle, is_connected: bool, delay: Option<u12
     },
   ) {
     log_warn!("Failed to emit connection status: {error}");
+  }
+}
+
+/// The firmware completes the WebSocket handshake before it decides whether this
+/// app may operate the ROV, and closes a second operator with 1008. A rejected
+/// session must never reach the UI as connected, or every retry briefly shows
+/// the live overlay. Only a frame from the running session confirms it.
+#[derive(Default)]
+struct SessionAcceptance {
+  confirmed: bool,
+}
+
+impl SessionAcceptance {
+  /// Returns true for the first frame that proves the ROV accepted the session.
+  fn confirms(&mut self, message: &Result<Message, tungstenite::Error>) -> bool {
+    if self.confirmed
+      || !matches!(message, Ok(Message::Text(_) | Message::Binary(_) | Message::Pong(_)))
+    {
+      return false;
+    }
+    self.confirmed = true;
+    true
   }
 }
 
@@ -254,8 +277,15 @@ where
         }
       }
     },
-    Ok(message) if message.is_close() => {
-      log_warn!("Websocket connection closed by peer. Reconnecting...");
+    Ok(Message::Close(frame)) => {
+      match frame {
+        Some(frame) => log_warn!(
+          "Websocket connection closed by peer ({} {}). Reconnecting...",
+          u16::from(frame.code),
+          frame.reason
+        ),
+        None => log_warn!("Websocket connection closed by peer. Reconnecting..."),
+      }
       emit_connection_status(app, false, None);
       return false;
     },
@@ -328,11 +358,10 @@ pub async fn start_websocket_client(
       continue;
     };
 
-    emit_connection_status(&app, true, None);
+    let mut acceptance = SessionAcceptance::default();
     let (mut write, mut read) = ws_stream.split();
 
-    let ping_interval_duration = Duration::from_secs(2);
-    let mut ping_timer = interval(ping_interval_duration);
+    let mut ping_timer = interval(Duration::from_secs(2));
     ping_timer.tick().await;
     let mut direction_timer = interval(DIRECTION_VECTOR_SEND_INTERVAL);
     direction_timer.set_missed_tick_behavior(MissedTickBehavior::Skip);
@@ -401,11 +430,22 @@ pub async fn start_websocket_client(
                 emit_connection_status(&app, false, None);
                 break;
               };
+              if acceptance.confirms(&message) {
+                emit_connection_status(&app, true, None);
+              }
               if !handle_incoming_message(&mut write, &app, message).await {
                 break;
               }
           }
       }
+    }
+    // A successful handshake can still be rejected by the single-operator
+    // server. Back off just as for a failed handshake, unless the target changed.
+    if !acceptance.confirmed
+      && connection_url(&config) == url
+      && let Some(new_config) = wait_before_retry(&mut config_rx).await
+    {
+      config = new_config;
     }
   }
 }
@@ -426,6 +466,75 @@ async fn wait_before_retry(rx: &mut Receiver<Config>) -> Option<Config> {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use tokio::net::TcpListener;
+  use tokio_tungstenite::accept_async;
+  use tokio_tungstenite::tungstenite::protocol::{CloseFrame, frame::coding::CloseCode};
+
+  /// Connects to a local server that behaves like the firmware after the
+  /// handshake, and reports whether the app would show the ROV as connected.
+  ///
+  /// # Panics
+  /// Panics if the local WebSocket test server cannot accept a connection or send its frame.
+  async fn session_reported_connected(first_server_frame: Message) -> bool {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind test server");
+    let address = listener.local_addr().expect("test server address");
+    let server = tokio::spawn(async move {
+      let (stream, _) = listener.accept().await.expect("accept test client");
+      let mut socket = accept_async(stream).await.expect("server handshake");
+      socket.send(first_server_frame).await.expect("send first frame");
+      let _ = socket.next().await;
+    });
+
+    let (socket, _) = connect_async(format!("ws://{address}"))
+      .await
+      .expect("handshake completes before the ROV decides");
+    let (_, mut read) = socket.split();
+    let mut acceptance = SessionAcceptance::default();
+    let mut reported_connected = false;
+    while let Ok(Some(message)) = timeout(Duration::from_secs(2), read.next()).await {
+      let closed = matches!(message, Ok(Message::Close(_)) | Err(_));
+      reported_connected |= acceptance.confirms(&message);
+      if closed || reported_connected {
+        break;
+      }
+    }
+    server.abort();
+    reported_connected
+  }
+
+  /// # Panics
+  /// Panics if a ROV that rejects a second operator after the handshake is
+  /// briefly shown as connected, which made the overlay flicker on every retry.
+  #[tokio::test]
+  async fn rejected_operator_is_never_reported_connected() {
+    let rejection = Message::Close(Some(CloseFrame {
+      code: CloseCode::Policy,
+      reason: "Another operator is connected".into(),
+    }));
+
+    assert!(!session_reported_connected(rejection).await);
+  }
+
+  /// # Panics
+  /// Panics if an accepted session is not reported as soon as the ROV speaks.
+  #[tokio::test]
+  async fn accepted_session_is_reported_on_first_frame() {
+    let config = Message::Text(r#"{"type":"config","payload":{}}"#.into());
+
+    assert!(session_reported_connected(config).await);
+  }
+
+  /// # Panics
+  /// Panics if the connected status is announced more than once per session or
+  /// for frames that do not prove the ROV accepted it.
+  #[test]
+  fn session_is_confirmed_once_by_a_frame_from_the_rov() {
+    let mut acceptance = SessionAcceptance::default();
+    assert!(!acceptance.confirms(&Ok(Message::Ping(Vec::new().into()))));
+    assert!(!acceptance.confirms(&Err(tungstenite::Error::ConnectionClosed)));
+    assert!(acceptance.confirms(&Ok(Message::Pong(Vec::new().into()))));
+    assert!(!acceptance.confirms(&Ok(Message::Text("{}".into()))));
+  }
 
   /// # Panics
   /// Panics if an outbound command remains eligible after its waiting caller exits.
@@ -444,6 +553,7 @@ mod tests {
   #[test]
   fn stale_direction_input_is_neutralized() {
     let input = DirectionVectorInput {
+      sequence: 1,
       vector: [0.75; 8],
       updated_at: Instant::now(),
       active: true,
@@ -457,7 +567,7 @@ mod tests {
   /// Panics if an inactive control session emits more than one neutral vector.
   #[test]
   fn inactive_direction_session_emits_one_final_neutral_vector() {
-    let input = DirectionVectorInput::inactive();
+    let input = DirectionVectorInput::inactive(0);
 
     let (final_vector, active) = input.vector_for_tick(true, Instant::now());
     assert_eq!(final_vector, Some([0.0; 8]));
@@ -472,7 +582,7 @@ mod tests {
   /// Panics if a failed final-neutral write is not retried after reconnecting.
   #[test]
   fn failed_final_neutral_is_retried_after_reconnect() {
-    let input = DirectionVectorInput::inactive();
+    let input = DirectionVectorInput::inactive(0);
     let mut active = true;
 
     let (first_vector, next_active) = input.vector_for_tick(active, Instant::now());

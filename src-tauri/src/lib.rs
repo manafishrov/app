@@ -32,7 +32,6 @@ mod toast;
 
 #[cfg(desktop)]
 use std::sync::Arc;
-use std::sync::atomic::AtomicU64;
 
 #[cfg(desktop)]
 use commands::firmware::FlashControl;
@@ -95,10 +94,10 @@ fn setup_handlers(app: &mut App) {
   app.manage(ConfigSendChannelState { tx: config_tx });
   let (message_tx, message_rx) = channel::<OutboundMessage>(16);
   app.manage(MessageSendChannelState { tx: message_tx });
-  let (direction_vector_tx, direction_vector_rx) = watch::channel(DirectionVectorInput::inactive());
+  let (direction_vector_tx, direction_vector_rx) =
+    watch::channel(DirectionVectorInput::inactive(0));
   app.manage(DirectionVectorSendChannelState {
     tx: direction_vector_tx,
-    last_sequence: AtomicU64::new(0),
   });
   spawn(async move {
     start_websocket_client(websocket_handle, config_rx, message_rx, direction_vector_rx).await;

@@ -14,6 +14,9 @@ const MILLISECONDS_PER_SECOND = 1000;
 const DIRECTION_VECTOR_SEND_FREQUENCY_HZ = 60;
 export const DIRECTION_VECTOR_SEND_INTERVAL_MS =
   MILLISECONDS_PER_SECOND / DIRECTION_VECTOR_SEND_FREQUENCY_HZ;
+// Allow one 200 ms window of 60 Hz samples while the UI is waiting for IPC replies.
+// If replies stop, the native input timeout still forces neutral.
+export const MAX_SENDS_IN_FLIGHT = 12;
 
 const ignorePromiseRejection = (): boolean => false;
 
@@ -152,36 +155,31 @@ export const createDirectionVectorLoop = (
   { pressedKeys, touchAxes = EMPTY_INPUT }: DirectionVectorSources,
   transport: DirectionVectorTransport,
 ): CleanupFn => {
-  let inFlight = false;
-  let queuedVector: DirectionVector | null = null;
+  let inFlight = 0;
+  let missedTick = false;
   let stopped = false;
 
-  const sendVector = (vector: DirectionVector): void => {
-    if (inFlight) {
-      queuedVector = vector;
+  const sendCurrentInput = (): void => {
+    if (inFlight >= MAX_SENDS_IN_FLIGHT) {
+      missedTick = true;
       return;
     }
-    inFlight = true;
+    // Sample on dispatch so a delayed reply cannot replay a released input.
+    const vector = isInputSuppressed()
+      ? EMPTY_INPUT
+      : computeDirectionVector(config, pressedKeys, touchAxes);
+    inFlight += 1;
     transport
       .send(vector)
       .catch(ignorePromiseRejection)
       .finally(() => {
-        inFlight = false;
-        if (stopped || queuedVector === null) {
-          return;
+        inFlight -= 1;
+        if (!stopped && missedTick) {
+          missedTick = false;
+          sendCurrentInput();
         }
-        const nextVector = queuedVector;
-        queuedVector = null;
-        sendVector(nextVector);
       })
       .catch(ignorePromiseRejection);
-  };
-
-  const sendCurrentInput = (): void => {
-    const vector = isInputSuppressed()
-      ? EMPTY_INPUT
-      : computeDirectionVector(config, pressedKeys, touchAxes);
-    sendVector(vector);
   };
 
   sendCurrentInput();
@@ -189,7 +187,6 @@ export const createDirectionVectorLoop = (
 
   return (): void => {
     stopped = true;
-    queuedVector = null;
     globalThis.clearInterval(interval);
     transport.deactivate().catch(ignorePromiseRejection);
   };
