@@ -20,6 +20,8 @@ use crate::{log_info, log_warn};
 
 const DIRECTION_VECTOR_SEND_INTERVAL: Duration = Duration::from_micros(16_667);
 const DIRECTION_VECTOR_INPUT_TIMEOUT: Duration = Duration::from_millis(200);
+const PING_INTERVAL: Duration = Duration::from_secs(2);
+const RECEIVE_TIMEOUT: Duration = Duration::from_secs(6);
 const WEBSOCKET_WRITE_TIMEOUT: Duration = Duration::from_secs(3);
 
 #[derive(Clone, serde::Serialize)]
@@ -230,10 +232,16 @@ fn outbound_completion_cancelled(completion: Option<&oneshot::Sender<Result<(), 
   completion.is_some_and(oneshot::Sender::is_closed)
 }
 
-async fn send_ping<S>(write: &mut S, app: &AppHandle) -> bool
+async fn send_ping<S>(write: &mut S, app: &AppHandle, last_frame: Instant) -> bool
 where
   S: Sink<Message, Error = tungstenite::Error> + Unpin,
 {
+  // TCP can keep accepting local writes after a cable is unplugged.
+  if last_frame.elapsed() >= RECEIVE_TIMEOUT {
+    log_warn!("No WebSocket frames for six seconds. Reconnecting...");
+    emit_connection_status(app, false, None);
+    return false;
+  }
   let ping_data = current_timestamp_ms().to_string().into_bytes();
 
   match timeout(WEBSOCKET_WRITE_TIMEOUT, write.send(Message::Ping(ping_data.into()))).await {
@@ -254,11 +262,15 @@ where
 async fn handle_incoming_message<S>(
   write: &mut S,
   app: &AppHandle,
+  acceptance: &mut SessionAcceptance,
   message: Result<Message, tungstenite::Error>,
 ) -> bool
 where
   S: Sink<Message, Error = tungstenite::Error> + Unpin,
 {
+  if acceptance.confirms(&message) {
+    emit_connection_status(app, true, None);
+  }
   match message {
     Ok(message) if message.is_text() || message.is_binary() => {
       if let Some(response) = handle_message(app, message).await {
@@ -361,7 +373,8 @@ pub async fn start_websocket_client(
     let mut acceptance = SessionAcceptance::default();
     let (mut write, mut read) = ws_stream.split();
 
-    let mut ping_timer = interval(Duration::from_secs(2));
+    let mut last_frame = Instant::now();
+    let mut ping_timer = interval(PING_INTERVAL);
     ping_timer.tick().await;
     let mut direction_timer = interval(DIRECTION_VECTOR_SEND_INTERVAL);
     direction_timer.set_missed_tick_behavior(MissedTickBehavior::Skip);
@@ -421,7 +434,7 @@ pub async fn start_websocket_client(
               }
           }
           _ = ping_timer.tick() => {
-              if !send_ping(&mut write, &app).await {
+              if !send_ping(&mut write, &app, last_frame).await {
                 break;
               }
           }
@@ -430,10 +443,8 @@ pub async fn start_websocket_client(
                 emit_connection_status(&app, false, None);
                 break;
               };
-              if acceptance.confirms(&message) {
-                emit_connection_status(&app, true, None);
-              }
-              if !handle_incoming_message(&mut write, &app, message).await {
+              last_frame = Instant::now();
+              if !handle_incoming_message(&mut write, &app, &mut acceptance, message).await {
                 break;
               }
           }
