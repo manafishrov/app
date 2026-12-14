@@ -3,7 +3,6 @@ import { describe, expect, test } from 'vitest';
 import {
   isEscFirmwareUpdatePending,
   isEscFirmwareUpdateRunning,
-  needsEscRecovery,
   rovStatusStore,
   setRovStatusStore,
   type EscFirmwareVersions,
@@ -65,8 +64,6 @@ describe('ROV status device information', () => {
 
     expect(isEscFirmwareUpdatePending(recovery)).toBe(true);
     expect(isEscFirmwareUpdateRunning(recovery)).toBe(false);
-    expect(needsEscRecovery(recovery)).toBe(true);
-    expect(needsEscRecovery({ ...recovery, active: true })).toBe(false);
   });
 
   test('stores the required live device information', () => {

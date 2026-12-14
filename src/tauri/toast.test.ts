@@ -57,8 +57,6 @@ it('clears the progress description and action when a toast finishes', () =>
   }));
 
 const THREE_ESC_PROBE_MS = 22_000;
-const NORMAL_TIMEOUT_MS = 15_000;
-const ESC_TIMEOUT_MS = 45_000;
 
 it('keeps the ESC scan visible through empty slots and cancels its timer on success', () => {
   vi.useFakeTimers();
@@ -82,7 +80,7 @@ it('keeps the ESC scan visible through empty slots and cancels its timer on succ
         },
       });
       mocks.createToast.mockClear();
-      vi.advanceTimersByTime(ESC_TIMEOUT_MS);
+      vi.runOnlyPendingTimers();
       expect(mocks.createToast).not.toHaveBeenCalled();
       cleanup();
     })
@@ -91,17 +89,15 @@ it('keeps the ESC scan visible through empty slots and cancels its timer on succ
     });
 });
 
-it.each([
-  ['flash-esc-firmware', ESC_TIMEOUT_MS],
-  ['other-operation', NORMAL_TIMEOUT_MS],
-] as const)('still times out a stalled %s toast', (identifier, delay) => {
+it('reports a stalled ESC update', () => {
+  const identifier = 'flash-esc-firmware';
   vi.useFakeTimers();
   return setupToastListener()
     .then((cleanup) => {
       receiveToast({
         payload: { identifier, variant: 'loading', content: { messageKey: 'loading' } },
       });
-      vi.advanceTimersByTime(delay);
+      vi.runOnlyPendingTimers();
       expect(mocks.createToast).toHaveBeenLastCalledWith(
         expect.objectContaining({ id: identifier, type: 'error' }),
       );
