@@ -218,7 +218,7 @@ fn run_diskpart_script(context: &str, contents: &str) -> Result<(), String> {
 ///
 /// Returns an error if the physical drive path is invalid, related volumes
 /// cannot be locked and dismounted, or the drive cannot be opened.
-fn open_device(device: &str) -> Result<DeviceHandle, String> {
+fn open_device(device: &str, status: &StatusWriter) -> Result<DeviceHandle, String> {
   use std::os::windows::io::FromRawHandle;
 
   use windows::Win32::Foundation::{CloseHandle, GENERIC_READ, GENERIC_WRITE, HANDLE};
@@ -285,6 +285,8 @@ fn open_device(device: &str) -> Result<DeviceHandle, String> {
       "PhysicalDrive{drive_number} changed while its volumes were dismounted; nothing was erased"
     ));
   }
+  // A cancel request may have arrived during dismount or the DiskPart wait.
+  status.check_cancelled()?;
   clean_windows_disk(drive_number)?;
   let drive_handle = open_physical_drive_with_retries(device)?;
 
@@ -675,6 +677,9 @@ pub fn run(args: &FlashArgs) -> Result<(), String> {
   let mut image = inspect_image(args, &mut status)?;
   super::drives::ensure_selected_flash_target(&args.device, args.expected_size)?;
   status.check_cancelled()?;
+  #[cfg(target_os = "windows")]
+  let mut device = open_device(&args.device, &status)?;
+  #[cfg(not(target_os = "windows"))]
   let mut device = open_device(&args.device)?;
   flash_image(&mut status, &mut device, &mut image, cfg!(target_os = "windows"))
 }
