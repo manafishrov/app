@@ -62,8 +62,10 @@ const LABEL_SELECTOR = [
 const HEADING_SELECTOR = 'h2, h3, h4, legend, [data-slot="card-title"]';
 const PAD_ID = 'Test controller';
 
+// Load routes during collection so a late import cannot render into the next test.
 const PAGES = import.meta.glob<{ Route: { options: { component: Component } } }>(
   '../../../routes/settings/**/index.tsx',
+  { eager: true },
 );
 
 const routePath = (file: string): string =>
@@ -135,11 +137,11 @@ const renderPage = (page: PageCase): Promise<HTMLElement[]> => {
   }
   const reveal = page.reveal === null ? NO_REVEAL : (REVEALS[page.reveal] ?? NO_REVEAL);
   reveal.before();
-  const load = PAGES[page.file];
-  if (!load) {
+  const route = PAGES[page.file];
+  if (!route) {
     throw new Error(`No route module for ${page.file}`);
   }
-  return load()
+  return Promise.resolve(route)
     .then(({ Route }) => {
       document.body.append(host);
       dispose = render(
