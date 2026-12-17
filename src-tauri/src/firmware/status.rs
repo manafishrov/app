@@ -7,7 +7,6 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "phase", rename_all = "kebab-case")]
 pub enum FlashStatus {
-  WaitingForImage,
   Starting,
   Decompressing {
     bytes_processed: u64,
@@ -28,13 +27,6 @@ pub enum FlashStatus {
   },
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct FlashSignal {
-  pub image: String,
-  pub image_size: u64,
-}
-
 pub struct StatusWriter {
   path: PathBuf,
 }
@@ -51,6 +43,20 @@ impl StatusWriter {
     Ok(Self {
       path: path.to_path_buf(),
     })
+  }
+
+  /// # Errors
+  /// Stop at a chunk boundary when cancellation was requested.
+  pub fn check_cancelled(&self) -> Result<(), String> {
+    if self
+      .path
+      .with_file_name("cancel.flag")
+      .try_exists()
+      .map_err(|e| e.to_string())?
+    {
+      return Err("Flash cancelled".into());
+    }
+    Ok(())
   }
 
   /// # Errors

@@ -1,78 +1,63 @@
 use std::fs::File;
-use std::io::{BufReader, Read};
-use std::path::Path;
+use std::io::{BufRead, BufReader, Read, Seek};
 
 use ruzstd::decoding::StreamingDecoder;
-use ruzstd::decoding::errors::FrameDecoderError;
 
 use crate::constants::READ_BUFFER_SIZE;
 
-pub trait ChunkSink {
-  /// # Errors
-  ///
-  /// Returns an error if the sink cannot accept or persist the provided chunk.
-  fn write_chunk(&mut self, chunk: &[u8]) -> Result<(), String>;
-  fn on_progress(&mut self, bytes_read: u64, total_bytes: u64);
-  fn cancelled(&self) -> bool;
-}
-
+/// Decode whole frames, coalescing short decoder reads for raw disk writes.
+/// The manifest length describes the download, not the expanded disk image.
+///
 /// # Errors
-/// Returns an error if the source file cannot be opened or decoded, or if
-/// the sink rejects a chunk.
-pub fn stream_zstd<P: AsRef<Path>>(
-  source: P,
-  expected_size: u64,
-  sink: &mut dyn ChunkSink,
+/// Returns an error for truncated, empty or corrupt images and rejected chunks.
+pub fn stream_image(
+  file: &mut File,
+  compressed: bool,
+  mut chunk: impl FnMut(&[u8]) -> Result<(), String>,
 ) -> Result<u64, String> {
-  let file = File::open(source.as_ref()).map_err(|e| e.to_string())?;
-  let buffered = BufReader::with_capacity(READ_BUFFER_SIZE, file);
-  let mut decoder =
-    StreamingDecoder::new(buffered).map_err(|e: FrameDecoderError| e.to_string())?;
-  let content_size = decoder.decoder.content_size();
-  let progress_total = if content_size == 0 {
-    expected_size
-  } else {
-    content_size
+  file.rewind().map_err(|e| e.to_string())?;
+  let mut source = BufReader::with_capacity(READ_BUFFER_SIZE, file);
+  let mut buffer = vec![0; READ_BUFFER_SIZE];
+  let mut used = 0;
+  let mut total = 0;
+  let mut drain = |reader: &mut dyn Read| -> Result<u64, String> {
+    let mut count = 0;
+    loop {
+      let n = reader.read(&mut buffer[used..]).map_err(|e| e.to_string())?;
+      if n == 0 {
+        return Ok(count);
+      }
+      used += n;
+      count += n as u64;
+      if used == buffer.len() {
+        chunk(&buffer)?;
+        used = 0;
+      }
+    }
   };
-  let mut buffer = vec![0_u8; READ_BUFFER_SIZE];
-  let mut bytes_total: u64 = 0;
-  loop {
-    if sink.cancelled() {
-      return Err("Cancelled".to_string());
+  if compressed {
+    while !source.fill_buf().map_err(|e| e.to_string())?.is_empty() {
+      let mut decoder = StreamingDecoder::new(&mut source).map_err(|e| e.to_string())?;
+      let size = decoder.decoder.content_size();
+      let frame_bytes = drain(&mut decoder)?;
+      if size != 0 && frame_bytes != size {
+        return Err("Firmware frame has an unexpected length".into());
+      }
+      if let Some(expected) = decoder.decoder.get_checksum_from_data()
+        && Some(expected) != decoder.decoder.get_calculated_checksum()
+      {
+        return Err("Corrupt firmware frame".into());
+      }
+      total += frame_bytes;
     }
-    let read = decoder.read(&mut buffer).map_err(|e: std::io::Error| e.to_string())?;
-    if read == 0 {
-      break;
-    }
-    sink.write_chunk(&buffer[..read])?;
-    bytes_total += u64::try_from(read).map_err(|e: std::num::TryFromIntError| e.to_string())?;
-    sink.on_progress(bytes_total, progress_total);
+  } else {
+    total = drain(&mut source)?;
   }
-  Ok(bytes_total)
-}
-
-/// # Errors
-/// Returns an error if the file cannot be opened or read.
-pub fn stream_plain<P: AsRef<Path>>(
-  source: P,
-  expected_size: u64,
-  sink: &mut dyn ChunkSink,
-) -> Result<u64, String> {
-  let file = File::open(source.as_ref()).map_err(|e| e.to_string())?;
-  let mut buffered = BufReader::with_capacity(READ_BUFFER_SIZE, file);
-  let mut buffer = vec![0_u8; READ_BUFFER_SIZE];
-  let mut bytes_total: u64 = 0;
-  loop {
-    if sink.cancelled() {
-      return Err("Cancelled".to_string());
-    }
-    let read = buffered.read(&mut buffer).map_err(|e| e.to_string())?;
-    if read == 0 {
-      break;
-    }
-    sink.write_chunk(&buffer[..read])?;
-    bytes_total += u64::try_from(read).map_err(|e| e.to_string())?;
-    sink.on_progress(bytes_total, expected_size);
+  if total == 0 {
+    return Err("Empty firmware image".into());
   }
-  Ok(bytes_total)
+  if used != 0 {
+    chunk(&buffer[..used])?;
+  }
+  Ok(total)
 }

@@ -67,7 +67,7 @@ const WidgetContent: Component<WidgetContentProps> = (props) => {
   const width = (): number => props.widget.columnSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER;
   const height = (): number => props.widget.rowSpan * WIDGET_CELL_SIZE - WIDGET_GUTTER;
 
-  measureContent(slot, setSize);
+  measureContent(() => (isFluid(props.widget) ? undef : slot()), setSize);
 
   const position = (): Record<string, string> => {
     const [horizontal, vertical] = ANCHORS[props.anchor];

@@ -198,34 +198,36 @@ export const spinRotors = (
   }
 };
 
-/** Animate the propellers while any thruster turns; stop when all are still. */
-const useSpinningRotors = (
+/** A spinning model already paints every frame. Read the latest pose there
+ * instead of submitting extra GPU draws for each telemetry sample. */
+const useModelRendering = (
   props: Model3DAttitudeIndicatorProps,
   state: Accessor<RenderState | undefined>,
   visible: Accessor<boolean>,
 ): void => {
-  const spinning = createMemo(() => (props.thrusterRpms ?? []).some((rpm) => rpm !== 0));
+  const speeds = createMemo(() => props.thrusterRpms ?? []);
+  const spinning = createMemo(() => speeds().some((rpm) => rpm !== 0));
   createEffect(() => {
     const current = state();
-    if (!current || !visible() || !spinning()) {
+    if (!current || !visible()) {
       return;
     }
-    let last = performance.now();
-    let frame = 0;
-    const tick = (now: number): void => {
-      spinRotors(
-        current.rotors,
-        untrack(() => props.thrusterRpms ?? []),
-        (now - last) / MILLISECONDS_PER_SECOND,
-      );
-      last = now;
-      current.renderer.render(current.scene, current.camera);
+    if (spinning()) {
+      let last = performance.now();
+      let frame = 0;
+      const tick = (now: number): void => {
+        spinRotors(current.rotors, speeds(), (now - last) / MILLISECONDS_PER_SECOND);
+        last = now;
+        renderModel(current, props);
+        frame = requestAnimationFrame(tick);
+      };
       frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    onCleanup(() => {
-      cancelAnimationFrame(frame);
-    });
+      onCleanup(() => {
+        cancelAnimationFrame(frame);
+      });
+    } else {
+      renderModel(current, props);
+    }
   });
 };
 
@@ -260,12 +262,5 @@ export const useModel3DAttitudeIndicator = (
     });
   });
 
-  createEffect(() => {
-    const current = state();
-    if (current && visible()) {
-      renderModel(current, props);
-    }
-  });
-
-  useSpinningRotors(props, state, visible);
+  useModelRendering(props, state, visible);
 };

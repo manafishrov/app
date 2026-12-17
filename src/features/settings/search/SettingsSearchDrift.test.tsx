@@ -60,11 +60,12 @@ const LABEL_SELECTOR = [
   'h4',
 ].join(', ');
 const HEADING_SELECTOR = 'h2, h3, h4, legend, [data-slot="card-title"]';
-const SETTLE_MS = 50;
 const PAD_ID = 'Test controller';
 
+// Load routes during collection so a late import cannot render into the next test.
 const PAGES = import.meta.glob<{ Route: { options: { component: Component } } }>(
   '../../../routes/settings/**/index.tsx',
+  { eager: true },
 );
 
 const routePath = (file: string): string =>
@@ -128,12 +129,6 @@ afterEach(() => {
   host.remove();
 });
 
-/** Lets resources and effects settle. */
-const settle = (): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, SETTLE_MS);
-  });
-
 const renderPage = (page: PageCase): Promise<HTMLElement[]> => {
   setConfigStore({ ...structuredClone(defaultConfig), selectedGamepadId: PAD_ID });
   resetRevealedState();
@@ -142,11 +137,11 @@ const renderPage = (page: PageCase): Promise<HTMLElement[]> => {
   }
   const reveal = page.reveal === null ? NO_REVEAL : (REVEALS[page.reveal] ?? NO_REVEAL);
   reveal.before();
-  const load = PAGES[page.file];
-  if (!load) {
+  const route = PAGES[page.file];
+  if (!route) {
     throw new Error(`No route module for ${page.file}`);
   }
-  return load()
+  return Promise.resolve(route)
     .then(({ Route }) => {
       document.body.append(host);
       dispose = render(
@@ -159,14 +154,11 @@ const renderPage = (page: PageCase): Promise<HTMLElement[]> => {
         ),
         host,
       );
-      return settle();
     })
     .then(() => {
-      if (!reveal.after) {
-        return;
+      if (reveal.after) {
+        reveal.after(host);
       }
-      reveal.after(host);
-      return settle();
     })
     .then(() => [...host.querySelectorAll<HTMLElement>('[data-setting-id]')]);
 };
@@ -189,9 +181,21 @@ const isRendered = (entry: SettingEntry, anchors: HTMLElement[], reveal: string 
     return id === entry.id || (id === entry.fallback && entry.fallback !== reveal);
   });
 
+const checkAnchors = (anchors: HTMLElement[], path: string): void => {
+  for (const anchor of anchors) {
+    const entry = anchorEntry(anchor);
+    expect(entry, anchor.dataset['settingId']).not.toBeNull();
+    expect(entry === null ? '' : entry.to).toBe(path);
+    expect(shownText(anchor)).toContain(entry === null ? '' : entry.label());
+    if (entry !== null && entry.description) {
+      expect(text(anchor), entry.id).toContain(squash(entry.description()));
+    }
+  }
+};
+
 describe.each(CASES)('settings page $to $tab showing $reveal', (page) => {
-  it('gives every labelled setting a search entry with the label it shows', () =>
-    renderPage(page).then(() => {
+  it('matches each visible label, description and anchor to the search index', () =>
+    renderPage(page).then((anchors) => {
       const unindexed = [...host.querySelectorAll(LABEL_SELECTOR)]
         .filter((element) => text(element) !== '' && !isIndexed(element))
         .map((element) => text(element));
@@ -199,23 +203,8 @@ describe.each(CASES)('settings page $to $tab showing $reveal', (page) => {
         unindexed,
         'add these to the settings search index and wrap them in a SettingAnchor',
       ).toEqual([]);
-    }));
 
-  it('shows the label and description of each anchored entry', () =>
-    renderPage(page).then((anchors) => {
-      for (const anchor of anchors) {
-        const entry = anchorEntry(anchor);
-        expect(entry, anchor.dataset['settingId']).not.toBeNull();
-        expect(entry === null ? '' : entry.to).toBe(page.to);
-        expect(shownText(anchor)).toContain(entry === null ? '' : entry.label());
-        if (entry !== null && entry.description) {
-          expect(text(anchor), entry.id).toContain(squash(entry.description()));
-        }
-      }
-    }));
-
-  it('renders every search entry of the page', () =>
-    renderPage(page).then((anchors) => {
+      checkAnchors(anchors, page.to);
       const missing = SETTING_ENTRIES.filter(
         (entry) =>
           entry.to === page.to &&

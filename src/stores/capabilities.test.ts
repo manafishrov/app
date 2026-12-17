@@ -152,7 +152,7 @@ it('validates later samples against the replacement catalogue', () => {
 it('keeps one malformed status field without blocking the other status readings', () => {
   receiveCapabilityCatalog(firmwareCatalog);
   const health = { ...rovStatusStore.health };
-  const battery = rovStatusStore.batteryPercentage;
+  const battery = rovStatusStore.batteryPercentage ?? 0;
   receiveCapabilitySamples({
     version: 1,
     samples: [
@@ -214,4 +214,18 @@ it('projects an unavailable built-in reading as null', () => {
     samples: [{ id: 'rov.currentDraw', value: null, sequence: 102, timestamp: 102 }],
   });
   expect(rovStatusStore.currentDraw).toBeNull();
+});
+
+it('keeps missing battery telemetry distinct from a measured zero', () => {
+  receiveCapabilityCatalog(firmwareCatalog);
+  for (const [sequence, value] of [
+    [100, null],
+    [101, 0],
+  ] as const) {
+    receiveCapabilitySamples({
+      version: 1,
+      samples: [{ id: 'rov.batteryPercentage', value, sequence, timestamp: sequence }],
+    });
+    expect(rovStatusStore.batteryPercentage).toBe(value);
+  }
 });

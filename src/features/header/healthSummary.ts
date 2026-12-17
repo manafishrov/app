@@ -1,5 +1,6 @@
 import type { ReadingState } from '@/features/overlay/widgets/readingFreshness';
-import type { RovStatus } from '@/stores/rovStatus';
+
+import { needsEscRecovery, type RovStatus } from '@/stores/rovStatus';
 
 import { getMcuHealth } from './mcuHealth';
 
@@ -32,7 +33,7 @@ export const getHealthSummary = (
     !status.health.pressureSensorHealthy ||
     getMcuHealth(status) !== 'ready' ||
     status.piUndervoltage ||
-    status.escFirmwareUpdate.recoveryRequired
+    needsEscRecovery(status.escFirmwareUpdate)
     ? 'attention'
     : 'healthy';
 };

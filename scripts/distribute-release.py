@@ -14,7 +14,7 @@ simply be re-run.
 Reads TAG, RELEASE_NOTES, BUILD_NUMBER and PRERELEASE (the GitHub release's
 pre-release flag) from the environment, plus
 GOOGLE_PLAY_SERVICE_ACCOUNT_JSON for `play` and APPLE_API_KEY,
-APPLE_API_ISSUER and APPLE_API_KEY_P8 for `testflight`.
+APPLE_API_ISSUER and APPLE_API_KEY_P8 for `testflight` and `app-store`.
 """
 
 from __future__ import annotations
@@ -241,7 +241,10 @@ def wait_for_build(api: AppStoreConnect, app_id: str, version: str, build_number
     raise RuntimeError(f"Build {version} ({build_number}) did not finish processing in time")
 
 
-def testflight(tag: str, notes: str, build_number: str) -> None:
+def apple(store: str, tag: str, notes: str, build_number: str) -> None:
+    if store == "app-store" and not is_stable(tag):
+        print(f"Skipping App Review for pre-release {tag}", flush=True)
+        return
     api = AppStoreConnect(
         os.environ["APPLE_API_KEY"], os.environ["APPLE_API_ISSUER"], os.environ["APPLE_API_KEY_P8"]
     )
@@ -253,6 +256,16 @@ def testflight(tag: str, notes: str, build_number: str) -> None:
 
     build = wait_for_build(api, app_id, store_version(tag), build_number)
     build_ref = {"type": "builds", "id": build["id"]}
+
+    if store == "app-store":
+        submit_to_app_store(
+            api,
+            app_id,
+            store_version(tag),
+            build_ref,
+            release_notes(notes, tag, APP_STORE_NOTES_LIMIT),
+        )
+        return
 
     whats_new = release_notes(notes, tag, TESTFLIGHT_NOTES_LIMIT)
     localization_id = next(
@@ -294,7 +307,11 @@ def testflight(tag: str, notes: str, build_number: str) -> None:
         # Internal groups with access to all builds already have it.
         if attributes.get("isInternalGroup") and attributes.get("hasAccessToAllBuilds"):
             continue
-        api.call("POST", f"/betaGroups/{group['id']}/relationships/builds", {"data": [build_ref]})
+        api.call(
+            "POST",
+            f"/builds/{build['id']}/relationships/betaGroups",
+            {"data": [{"type": "betaGroups", "id": group["id"]}]},
+        )
         print(f"Added build to {attributes.get('name', group['id'])}", flush=True)
 
     external = any(not group["attributes"].get("isInternalGroup") for group in groups)
@@ -310,15 +327,6 @@ def testflight(tag: str, notes: str, build_number: str) -> None:
             },
         )
         print("Submitted build for external beta review", flush=True)
-
-    if is_stable(tag):
-        submit_to_app_store(
-            api,
-            app_id,
-            store_version(tag),
-            build_ref,
-            release_notes(notes, tag, APP_STORE_NOTES_LIMIT),
-        )
 
 
 def submit_to_app_store(
@@ -464,10 +472,13 @@ def resumable_submission(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("store", choices=("play", "testflight"))
+    parser.add_argument("store", choices=("play", "testflight", "app-store"))
     store = parser.parse_args().store
-    distribute = play if store == "play" else testflight
-    distribute(os.environ["TAG"], os.environ["RELEASE_NOTES"], os.environ["BUILD_NUMBER"])
+    args = (os.environ["TAG"], os.environ["RELEASE_NOTES"], os.environ["BUILD_NUMBER"])
+    if store == "play":
+        play(*args)
+    else:
+        apple(store, *args)
 
 
 if __name__ == "__main__":

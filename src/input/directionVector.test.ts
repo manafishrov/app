@@ -1,31 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { DirectionVector } from '@/stores/directionVector';
-
 import {
   computeDirectionVector,
   createDirectionVectorLoop,
   DIRECTION_VECTOR_SEND_INTERVAL_MS,
+  type DirectionVectorTransport,
   type DirectionVectorConfig,
 } from '@/input/directionVector';
 import { createTouchAxes, TouchAxis } from '@/input/touch';
 
-const INTERVALS_TO_ADVANCE = 3;
-const INITIAL_SEND_COUNT = 1;
-const SECOND_CALL_INDEX = 1;
-const EXPECTED_COALESCED_SEND_COUNT = 2;
 const TOUCH_DEFLECTION = 0.5;
-const resolverNotInitialized = (): never => {
-  throw new Error('Promise resolver was not initialized');
-};
-
-const createDeferred = (): { promise: Promise<void>; resolve: () => void } => {
-  let resolvePromise: () => void = resolverNotInitialized;
-  const promise = new Promise<void>((resolve) => {
-    resolvePromise = resolve;
-  });
-  return { promise, resolve: resolvePromise };
-};
+const STALE_MS = 200;
 const config: DirectionVectorConfig = {
   selectedGamepadId: null,
   gamepad: {},
@@ -57,111 +42,84 @@ const config: DirectionVectorConfig = {
   },
 };
 
-describe('createDirectionVectorLoop', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
+const boundConfig: DirectionVectorConfig = {
+  ...config,
+  keyboard: {
+    ...config.keyboard,
+    surgeForward: { key: 'KeyW', minValue: 0, maxValue: 1 },
+  },
+};
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('publishes input on a fixed timer instead of render frames', () => {
-    const send = vi.fn<(vector: DirectionVector) => Promise<void>>().mockResolvedValue();
-    const deactivate = vi.fn<() => Promise<void>>().mockResolvedValue();
-    const cleanup = createDirectionVectorLoop(
-      config,
-      { pressedKeys: new Set() },
-      { deactivate, send },
-    );
-
-    expect(send).toHaveBeenCalledTimes(1);
-    return vi
-      .advanceTimersByTimeAsync(DIRECTION_VECTOR_SEND_INTERVAL_MS)
-      .then(() => vi.advanceTimersByTimeAsync(DIRECTION_VECTOR_SEND_INTERVAL_MS))
-      .then(() => vi.advanceTimersByTimeAsync(DIRECTION_VECTOR_SEND_INTERVAL_MS))
-      .then(() => {
-        expect(send).toHaveBeenCalledTimes(INITIAL_SEND_COUNT + INTERVALS_TO_ADVANCE);
-        cleanup();
-        expect(deactivate).toHaveBeenCalledOnce();
-      });
-  });
-
-  it('stops publishing after cleanup', () => {
-    const send = vi.fn<(vector: DirectionVector) => Promise<void>>().mockResolvedValue();
-    const deactivate = vi.fn<() => Promise<void>>().mockResolvedValue();
-    const cleanup = createDirectionVectorLoop(
-      config,
-      { pressedKeys: new Set() },
-      { deactivate, send },
-    );
-    cleanup();
-    const callCount = send.mock.calls.length;
-
-    vi.advanceTimersByTime(DIRECTION_VECTOR_SEND_INTERVAL_MS * INTERVALS_TO_ADVANCE);
-
-    expect(send).toHaveBeenCalledTimes(callCount);
-  });
+beforeEach(() => {
+  vi.useFakeTimers();
 });
 
-describe('pending direction vector transport', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+// oxlint-disable-next-line max-statements -- one lost-reply sequence through saturation and release
+it('shares a deadline across pending sends and passes a release through a full queue', () => {
+  const keys = new Set(['KeyW']);
+  const start = Date.now();
+  const pending = new Promise<void>(() => {
+    // No IPC replies.
   });
+  const send = vi.fn<DirectionVectorTransport['send']>(() => pending);
+  const deactivate = vi.fn<DirectionVectorTransport['deactivate']>().mockResolvedValue();
+  const cleanup = createDirectionVectorLoop(
+    boundConfig,
+    { pressedKeys: keys },
+    { send, deactivate },
+  );
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  vi.advanceTimersByTime(STALE_MS);
+  const outstanding = send.mock.calls.length;
+  expect(outstanding).toBeGreaterThan(1);
+  expect(send.mock.calls.every(([vector, since]) => vector[0] === 1 && since === start)).toBe(true);
+  vi.advanceTimersByTime(STALE_MS);
+  expect(send).toHaveBeenCalledTimes(outstanding);
+  keys.clear();
+  vi.advanceTimersByTime(DIRECTION_VECTOR_SEND_INTERVAL_MS);
+  expect(send).toHaveBeenLastCalledWith([0, 0, 0, 0, 0, 0, 0, 0], start);
+  cleanup();
+  expect(deactivate).toHaveBeenCalledOnce();
+});
 
-  it('keeps only the latest vector while a transport call is pending', () => {
-    const firstSend = createDeferred();
-    const send = vi
-      .fn<(vector: DirectionVector) => Promise<void>>()
-      .mockReturnValueOnce(firstSend.promise)
-      .mockResolvedValue();
-    const pressedKeys = new Set<string>();
-    const boundConfig: DirectionVectorConfig = {
-      ...config,
-      keyboard: {
-        ...config.keyboard,
-        surgeForward: { key: 'KeyW', minValue: 0, maxValue: 1 },
-      },
-    };
-    const cleanup = createDirectionVectorLoop(
-      boundConfig,
-      { pressedKeys },
-      {
-        deactivate: vi.fn<() => Promise<void>>().mockResolvedValue(),
-        send,
-      },
-    );
-
-    pressedKeys.add('KeyW');
-    vi.advanceTimersByTime(DIRECTION_VECTOR_SEND_INTERVAL_MS * INTERVALS_TO_ADVANCE);
-    expect(send).toHaveBeenCalledOnce();
-    firstSend.resolve();
-
-    return vi.advanceTimersByTimeAsync(0).then(() => {
-      expect(send).toHaveBeenCalledTimes(EXPECTED_COALESCED_SEND_COUNT);
-      const secondCall = send.mock.calls[SECOND_CALL_INDEX];
-      if (!secondCall) {
-        throw new Error('Latest direction vector was not sent');
-      }
-      expect(secondCall[0][0]).toBe(1);
+it('samples changes during slow replies and renews only after a reply', () => {
+  const lag = 120;
+  const start = Date.now();
+  const axes = createTouchAxes();
+  const send = vi.fn<DirectionVectorTransport['send']>(
+    () =>
+      new Promise((resolve) => {
+        setTimeout(resolve, lag);
+      }),
+  );
+  const cleanup = createDirectionVectorLoop(
+    boundConfig,
+    { pressedKeys: new Set(), touchAxes: axes },
+    { send, deactivate: () => Promise.resolve() },
+  );
+  axes[TouchAxis.surge] = TOUCH_DEFLECTION;
+  vi.advanceTimersByTime(DIRECTION_VECTOR_SEND_INTERVAL_MS);
+  expect(send).toHaveBeenLastCalledWith(axes, start);
+  return vi
+    .advanceTimersByTimeAsync(STALE_MS)
+    .then(() => {
+      const last = send.mock.lastCall;
+      expect(last && last[1]).toBeGreaterThanOrEqual(start + lag);
       cleanup();
+      send.mockClear();
+      return vi.advanceTimersByTimeAsync(STALE_MS);
+    })
+    .then(() => {
+      expect(send).not.toHaveBeenCalled();
     });
-  });
 });
 
 describe('touch input', () => {
   it('adds on-screen controls to the bound inputs and clamps the sum', () => {
-    const boundConfig: DirectionVectorConfig = {
-      ...config,
-      keyboard: {
-        ...config.keyboard,
-        surgeForward: { key: 'KeyW', minValue: 0, maxValue: 1 },
-      },
-    };
     const touchAxes = createTouchAxes();
     touchAxes[TouchAxis.surge] = TOUCH_DEFLECTION;
     touchAxes[TouchAxis.yaw] = -TOUCH_DEFLECTION;
