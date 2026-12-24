@@ -325,8 +325,8 @@ where
   true
 }
 
-/// Android sends traffic over Wi-Fi rather than an ethernet link without
-/// internet, so ask the native side to route the app over the tether that
+/// Android sends traffic over a network with internet rather than the ROV's, so
+/// ask the native side to route the app over the tether or Wi-Fi network that
 /// reaches the ROV.
 #[cfg(mobile)]
 async fn route_to_rov(app: &AppHandle, address: &str) {

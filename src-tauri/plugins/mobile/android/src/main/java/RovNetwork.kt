@@ -11,14 +11,14 @@ import android.net.NetworkRequest
 import java.net.InetAddress
 
 /**
- * Android never makes an ethernet link without internet the default network,
- * so with Wi-Fi or mobile data up, traffic to the ROV would leave over those.
- * While a USB-C ethernet network whose subnet contains the ROV address is
- * connected, bind the whole app (Rust sockets and the WebView) to it.
+ * Android prefers networks with internet, so with mobile data or another Wi-Fi
+ * network up, traffic to the ROV would leave over those. While a USB-C ethernet
+ * or Wi-Fi network whose subnet contains the ROV address is connected, bind the
+ * whole app (Rust sockets and the WebView) to it.
  */
 internal class RovNetwork(context: Context) {
   private val connectivity = context.getSystemService(ConnectivityManager::class.java)
-  private val ethernetLinks = mutableMapOf<Network, LinkProperties>()
+  private val links = mutableMapOf<Network, LinkProperties>()
   private var rovAddress: InetAddress? = null
   private var boundNetwork: Network? = null
   private var callback: ConnectivityManager.NetworkCallback? = null
@@ -38,7 +38,7 @@ internal class RovNetwork(context: Context) {
   fun release() {
     callback?.let { connectivity.unregisterNetworkCallback(it) }
     callback = null
-    ethernetLinks.clear()
+    links.clear()
     updateBinding()
   }
 
@@ -46,20 +46,21 @@ internal class RovNetwork(context: Context) {
     val request =
       NetworkRequest.Builder()
         .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
+        .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
         .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
         .build()
     val networkCallback =
       object : ConnectivityManager.NetworkCallback() {
         override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) {
           synchronized(this@RovNetwork) {
-            ethernetLinks[network] = properties
+            links[network] = properties
             updateBinding()
           }
         }
 
         override fun onLost(network: Network) {
           synchronized(this@RovNetwork) {
-            ethernetLinks.remove(network)
+            links.remove(network)
             updateBinding()
           }
         }
@@ -70,19 +71,26 @@ internal class RovNetwork(context: Context) {
 
   private fun updateBinding() {
     val address = rovAddress
-    val target =
-      address?.let {
-        ethernetLinks.entries
-          .firstOrNull { (_, properties) ->
+    val candidates =
+      if (address == null) emptySet()
+      else
+        links
+          .filterValues { properties ->
             properties.linkAddresses.any { link -> link.contains(address) }
           }
-          ?.key
-      }
+          .keys
+    // Prefer the tether, in case an unrelated Wi-Fi network uses the same subnet.
+    val target = candidates.firstOrNull(::isEthernet) ?: candidates.firstOrNull()
     if (target != boundNetwork) {
       connectivity.bindProcessToNetwork(target)
       boundNetwork = target
     }
   }
+
+  private fun isEthernet(network: Network): Boolean =
+    connectivity
+      .getNetworkCapabilities(network)
+      ?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
 }
 
 private fun LinkAddress.contains(address: InetAddress): Boolean {
