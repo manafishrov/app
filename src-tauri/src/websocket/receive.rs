@@ -27,6 +27,11 @@ pub fn handle_config(app: &AppHandle, payload: &ConfigResponse) -> Option<Messag
   None
 }
 
+pub fn handle_esc_scan(app: &AppHandle, payload: &serde_json::Value) -> Option<Message> {
+  emit_event(app, "esc_scan", payload);
+  None
+}
+
 /// Reads `firmwareVersion` from a config message that didn't match `RovConfig`,
 /// so the app can still tell which firmware it is talking to when the config
 /// format differs between versions.

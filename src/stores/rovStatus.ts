@@ -42,6 +42,8 @@ type EscFirmwareUpdate = {
   targetVersion: string | null;
   error: string | null;
   recoveryRequired: boolean;
+  /** Older ROV firmware cannot tell which board an ESC is, and flashes them all. */
+  canScan?: boolean | undefined;
 };
 
 // A transaction is still talking to the ESCs or waiting for their telemetry.

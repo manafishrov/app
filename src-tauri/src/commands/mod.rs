@@ -36,7 +36,7 @@ pub use recording::{append_recording_chunk, save_recording};
 pub use recording::{describe_video_directory, pick_video_directory};
 pub use rov::{
   cancel_thruster_test, confirm_rov_config, flash_esc_firmware, flash_mcu_firmware,
-  import_rov_config, request_rov_config, set_rov_config, start_thruster_test,
+  import_rov_config, request_rov_config, scan_escs, set_rov_config, start_thruster_test,
 };
 
 pub mod capabilities;
