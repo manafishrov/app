@@ -182,8 +182,8 @@ class MobilePlugin: Plugin {
     invoke.resolve()
   }
 
-  // iOS routes a directly connected subnet over its own interface, so the
-  // ethernet tether needs no binding.
+  // iOS routes a directly connected subnet over its own interface, so neither
+  // the ethernet tether nor Wi-Fi needs binding.
   @objc public func setRovAddress(_ invoke: Invoke) throws {
     invoke.resolve()
   }
