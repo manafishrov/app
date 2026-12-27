@@ -9,7 +9,7 @@ import { setupFirmwareDownloadListener, setupFirmwareFlashListener } from '@/tau
 import { setupToastListener } from '@/tauri/toast';
 
 export { flashMcuFirmware } from '@/tauri/mcuFirmware';
-export { flashEscFirmware, scanEscs } from '@/tauri/escFirmware';
+export { flashEscFirmware, flashEscs, scanEscs } from '@/tauri/escFirmware';
 export { getConfig, setConfig, stageConfig } from '@/tauri/config';
 export { setDesiredDepth } from '@/tauri/desiredDepth';
 export { initializeVideoDirectory, recoverTempRecordings, saveRecording } from '@/tauri/recording';

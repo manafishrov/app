@@ -48,7 +48,10 @@ pub enum WebsocketMessage {
   ShowToast(Toast),
   LogMessage(LogEntry),
   FlashMcuFirmware(McuBoard),
-  FlashEscFirmware(Option<EscSelection>),
+  /// Flashes every ESC, on ROV firmware that cannot select them.
+  FlashEscFirmware,
+  /// Has its own type because such firmware would flash every ESC instead.
+  FlashEscs(EscSelection),
   ScanEscs,
   EscScan(serde_json::Value),
 }
@@ -81,8 +84,8 @@ mod tests {
       chosen_by_hand: vec![5],
     };
     assert_eq!(
-      serde_json::to_value(WebsocketMessage::FlashEscFirmware(Some(selection))).expect("serialize"),
-      serde_json::json!({"type": "flashEscFirmware", "payload": {
+      serde_json::to_value(WebsocketMessage::FlashEscs(selection)).expect("serialize"),
+      serde_json::json!({"type": "flashEscs", "payload": {
         "images": [null, null, null, null, "am32/BOARD", null, null, null],
         "chosenByHand": [5],
       }})
@@ -90,6 +93,10 @@ mod tests {
     assert_eq!(
       serde_json::to_value(WebsocketMessage::ScanEscs).expect("serialize"),
       serde_json::json!({"type": "scanEscs"})
+    );
+    assert_eq!(
+      serde_json::to_value(WebsocketMessage::FlashEscFirmware).expect("serialize"),
+      serde_json::json!({"type": "flashEscFirmware"})
     );
   }
 

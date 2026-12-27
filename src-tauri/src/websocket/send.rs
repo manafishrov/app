@@ -216,10 +216,17 @@ pub async fn handle_flash_mcu_firmware(
 /// Returns an error if the websocket send channel is unavailable.
 pub async fn handle_flash_esc_firmware(
   state: &State<'_, MessageSendChannelState>,
-  payload: Option<EscSelection>,
 ) -> Result<(), String> {
-  send_message_and_wait(&state.tx, WebsocketMessage::FlashEscFirmware(payload), "FlashEscFirmware")
-    .await
+  send_message_and_wait(&state.tx, WebsocketMessage::FlashEscFirmware, "FlashEscFirmware").await
+}
+
+/// # Errors
+/// Returns an error if the websocket send channel is unavailable.
+pub async fn handle_flash_escs(
+  state: &State<'_, MessageSendChannelState>,
+  payload: EscSelection,
+) -> Result<(), String> {
+  send_message_and_wait(&state.tx, WebsocketMessage::FlashEscs(payload), "FlashEscs").await
 }
 
 /// # Errors

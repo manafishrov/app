@@ -3,9 +3,11 @@ import { createListener, invokeCommand } from '@/tauri/core';
 
 const EVENT = 'esc_scan';
 
-/** Without a selection, ROV firmware that cannot scan flashes every ESC. */
-export const flashEscFirmware = (selection: EscSelection | null = null): Promise<void> =>
-  invokeCommand<undefined>('flash_esc_firmware', { payload: selection });
+/** Flashes every ESC, on ROV firmware that cannot scan. */
+export const flashEscFirmware = (): Promise<void> => invokeCommand<undefined>('flash_esc_firmware');
+
+export const flashEscs = (selection: EscSelection): Promise<void> =>
+  invokeCommand<undefined>('flash_escs', { payload: selection });
 
 export const scanEscs = (): Promise<void> => invokeCommand<undefined>('scan_escs');
 

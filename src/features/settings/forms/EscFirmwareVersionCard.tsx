@@ -14,7 +14,7 @@ import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { ConfirmUpdateButton } from '@/features/update/ConfirmUpdateButton';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
-import { escChoices, escScan, setEscChoice, setEscScan, type EscSelection } from '@/stores/escScan';
+import { escChoices, escScan, setEscChoice, setEscScan } from '@/stores/escScan';
 import {
   isEscFirmwareUpdateRunning,
   needsEscRecovery,
@@ -22,7 +22,7 @@ import {
   type EscFirmwareUpdate,
   type EscFirmwareVersions,
 } from '@/stores/rovStatus';
-import { flashEscFirmware, scanEscs } from '@/tauri';
+import { flashEscFirmware, flashEscs, scanEscs } from '@/tauri';
 
 import { EscBoardList } from './EscBoardList';
 import { escRows, toSelection, type EscRow } from './escBoards';
@@ -85,11 +85,10 @@ const getEscFirmwareVersionStatus = (): string => {
     : m.general_rov_settings_esc_firmware_version_status_all();
 };
 
-const handleFlashEscFirmware = (selection: EscSelection | null): Promise<void> =>
-  flashEscFirmware(selection).catch((error: unknown): never => {
-    logError('Failed to flash ESC firmware:', error);
-    throw error;
-  });
+const logFlashError = (error: unknown): never => {
+  logError('Failed to flash ESC firmware:', error);
+  throw error;
+};
 
 /** For ROV firmware that cannot tell boards apart. */
 const EscFirmwareFlashAction: Component = () => (
@@ -105,7 +104,7 @@ const EscFirmwareFlashAction: Component = () => (
       description={<p>{m.general_rov_settings_esc_firmware_flash_confirm_description()}</p>}
       pendingDescription={m.general_rov_settings_esc_firmware_flash_pending()}
       disabled={isEscFirmwareUpdateRunning(rovStatusStore.escFirmwareUpdate)}
-      onConfirm={() => handleFlashEscFirmware(null)}
+      onConfirm={() => flashEscFirmware().catch(logFlashError)}
     />
   </span>
 );
@@ -175,12 +174,13 @@ const EscFirmwareStatus: Component = () => (
 
 const handleFlashSelectedEscs = (): Promise<void> => {
   const scan = escScan();
-  // What was found is out of date once the flash starts.
-  return scan
-    ? handleFlashEscFirmware(toSelection(scan, escChoices())).then(() => {
-        setEscScan(null);
-      })
-    : Promise.resolve();
+  if (!scan) {
+    return Promise.resolve();
+  }
+  return flashEscs(toSelection(scan, escChoices())).then(() => {
+    // What was found is out of date once the flash starts.
+    setEscScan(null);
+  }, logFlashError);
 };
 
 const isUpdateRunning = (): boolean => isEscFirmwareUpdateRunning(rovStatusStore.escFirmwareUpdate);

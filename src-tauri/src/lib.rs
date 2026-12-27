@@ -37,11 +37,11 @@ use std::sync::Arc;
 use commands::firmware::FlashControl;
 use commands::{
   append_recording_chunk, cancel_thruster_test, close_splashscreen, confirm_rov_config,
-  deactivate_direction_vector, flash_esc_firmware, flash_mcu_firmware, gamepad_vibrate, get_config,
-  import_custom_action_source, import_rov_config, initialize_log_listener, open_text_file,
-  receive_photos, request_capability, request_rov_config, save_csv, save_recording, save_text_file,
-  scan_escs, send_direction_vector, set_config, set_rov_config, stage_config, start_gamepad_stream,
-  start_thruster_test,
+  deactivate_direction_vector, flash_esc_firmware, flash_escs, flash_mcu_firmware, gamepad_vibrate,
+  get_config, import_custom_action_source, import_rov_config, initialize_log_listener,
+  open_text_file, receive_photos, request_capability, request_rov_config, save_csv, save_recording,
+  save_text_file, scan_escs, send_direction_vector, set_config, set_rov_config, stage_config,
+  start_gamepad_stream, start_thruster_test,
 };
 use commands::{
   cancel_detection_model_download, delete_detection_model, download_detection_model,
@@ -392,6 +392,7 @@ pub fn run() -> tauri::Result<()> {
       append_recording_chunk,
       flash_mcu_firmware,
       flash_esc_firmware,
+      flash_escs,
       scan_escs,
       #[cfg(desktop)]
       list_firmware_releases,

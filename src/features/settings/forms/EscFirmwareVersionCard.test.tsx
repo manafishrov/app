@@ -9,11 +9,12 @@ import { applyRovStatusFields, type EscFirmwareUpdate } from '@/stores/rovStatus
 import { escRows } from './escBoards';
 import { EscFirmwareVersionCard } from './EscFirmwareVersionCard';
 
-const { flashEscFirmware, scanEscs } = vi.hoisted(() => ({
+const { flashEscFirmware, flashEscs, scanEscs } = vi.hoisted(() => ({
   flashEscFirmware: vi.fn(() => Promise.resolve()),
+  flashEscs: vi.fn(() => Promise.resolve()),
   scanEscs: vi.fn(() => Promise.resolve()),
 }));
-vi.mock('@/tauri', () => ({ flashEscFirmware, scanEscs }));
+vi.mock('@/tauri', () => ({ flashEscFirmware, flashEscs, scanEscs }));
 vi.mock('@/lib/log', () => ({ logError: vi.fn() }));
 
 const failure: EscFirmwareUpdate = {
@@ -156,10 +157,11 @@ it('flashes only the selected boards after a confirmation', () => {
   applyRovStatusFields({ escFirmwareUpdate: idle });
   setEscScan(scan);
   buttonNamed(flashSelected).click();
-  expect(flashEscFirmware).not.toHaveBeenCalled();
+  expect(flashEscs).not.toHaveBeenCalled();
   return vi.waitFor(confirmButton).then((button) => {
     button.click();
-    expect(flashEscFirmware).toHaveBeenCalledWith({
+    expect(flashEscFirmware).not.toHaveBeenCalled();
+    expect(flashEscs).toHaveBeenCalledWith({
       images: [am60.id, am60.id, am60.id, am60.id, null, null, null, null],
       chosenByHand: [],
     });
