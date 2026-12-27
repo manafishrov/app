@@ -1,6 +1,7 @@
 import type { Component } from 'solid-js';
 
 import { Badge } from '@manafishrov/ui/badge';
+import { Button } from '@manafishrov/ui/button';
 import { Checkbox, CheckboxControl, CheckboxIndicator } from '@manafishrov/ui/checkbox';
 
 import type { EscChoice } from '@/stores/escScan';
@@ -8,7 +9,7 @@ import type { EscChoice } from '@/stores/escScan';
 import * as m from '@/paraglide/messages';
 import { rovStatusStore } from '@/stores/rovStatus';
 
-import { formatEscs, imageLabel, type EscRow } from './escBoards';
+import { canSeparate, formatEscs, imageLabel, type EscRow } from './escBoards';
 import { EscImagePicker } from './EscImagePicker';
 import { CAUTION_CLASS, EscTestedBadge } from './EscTestedBadge';
 
@@ -28,7 +29,10 @@ const rowName = (row: EscRow): string => {
 };
 
 const rowTitle = (row: EscRow): string =>
-  m.general_rov_settings_esc_firmware_board_title({ board: row.board, name: rowName(row) });
+  m.general_rov_settings_esc_firmware_board_title({
+    escs: formatEscs(row.escs),
+    name: rowName(row),
+  });
 
 /** The version all these ESCs report, if they do. */
 const installedVersion = (row: EscRow): string | null => {
@@ -39,27 +43,26 @@ const installedVersion = (row: EscRow): string | null => {
   return versions.every((version) => version === first) ? first : null;
 };
 
-const missingImageHint = (row: EscRow, escs: string): string => {
+const missingImageHint = (row: EscRow): string => {
   if (row.state === 'absent') {
-    return m.general_rov_settings_esc_firmware_board_absent_hint({ escs });
+    return m.general_rov_settings_esc_firmware_board_absent_hint();
   }
   if (isUnsupported(row)) {
-    return m.general_rov_settings_esc_firmware_board_unsupported_hint({ escs });
+    return m.general_rov_settings_esc_firmware_board_unsupported_hint();
   }
   return row.reported === null
-    ? m.general_rov_settings_esc_firmware_board_not_detected_hint({ escs })
-    : m.general_rov_settings_esc_firmware_board_unknown_hint({ escs, reported: row.reported });
+    ? m.general_rov_settings_esc_firmware_board_not_detected_hint()
+    : m.general_rov_settings_esc_firmware_board_unknown_hint({ reported: row.reported });
 };
 
 const rowHint = (row: EscRow, version: string): string => {
-  const escs = formatEscs(row.escs);
   if (!row.image) {
-    return missingImageHint(row, escs);
+    return missingImageHint(row);
   }
   const installed = installedVersion(row);
   return installed === null
-    ? m.general_rov_settings_esc_firmware_board_installs({ escs, version })
-    : m.general_rov_settings_esc_firmware_board_updates({ escs, installed, version });
+    ? m.general_rov_settings_esc_firmware_board_installs({ version })
+    : m.general_rov_settings_esc_firmware_board_updates({ installed, version });
 };
 
 const EscRowBadge: Component<{ row: EscRow }> = (props) => (
@@ -115,6 +118,20 @@ const EscBoardRow: Component<EscRowProps> = (props) => (
             props.onChoice({ image, selected: true });
           }}
         />
+      </Show>
+      <Show when={canSeparate(props.row)}>
+        <Button
+          type='button'
+          variant='link'
+          size='sm'
+          class='w-fit px-0'
+          disabled={props.disabled}
+          onClick={() => {
+            props.onChoice({ separate: true });
+          }}
+        >
+          {m.general_rov_settings_esc_firmware_choose_separately()}
+        </Button>
       </Show>
     </div>
   </li>

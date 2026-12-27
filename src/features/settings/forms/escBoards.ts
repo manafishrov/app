@@ -7,13 +7,14 @@ import type {
   EscSelection,
 } from '@/stores/escScan';
 
-const ESCS_PER_BOARD = 4;
+// Most ROVs have 4-in-1 boards. An ESC cannot say which others share its board, so single
+// ESCs are grouped too, until the operator separates them.
+const ESCS_PER_GROUP = 4;
 const MIN_RANGE_LENGTH = 3;
 
-/** ESCs of one 4-in-1 board that are the same, and so get the same firmware. */
+/** ESCs of one group that are the same, and so get the same firmware. */
 export type EscRow = {
   key: string;
-  board: number;
   escs: number[];
   state: EscBoard['state'];
   /** What the ESCs call themselves, even if there is no firmware by that name. */
@@ -32,15 +33,15 @@ export type EscRow = {
 const findImage = (scan: EscScan, id?: string | null): EscImage | null =>
   scan.images.find((image) => image.id === id) ?? null;
 
-const boardOf = (esc: EscBoard): number => Math.ceil(esc.esc / ESCS_PER_BOARD);
+const groupOf = (esc: EscBoard): number => Math.ceil(esc.esc / ESCS_PER_GROUP);
 
-/** Images that fit the chip. What the rest of the board uses comes first, then tested ones. */
+/** Images that fit the chip. What the rest of the group uses comes first, then tested ones. */
 const optionsFor = (scan: EscScan, esc: EscBoard): EscImage[] => {
   if (esc.layout === null || (esc.image !== null && !esc.chosenByHand)) {
     return [];
   }
   const neighbours = new Set(
-    scan.escs.filter((other) => boardOf(other) === boardOf(esc)).map((other) => other.image),
+    scan.escs.filter((other) => groupOf(other) === groupOf(esc)).map((other) => other.image),
   );
   const fitting = scan.images.filter((image) => image.layout === esc.layout);
   const first = fitting.filter((image) => neighbours.has(image.id));
@@ -56,7 +57,6 @@ const toRow = (scan: EscScan, esc: EscBoard, choice: EscChoice): Omit<EscRow, 'k
   const image = findImage(scan, choice.image) ?? findImage(scan, esc.image);
   const unverified = image !== null && image.id !== esc.image;
   return {
-    board: boardOf(esc),
     escs: [],
     state: esc.state,
     reported: esc.board,
@@ -69,19 +69,24 @@ const toRow = (scan: EscScan, esc: EscBoard, choice: EscChoice): Omit<EscRow, 'k
   };
 };
 
-/** One row for each 4-in-1 board, or more if its ESCs differ. */
+/** One row for each group of four, more if its ESCs differ, or one for each ESC. */
 export const escRows = (scan: EscScan, choices: EscChoices): EscRow[] => {
   const rows = new Map<string, EscRow>();
   for (const esc of scan.escs) {
-    const key = [boardOf(esc), esc.state, esc.layout, esc.image, esc.board, esc.chosenByHand].join(
-      '|',
-    );
-    const row = rows.get(key) ?? { key, ...toRow(scan, esc, choices[key] ?? {}) };
+    const { state, layout, image, board, chosenByHand } = esc;
+    const shared = [groupOf(esc), state, layout, image, board, chosenByHand].join('|');
+    const together = choices[shared] ?? {};
+    const key = together.separate === true ? `${shared}|${esc.esc}` : shared;
+    const row = rows.get(key) ?? { key, ...toRow(scan, esc, { ...together, ...choices[key] }) };
     row.escs.push(esc.esc);
     rows.set(key, row);
   }
   return [...rows.values()];
 };
+
+/** Whether the ESCs of a row can be flashed, but only all the same for now. */
+export const canSeparate = (row: EscRow): boolean =>
+  row.escs.length > 1 && (row.image !== null || row.options.length > 0);
 
 export const toSelection = (scan: EscScan, choices: EscChoices): EscSelection => {
   const images: EscSelection['images'] = scan.escs.map(() => null);

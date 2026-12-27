@@ -148,9 +148,18 @@ const confirmButton = (): HTMLButtonElement => {
 it('shows a row for each board, with a menu only for the one that is not detected', () => {
   applyRovStatusFields({ escFirmwareUpdate: idle });
   setEscScan(scan);
-  expect(host.textContent).toContain('Board 1 · Skystars AM60 V2');
-  expect(host.textContent).toContain('Board 2 · Not detected');
+  expect(host.textContent).toContain('ESC 1–4 · Skystars AM60 V2');
+  expect(host.textContent).toContain('ESC 5–8 · Not detected');
   expect(host.querySelectorAll('input[role="combobox"]')).toHaveLength(1);
+});
+
+it('separates a row into single ESCs', () => {
+  applyRovStatusFields({ escFirmwareUpdate: idle });
+  setEscScan(scan);
+  buttonNamed(m.general_rov_settings_esc_firmware_choose_separately()).click();
+  expect(host.textContent).toContain('ESC 1 · Skystars AM60 V2');
+  expect(host.textContent).toContain('ESC 5–8 · Not detected');
+  expect(host.querySelectorAll('li')).toHaveLength(ESCS_PER_BOARD + 1);
 });
 
 it('flashes only the selected boards after a confirmation', () => {
@@ -167,7 +176,7 @@ it('flashes only the selected boards after a confirmation', () => {
       chosenByHand: [],
     });
     return vi.waitFor(() => {
-      expect(host.textContent).not.toContain('Board 1');
+      expect(host.textContent).not.toContain('Skystars AM60 V2');
     });
   });
 });

@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 
 import type { EscBoard, EscImage, EscScan } from '@/stores/escScan';
 
-import { escRows, formatEscs, toSelection, type EscRow } from './escBoards';
+import { canSeparate, escRows, formatEscs, toSelection, type EscRow } from './escBoards';
 
 const image = (board: string, tested = false, layout = 'am32:27648'): EscImage => ({
   id: `am32/${board}`,
@@ -45,12 +45,12 @@ const rowAt = (scan: EscScan, index: number): EscRow => {
   return row;
 };
 
-it('shows one row for each 4-in-1 board and selects tested ones', () => {
+it('shows one row for each group of four and selects tested ones', () => {
   const scan = scanOf();
   const rows = escRows(scan, {});
-  expect(rows.map((row) => [row.board, row.escs, row.selected, row.options])).toEqual([
-    [1, [1, 2, 3, 4], true, []],
-    [2, [5, 6, 7, 8], true, []],
+  expect(rows.map((row) => [row.escs, row.selected, row.options])).toEqual([
+    [[1, 2, 3, 4], true, []],
+    [[5, 6, 7, 8], true, []],
   ]);
   expect(toSelection(scan, {})).toEqual({
     images: Array.from({ length: 8 }, () => AM60.id),
@@ -102,6 +102,26 @@ it('never selects ESCs that cannot be flashed', () => {
     ['detected', true, 0],
   ]);
   expect(toSelection(scan, {}).images.slice(0, 5)).toEqual([null, null, null, null, null]);
+});
+
+it('gives separated ESCs their own firmware, starting from what their row had', () => {
+  const scan = scanOf({}, {}, {}, {}, unnamed, unnamed, unnamed, unnamed);
+  const { key } = rowAt(scan, 1);
+  const separated = { [key]: { image: F60.id, selected: true, separate: true } };
+  const rows = escRows(scan, separated);
+  expect(rows.map((row) => row.escs)).toEqual([[1, 2, 3, 4], [5], [6], [7], [8]]);
+  expect(rows.map((row) => canSeparate(row))).toEqual([true, false, false, false, false]);
+
+  const [, fifth, sixth] = rows.map((row) => row.key);
+  const choices = {
+    ...separated,
+    [String(fifth)]: { image: SPEEDY.id },
+    [String(sixth)]: { selected: false },
+  };
+  expect(toSelection(scan, choices)).toMatchObject({
+    images: [AM60.id, AM60.id, AM60.id, AM60.id, SPEEDY.id, null, F60.id, F60.id],
+    chosenByHand: [5, 7, 8],
+  });
 });
 
 it('formats ESC numbers', () => {

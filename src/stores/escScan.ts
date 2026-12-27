@@ -35,7 +35,7 @@ export type EscSelection = {
 };
 
 /** What the operator changed about a row of ESCs. */
-export type EscChoice = { selected?: boolean; image?: string };
+export type EscChoice = { selected?: boolean; image?: string; separate?: boolean };
 export type EscChoices = Partial<Record<string, EscChoice>>;
 
 const [escScan, setEscScanInternal] = createSignal<EscScan | null>(null);
