@@ -22,12 +22,13 @@ pub struct ConfigResponse {
   pub config: RovConfig,
 }
 
-/// The image to flash to each ESC. ESCs in `chosen_by_hand`, counted from 1, could not say
-/// which board they are, so the user did.
+/// The image to flash to each ESC, and what each ESC called itself when the user decided.
+/// ESCs in `chosen_by_hand`, counted from 1, could not say which board they are, so the user did.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct EscSelection {
   pub images: [Option<String>; 8],
+  pub reported: [Option<String>; 8],
   pub chosen_by_hand: Vec<u8>,
 }
 
@@ -81,12 +82,14 @@ mod tests {
     images[4] = Some("am32/BOARD".to_string());
     let selection = EscSelection {
       images,
+      reported: [const { None }; 8],
       chosen_by_hand: vec![5],
     };
     assert_eq!(
       serde_json::to_value(WebsocketMessage::FlashEscs(selection)).expect("serialize"),
       serde_json::json!({"type": "flashEscs", "payload": {
         "images": [null, null, null, null, "am32/BOARD", null, null, null],
+        "reported": [null, null, null, null, null, null, null, null],
         "chosenByHand": [5],
       }})
     );

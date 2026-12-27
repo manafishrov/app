@@ -29,6 +29,8 @@ export type EscScan = {
 /** The image for each ESC, or `null` to leave it alone. */
 export type EscSelection = {
   images: (string | null)[];
+  /** What each ESC called itself when the operator decided. */
+  reported: (string | null)[];
   chosenByHand: number[];
 };
 

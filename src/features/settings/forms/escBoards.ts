@@ -96,7 +96,7 @@ export const toSelection = (scan: EscScan, choices: EscChoices): EscSelection =>
       }
     }
   }
-  return { images, chosenByHand };
+  return { images, reported: scan.escs.map((esc) => esc.board), chosenByHand };
 };
 
 /** "1–4", or "1, 2, 4" when some are missing. */

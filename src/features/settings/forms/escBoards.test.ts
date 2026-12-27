@@ -54,6 +54,7 @@ it('shows one row for each 4-in-1 board and selects tested ones', () => {
   ]);
   expect(toSelection(scan, {})).toEqual({
     images: Array.from({ length: 8 }, () => AM60.id),
+    reported: Array.from({ length: 8 }, () => AM60.board),
     chosenByHand: [],
   });
 });
@@ -68,6 +69,7 @@ it('lets the operator name a board that did not name itself', () => {
   const choices = { [second.key]: { image: F60.id, selected: true } };
   expect(toSelection(scan, choices)).toEqual({
     images: [AM60.id, AM60.id, AM60.id, AM60.id, F60.id, F60.id, F60.id, F60.id],
+    reported: ['AM60', 'AM60', 'AM60', 'AM60', null, null, null, null],
     chosenByHand: [5, 6, 7, 8],
   });
 });

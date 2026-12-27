@@ -163,6 +163,7 @@ it('flashes only the selected boards after a confirmation', () => {
     expect(flashEscFirmware).not.toHaveBeenCalled();
     expect(flashEscs).toHaveBeenCalledWith({
       images: [am60.id, am60.id, am60.id, am60.id, null, null, null, null],
+      reported: ['AM60', 'AM60', 'AM60', 'AM60', null, null, null, null],
       chosenByHand: [],
     });
     return vi.waitFor(() => {
