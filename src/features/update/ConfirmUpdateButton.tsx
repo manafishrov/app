@@ -25,6 +25,9 @@ type ConfirmUpdateButtonProps = {
   description: JSXElement;
   pendingDescription?: string | undefined;
   disabled?: boolean;
+  /** Blocks only the confirmation, until the operator has done what it asks. */
+  confirmDisabled?: boolean;
+  onOpen?: () => void;
   onConfirm: () => Promise<void> | void;
 };
 
@@ -53,11 +56,15 @@ type ConfirmUpdateAlertDialogProps = Omit<ConfirmUpdateButtonProps, 'onConfirm'>
 const ConfirmUpdateFooter: Component<{
   confirmLabel: string;
   isPending: boolean;
+  confirmDisabled: boolean;
   onConfirm: () => void;
 }> = (props) => (
   <AlertDialogFooter>
     <AlertDialogCancel disabled={props.isPending}>{m.common_cancel()}</AlertDialogCancel>
-    <AlertDialogAction disabled={props.isPending} onClick={props.onConfirm}>
+    <AlertDialogAction
+      disabled={props.isPending || props.confirmDisabled}
+      onClick={props.onConfirm}
+    >
       {props.confirmLabel}
     </AlertDialogAction>
   </AlertDialogFooter>
@@ -85,6 +92,7 @@ const ConfirmUpdateAlertDialog: Component<ConfirmUpdateAlertDialogProps> = (prop
           <ConfirmUpdateFooter
             confirmLabel={props.confirmLabel}
             isPending={props.isPending}
+            confirmDisabled={props.confirmDisabled ?? false}
             onConfirm={props.onConfirm}
           />
         </AlertDialogContent>
@@ -117,6 +125,9 @@ export const ConfirmUpdateButton: Component<ConfirmUpdateButtonProps> = (props) 
         type='button'
         disabled={props.disabled}
         onClick={(): void => {
+          if (props.onOpen) {
+            props.onOpen();
+          }
           setOpen(true);
         }}
       >

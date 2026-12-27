@@ -22,6 +22,16 @@ pub struct ConfigResponse {
   pub config: RovConfig,
 }
 
+/// The image to flash to each ESC, and what each ESC called itself when the user decided.
+/// ESCs in `chosen_by_hand`, counted from 1, could not say which board they are, so the user did.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct EscSelection {
+  pub images: [Option<String>; 8],
+  pub reported: [Option<String>; 8],
+  pub chosen_by_hand: Vec<u8>,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(tag = "type", content = "payload", rename_all = "camelCase")]
 pub enum WebsocketMessage {
@@ -39,12 +49,17 @@ pub enum WebsocketMessage {
   ShowToast(Toast),
   LogMessage(LogEntry),
   FlashMcuFirmware(McuBoard),
+  /// Flashes every ESC, on ROV firmware that cannot select them.
   FlashEscFirmware,
+  /// Has its own type because such firmware would flash every ESC instead.
+  FlashEscs(EscSelection),
+  ScanEscs,
+  EscScan(serde_json::Value),
 }
 
 #[cfg(test)]
 mod tests {
-  use super::WebsocketMessage;
+  use super::{EscSelection, WebsocketMessage};
 
   #[test]
   /// # Panics
@@ -55,6 +70,36 @@ mod tests {
       serde_json::to_value(WebsocketMessage::ConfirmConfig("mutation-1".to_string()))
         .expect("serialize"),
       serde_json::json!({"type": "confirmConfig", "payload": "mutation-1"})
+    );
+  }
+
+  #[test]
+  /// # Panics
+  ///
+  /// Panics if ESC messages do not serialize to the format the ROV reads.
+  fn esc_messages_match_the_firmware() {
+    let mut images = [const { None }; 8];
+    images[4] = Some("am32/BOARD".to_string());
+    let selection = EscSelection {
+      images,
+      reported: [const { None }; 8],
+      chosen_by_hand: vec![5],
+    };
+    assert_eq!(
+      serde_json::to_value(WebsocketMessage::FlashEscs(selection)).expect("serialize"),
+      serde_json::json!({"type": "flashEscs", "payload": {
+        "images": [null, null, null, null, "am32/BOARD", null, null, null],
+        "reported": [null, null, null, null, null, null, null, null],
+        "chosenByHand": [5],
+      }})
+    );
+    assert_eq!(
+      serde_json::to_value(WebsocketMessage::ScanEscs).expect("serialize"),
+      serde_json::json!({"type": "scanEscs"})
+    );
+    assert_eq!(
+      serde_json::to_value(WebsocketMessage::FlashEscFirmware).expect("serialize"),
+      serde_json::json!({"type": "flashEscFirmware"})
     );
   }
 

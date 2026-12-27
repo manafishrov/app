@@ -1,3 +1,4 @@
+import { Button } from '@manafishrov/ui/button';
 import {
   Card,
   CardAction,
@@ -13,6 +14,7 @@ import { SettingAnchor } from '@/features/settings/search/SettingAnchor';
 import { ConfirmUpdateButton } from '@/features/update/ConfirmUpdateButton';
 import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
+import { escChoices, escScan, setEscChoice, setEscScan } from '@/stores/escScan';
 import {
   isEscFirmwareUpdateRunning,
   needsEscRecovery,
@@ -20,7 +22,11 @@ import {
   type EscFirmwareUpdate,
   type EscFirmwareVersions,
 } from '@/stores/rovStatus';
-import { flashEscFirmware } from '@/tauri';
+import { flashEscFirmware, flashEscs, scanEscs } from '@/tauri';
+
+import { EscBoardList } from './EscBoardList';
+import { escRows, toSelection, type EscRow } from './escBoards';
+import { EscFlashSelectedAction } from './EscFlashSelectedAction';
 
 const getEscFirmwareVersions = (): EscFirmwareVersions =>
   rovStatusStore.deviceInfo.escFirmwareVersions;
@@ -42,13 +48,19 @@ const ESC_UPDATE_STATUS_MESSAGES: Partial<Record<EscFirmwareUpdate['stage'], () 
   unconfirmed: m.general_rov_settings_esc_firmware_status_unconfirmed,
 };
 
+// Firmware that can scan does so before the first upload, older firmware after it.
+const isProbing = (update: EscFirmwareUpdate): boolean =>
+  update.canScan === true
+    ? update.stage === 'preflight'
+    : update.stage === 'uploading' && update.progress === ESC_SCAN_PERCENT;
+
 const getEscFirmwareUpdateStatus = (): string | null => {
   const update = rovStatusStore.escFirmwareUpdate;
   if (needsEscRecovery(update)) {
     const guidance = m.general_rov_settings_esc_firmware_status_recovery();
     return update.error === null ? guidance : `${update.error} ${guidance}`;
   }
-  if (update.active && update.stage === 'uploading' && update.progress === ESC_SCAN_PERCENT) {
+  if (update.active && isProbing(update)) {
     return m.general_rov_settings_esc_firmware_status_scanning();
   }
   if (update.stage === 'failed') {
@@ -73,12 +85,12 @@ const getEscFirmwareVersionStatus = (): string => {
     : m.general_rov_settings_esc_firmware_version_status_all();
 };
 
-const handleFlashEscFirmware = (): Promise<void> =>
-  flashEscFirmware().catch((error: unknown): never => {
-    logError('Failed to flash ESC firmware:', error);
-    throw error;
-  });
+const logFlashError = (error: unknown): never => {
+  logError('Failed to flash ESC firmware:', error);
+  throw error;
+};
 
+/** For ROV firmware that cannot tell boards apart. */
 const EscFirmwareFlashAction: Component = () => (
   <span>
     <ConfirmUpdateButton
@@ -92,7 +104,7 @@ const EscFirmwareFlashAction: Component = () => (
       description={<p>{m.general_rov_settings_esc_firmware_flash_confirm_description()}</p>}
       pendingDescription={m.general_rov_settings_esc_firmware_flash_pending()}
       disabled={isEscFirmwareUpdateRunning(rovStatusStore.escFirmwareUpdate)}
-      onConfirm={handleFlashEscFirmware}
+      onConfirm={() => flashEscFirmware().catch(logFlashError)}
     />
   </span>
 );
@@ -125,31 +137,116 @@ const EscFirmwareVersionBadges: Component = () => (
   </Show>
 );
 
-export const EscFirmwareVersionCard: Component = () => (
-  <SettingAnchor id='firmware.esc'>
-    <Card class='my-8'>
-      <CardHeader>
-        <CardTitle>{m.general_rov_settings_esc_firmware_version_title()}</CardTitle>
-        <CardDescription>
-          {m.general_rov_settings_esc_firmware_version_description()}
-        </CardDescription>
-        <CardAction class='flex flex-wrap gap-2'>
-          <EscFirmwareFlashAction />
-        </CardAction>
-      </CardHeader>
-      <CardContent class='flex flex-col gap-4'>
-        <div class='flex flex-wrap items-center gap-3'>
-          <EscFirmwareVersionBadges />
-          <p class='text-sm text-muted-foreground'>{getEscFirmwareVersionStatus()}</p>
-          <Show when={rovStatusStore.escFirmwareUpdate.active}>
-            <p class='text-sm text-muted-foreground'>
-              {m.general_rov_settings_esc_firmware_flash_progress({
-                percent: rovStatusStore.escFirmwareUpdate.progress,
-              })}
-            </p>
-          </Show>
-        </div>
-      </CardContent>
-    </Card>
-  </SettingAnchor>
+const handleScanEscs = (): void => {
+  scanEscs().catch((error: unknown) => {
+    logError('Failed to check the ESCs:', error);
+  });
+};
+
+const EscCheckButton: Component<{ again: boolean }> = (props) => (
+  <Button
+    type='button'
+    variant={props.again ? 'outline' : 'default'}
+    disabled={isEscFirmwareUpdateRunning(rovStatusStore.escFirmwareUpdate)}
+    onClick={handleScanEscs}
+  >
+    {props.again
+      ? m.general_rov_settings_esc_firmware_check_again_button()
+      : m.general_rov_settings_esc_firmware_check_button()}
+  </Button>
 );
+
+const EscFirmwareStatus: Component = () => (
+  <div class='flex flex-wrap items-center gap-3'>
+    <EscFirmwareVersionBadges />
+    <p class='text-sm text-muted-foreground'>{getEscFirmwareVersionStatus()}</p>
+    <Show
+      when={rovStatusStore.escFirmwareUpdate.active && !isProbing(rovStatusStore.escFirmwareUpdate)}
+    >
+      <p class='text-sm text-muted-foreground'>
+        {m.general_rov_settings_esc_firmware_flash_progress({
+          percent: rovStatusStore.escFirmwareUpdate.progress,
+        })}
+      </p>
+    </Show>
+  </div>
+);
+
+const handleFlashSelectedEscs = (): Promise<void> => {
+  const scan = escScan();
+  if (!scan) {
+    return Promise.resolve();
+  }
+  return flashEscs(toSelection(scan, escChoices())).then(() => {
+    // What was found is out of date once the flash starts.
+    setEscScan(null);
+  }, logFlashError);
+};
+
+const isUpdateRunning = (): boolean => isEscFirmwareUpdateRunning(rovStatusStore.escFirmwareUpdate);
+
+const canScan = (): boolean => rovStatusStore.escFirmwareUpdate.canScan === true;
+
+const EscActions: Component<{ rows: EscRow[] }> = (props) => (
+  <Show when={canScan()} fallback={<EscFirmwareFlashAction />}>
+    <EscCheckButton again={escScan() !== null} />
+    <Show when={escScan()}>
+      <EscFlashSelectedAction
+        rows={props.rows}
+        disabled={isUpdateRunning()}
+        onFlash={handleFlashSelectedEscs}
+      />
+    </Show>
+  </Show>
+);
+
+const EscBoards: Component<{ rows: EscRow[] }> = (props) => (
+  <Show
+    when={escScan()}
+    fallback={
+      <p class='text-sm text-muted-foreground'>
+        {m.general_rov_settings_esc_firmware_check_hint()}
+      </p>
+    }
+  >
+    {(scan) => (
+      <EscBoardList
+        rows={props.rows}
+        version={scan().version}
+        disabled={isUpdateRunning()}
+        onChoice={(row, choice) => {
+          setEscChoice(row.key, choice);
+        }}
+      />
+    )}
+  </Show>
+);
+
+export const EscFirmwareVersionCard: Component = () => {
+  const rows = createMemo((): EscRow[] => {
+    const scan = escScan();
+    return scan ? escRows(scan, escChoices()) : [];
+  });
+
+  return (
+    <SettingAnchor id='firmware.esc'>
+      <Card class='my-8'>
+        <CardHeader>
+          <CardTitle>{m.general_rov_settings_esc_firmware_version_title()}</CardTitle>
+          <CardDescription>
+            {m.general_rov_settings_esc_firmware_version_description()}
+          </CardDescription>
+          <CardAction class='flex flex-wrap justify-end gap-2'>
+            <EscActions rows={rows()} />
+          </CardAction>
+        </CardHeader>
+        <CardContent class='flex flex-col gap-4'>
+          <EscFirmwareStatus />
+          <Show when={canScan()}>
+            <EscBoards rows={rows()} />
+          </Show>
+        </CardContent>
+      </Card>
+    </SettingAnchor>
+  );
+};

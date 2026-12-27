@@ -2,10 +2,11 @@ use tauri::{State, command};
 
 use crate::models::rov_config::{McuBoard, PartialRovConfig, ThrusterTest};
 use crate::websocket::client::MessageSendChannelState;
+use crate::websocket::message::EscSelection;
 use crate::websocket::send::{
   handle_cancel_thruster_test, handle_confirm_rov_config, handle_flash_esc_firmware,
-  handle_flash_mcu_firmware, handle_import_rov_config, handle_request_rov_config,
-  handle_set_rov_config, handle_start_thruster_test,
+  handle_flash_escs, handle_flash_mcu_firmware, handle_import_rov_config,
+  handle_request_rov_config, handle_scan_escs, handle_set_rov_config, handle_start_thruster_test,
 };
 
 #[command]
@@ -82,4 +83,21 @@ pub async fn flash_mcu_firmware(
 /// Returns an error if the websocket send channel is unavailable.
 pub async fn flash_esc_firmware(state: State<'_, MessageSendChannelState>) -> Result<(), String> {
   handle_flash_esc_firmware(&state).await
+}
+
+#[command]
+/// # Errors
+/// Returns an error if the websocket send channel is unavailable.
+pub async fn flash_escs(
+  state: State<'_, MessageSendChannelState>,
+  payload: EscSelection,
+) -> Result<(), String> {
+  handle_flash_escs(&state, payload).await
+}
+
+#[command]
+/// # Errors
+/// Returns an error if the websocket send channel is unavailable.
+pub async fn scan_escs(state: State<'_, MessageSendChannelState>) -> Result<(), String> {
+  handle_scan_escs(&state).await
 }

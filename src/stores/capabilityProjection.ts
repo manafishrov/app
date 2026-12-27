@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ReadingSample } from '@/stores/capabilityTypes';
 
 import { logInfo, logWarn } from '@/lib/log';
+import { setEscScan } from '@/stores/escScan';
 import {
   applyRovStatusFields,
   hasReceivedStatus,
@@ -95,6 +96,7 @@ const statusSchema = z.object({
     targetVersion: nullableString,
     error: nullableString,
     recoveryRequired: z.boolean(),
+    canScan: z.boolean().optional(),
   }),
 });
 
@@ -156,6 +158,7 @@ const projectStatus = (values: Record<string, unknown>): void => {
 
 export const resetBuiltinProjection = (): void => {
   resetReceivedStatus();
+  setEscScan(null);
   loggedHealth = '';
 };
 

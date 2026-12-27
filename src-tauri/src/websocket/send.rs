@@ -10,6 +10,7 @@ use crate::websocket::client::{
   DirectionVectorInput, DirectionVectorSendChannelState, MessageSendChannelState, OutboundMessage,
 };
 use crate::websocket::message::ConfigMutation;
+use crate::websocket::message::EscSelection;
 use crate::websocket::message::WebsocketMessage;
 
 const MESSAGE_QUEUE_TIMEOUT: Duration = Duration::from_secs(2);
@@ -217,6 +218,21 @@ pub async fn handle_flash_esc_firmware(
   state: &State<'_, MessageSendChannelState>,
 ) -> Result<(), String> {
   send_message_and_wait(&state.tx, WebsocketMessage::FlashEscFirmware, "FlashEscFirmware").await
+}
+
+/// # Errors
+/// Returns an error if the websocket send channel is unavailable.
+pub async fn handle_flash_escs(
+  state: &State<'_, MessageSendChannelState>,
+  payload: EscSelection,
+) -> Result<(), String> {
+  send_message_and_wait(&state.tx, WebsocketMessage::FlashEscs(payload), "FlashEscs").await
+}
+
+/// # Errors
+/// Returns an error if the websocket send channel is unavailable.
+pub async fn handle_scan_escs(state: &State<'_, MessageSendChannelState>) -> Result<(), String> {
+  send_message_and_wait(&state.tx, WebsocketMessage::ScanEscs, "ScanEscs").await
 }
 
 #[cfg(test)]
