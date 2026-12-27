@@ -76,6 +76,11 @@ export const McuFirmwareVersionCard: Component<{
               {(status) => <p class='text-sm text-muted-foreground'>{status()}</p>}
             </Show>
           </div>
+          <Show
+            when={!rovStatusStore.thrusterControlReady && !rovStatusStore.escFirmwareUpdate.active}
+          >
+            <p class='text-sm text-muted-foreground'>{m.general_rov_settings_mcu_recovery()}</p>
+          </Show>
         </CardContent>
       </Card>
     </SettingAnchor>

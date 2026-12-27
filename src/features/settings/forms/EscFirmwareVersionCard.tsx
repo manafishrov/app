@@ -15,6 +15,7 @@ import { logError } from '@/lib/log';
 import * as m from '@/paraglide/messages';
 import {
   isEscFirmwareUpdateRunning,
+  needsEscRecovery,
   rovStatusStore,
   type EscFirmwareUpdate,
   type EscFirmwareVersions,
@@ -34,6 +35,7 @@ const getCommonEscFirmwareVersion = (): string | null => {
 const hasReportedEscFirmwareVersion = (): boolean =>
   getEscFirmwareVersions().some((version) => version !== null);
 
+const ESC_SCAN_PERCENT = 10;
 const ESC_UPDATE_STATUS_MESSAGES: Partial<Record<EscFirmwareUpdate['stage'], () => string>> = {
   awaitingTelemetry: m.general_rov_settings_esc_firmware_status_confirming,
   versionMismatch: m.general_rov_settings_esc_firmware_status_version_mismatch,
@@ -42,17 +44,18 @@ const ESC_UPDATE_STATUS_MESSAGES: Partial<Record<EscFirmwareUpdate['stage'], () 
 
 const getEscFirmwareUpdateStatus = (): string | null => {
   const update = rovStatusStore.escFirmwareUpdate;
-  if (update.recoveryRequired) {
-    return m.general_rov_settings_esc_firmware_status_recovery();
+  if (needsEscRecovery(update)) {
+    const guidance = m.general_rov_settings_esc_firmware_status_recovery();
+    return update.error === null ? guidance : `${update.error} ${guidance}`;
   }
-  const statusMessage = ESC_UPDATE_STATUS_MESSAGES[update.stage];
-  if (statusMessage) {
-    return statusMessage();
+  if (update.active && update.stage === 'uploading' && update.progress === ESC_SCAN_PERCENT) {
+    return m.general_rov_settings_esc_firmware_status_scanning();
   }
-  if (update.stage === 'failed' && update.error !== null) {
+  if (update.stage === 'failed') {
     return update.error;
   }
-  return null;
+  const statusMessage = ESC_UPDATE_STATUS_MESSAGES[update.stage];
+  return statusMessage ? statusMessage() : null;
 };
 
 const getEscFirmwareVersionStatus = (): string => {
@@ -79,7 +82,11 @@ const handleFlashEscFirmware = (): Promise<void> =>
 const EscFirmwareFlashAction: Component = () => (
   <span>
     <ConfirmUpdateButton
-      buttonLabel={m.general_rov_settings_esc_firmware_flash_button()}
+      buttonLabel={
+        needsEscRecovery(rovStatusStore.escFirmwareUpdate)
+          ? m.general_rov_settings_esc_firmware_retry_button()
+          : m.general_rov_settings_esc_firmware_flash_button()
+      }
       confirmLabel={m.general_rov_settings_esc_firmware_flash_confirm_action()}
       title={m.general_rov_settings_esc_firmware_flash_confirm_title()}
       description={<p>{m.general_rov_settings_esc_firmware_flash_confirm_description()}</p>}

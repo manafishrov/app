@@ -24,8 +24,8 @@ pub use detection::{
 };
 #[cfg(desktop)]
 pub use firmware::{
-  cancel_flash, cleanup_firmware_cache, download_firmware_update, fetch_firmware_manifest,
-  list_firmware_releases, list_flash_drives, prepare_flash, signal_flash_image,
+  cancel_flash, cleanup_firmware_cache, fetch_firmware_manifest, flash_image,
+  list_firmware_releases, list_flash_drives,
 };
 pub use gamepad::{gamepad_vibrate, start_gamepad_stream};
 #[cfg(mobile)]

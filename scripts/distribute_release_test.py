@@ -154,6 +154,45 @@ class FakeAppStoreConnect:
         return {"data": {"id": "NEW"}}
 
 
+@patch.dict("os.environ", {
+    "PRERELEASE": "false",
+    "APPLE_API_KEY": "ID",
+    "APPLE_API_ISSUER": "ISSUER",
+    "APPLE_API_KEY_P8": "KEY",
+})
+class AppleDistributionTests(unittest.TestCase):
+    def setUp(self):
+        self.api = FakeAppStoreConnect({
+            "/apps?": [{"id": "APP", "attributes": {"primaryLocale": "en-GB"}}],
+            "/builds?": [{"id": "BUILD", "attributes": {"processingState": "VALID"}}],
+            "/apps/APP/betaGroups": [{"id": "GROUP", "attributes": {"isInternalGroup": False}}],
+        })
+        self.enterContext(patch.object(distribute, "AppStoreConnect", return_value=self.api))
+
+    def test_app_review_does_not_depend_on_testflight_group_access(self):
+        distribute.apple("app-store", "v1.2.1", "Notes.", "98")
+        paths = [path for _, path, _ in self.api.writes]
+        self.assertFalse(any("beta" in path for path in paths))
+        self.assertEqual(paths[-1], "/reviewSubmissions/NEW")
+        self.assertTrue(self.api.writes[-1][2]["data"]["attributes"]["submitted"])
+
+    def test_app_review_skips_prereleases(self):
+        distribute.apple("app-store", TAG, "Notes.", "97")
+        with patch.dict("os.environ", {"PRERELEASE": "true"}):
+            distribute.apple("app-store", "v1.2.1", "Notes.", "98")
+        self.assertEqual(self.api.writes, [])
+
+    def test_testflight_only_assigns_groups_and_requests_beta_review(self):
+        distribute.apple("testflight", "v1.2.1", "Notes.", "98")
+        self.assertIn((
+            "POST",
+            "/builds/BUILD/relationships/betaGroups",
+            {"data": [{"type": "betaGroups", "id": "GROUP"}]},
+        ), self.api.writes)
+        self.assertEqual(self.api.writes[-1][1], "/betaAppReviewSubmissions")
+        self.assertFalse(any("appStoreVersions" in path for _, path, _ in self.api.writes))
+
+
 class AppStoreSubmissionTests(unittest.TestCase):
     BUILD = {"type": "builds", "id": "BUILD"}
 

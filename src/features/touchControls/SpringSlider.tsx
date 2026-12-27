@@ -57,8 +57,7 @@ export const SpringSlider: Component<SpringSliderProps> = (props) => {
   };
 
   const drag = createPointerDrag(
-    (event, element) => {
-      const rect = element.getBoundingClientRect();
+    (event, rect) => {
       const isVertical = props.orientation === 'vertical';
       const offset = isVertical
         ? rect.top + rect.height * HALF - event.clientY

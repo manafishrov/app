@@ -14,6 +14,10 @@ on:
       tag:
         description: Published release tag
         required: true
+      apple_only:
+        description: Retry Apple distribution without promoting Google Play again
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -66,6 +70,7 @@ jobs:
           exit 1
 
   play:
+    if: ${{ !inputs.apple_only }}
     name: Google Play
     needs: wait-for-build
     runs-on: ubuntu-26.04
@@ -87,8 +92,12 @@ jobs:
           export RELEASE_NOTES PRERELEASE
           python3 scripts/distribute-release.py play
 
-  testflight:
-    name: TestFlight and App Store
+  apple:
+    name: ${{ matrix.store == 'testflight' && 'TestFlight' || 'App Store' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        store: [testflight, app-store]
     needs: wait-for-build
     runs-on: ubuntu-26.04
     steps:
@@ -97,7 +106,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Give the build to every TestFlight group, and submit it to App Review if stable
+      - name: Distribute the published build
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -109,4 +118,4 @@ jobs:
           RELEASE_NOTES="$(gh release view "$TAG" -R "$REPO" --json body -q .body)"
           PRERELEASE="$(gh release view "$TAG" -R "$REPO" --json isPrerelease -q .isPrerelease)"
           export RELEASE_NOTES PRERELEASE
-          python3 scripts/distribute-release.py testflight
+          python3 scripts/distribute-release.py "${{ matrix.store }}"

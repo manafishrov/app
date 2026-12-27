@@ -10,62 +10,75 @@ export type PointerDragHandlers = {
   onLostPointerCapture: (event: PointerEvent) => void;
 };
 
-const NO_POINTER = -1;
+type Capture = { element: HTMLElement; pointer: number; rect: DOMRect };
 
-const clearCapture = (element: HTMLElement | null, pointer: number): void => {
-  if (element !== null) {
-    if (element.hasPointerCapture(pointer)) {
-      element.releasePointerCapture(pointer);
-    }
-    delete element.dataset['dragging'];
-  }
+const padMoved = ({ element, rect }: Capture): boolean => {
+  const current = element.getBoundingClientRect();
+  return (
+    !element.isConnected ||
+    current.left !== rect.left ||
+    current.top !== rect.top ||
+    current.width !== rect.width ||
+    current.height !== rect.height
+  );
 };
 
 // oxlint-disable-next-line max-lines-per-function -- paired handlers and cleanup share one capture owner
 export const createPointerDrag = (
-  onMove: (event: PointerEvent, element: HTMLElement) => void,
+  onMove: (event: PointerEvent, rect: DOMRect) => void,
   onRelease: () => void,
 ): PointerDragHandlers => {
-  let activePointer = NO_POINTER;
-  let activeElement: HTMLElement | null = null;
+  let capture: Capture | null = null;
   const reset = (): void => {
-    const pointer = activePointer;
-    activePointer = NO_POINTER;
-    clearCapture(activeElement, pointer);
-    activeElement = null;
+    if (!capture) {
+      return;
+    }
+    const { element, pointer } = capture;
+    capture = null;
+    if (element.hasPointerCapture(pointer)) {
+      element.releasePointerCapture(pointer);
+    }
+    delete element.dataset['dragging'];
     onRelease();
-    if (pointer !== NO_POINTER) {
-      globalThis.dispatchEvent(new Event('cockpit-control-release'));
+    globalThis.dispatchEvent(new Event('cockpit-control-release'));
+  };
+  // Video and HUD changes can leave the captured pad in exactly the same place.
+  const checkGeometry = (): void => {
+    if (capture && padMoved(capture)) {
+      reset();
     }
   };
-  globalThis.addEventListener('cockpit-geometry-change', reset);
+  globalThis.addEventListener('cockpit-geometry-change', checkGeometry);
+  globalThis.addEventListener('blur', reset);
+  document.addEventListener('visibilitychange', reset);
   onCleanup(() => {
-    globalThis.removeEventListener('cockpit-geometry-change', reset);
+    globalThis.removeEventListener('cockpit-geometry-change', checkGeometry);
+    globalThis.removeEventListener('blur', reset);
+    document.removeEventListener('visibilitychange', reset);
     reset();
   });
 
   const release = (event: PointerEvent): void => {
-    if (event.pointerId !== activePointer) {
-      return;
+    if (capture && event.pointerId === capture.pointer) {
+      reset();
     }
-    reset();
   };
 
   return {
     onPointerDown: (event): void => {
-      if (activePointer !== NO_POINTER || !(event.currentTarget instanceof HTMLElement)) {
+      const element = event.currentTarget;
+      if (capture || !(element instanceof HTMLElement)) {
         return;
       }
       event.preventDefault();
-      activePointer = event.pointerId;
-      activeElement = event.currentTarget;
-      activeElement.dataset['dragging'] = 'true';
-      event.currentTarget.setPointerCapture(event.pointerId);
-      onMove(event, event.currentTarget);
+      element.setPointerCapture(event.pointerId);
+      capture = { element, pointer: event.pointerId, rect: element.getBoundingClientRect() };
+      element.dataset['dragging'] = 'true';
+      onMove(event, capture.rect);
     },
     onPointerMove: (event): void => {
-      if (event.pointerId === activePointer && event.currentTarget instanceof HTMLElement) {
-        onMove(event, event.currentTarget);
+      if (capture && event.pointerId === capture.pointer) {
+        onMove(event, capture.rect);
       }
     },
     onPointerUp: release,

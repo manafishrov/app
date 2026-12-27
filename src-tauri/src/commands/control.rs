@@ -20,7 +20,8 @@ pub async fn deactivate_direction_vector(
 pub async fn send_direction_vector(
   state: State<'_, DirectionVectorSendChannelState>,
   payload: DirectionVector,
+  fresh_since_ms: u64,
   sequence: u64,
 ) -> Result<(), String> {
-  handle_send_direction_vector(&state, payload, sequence).await
+  handle_send_direction_vector(&state, payload, fresh_since_ms, sequence).await
 }

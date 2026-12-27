@@ -55,3 +55,55 @@ it('clears the progress description and action when a toast finishes', () =>
     expect(finished).toHaveProperty('action', undef);
     expect(finished).toMatchObject({ id: 'flash-esc-firmware', type: 'success' });
   }));
+
+const THREE_ESC_PROBE_MS = 22_000;
+
+it('keeps the ESC scan visible through empty slots and cancels its timer on success', () => {
+  vi.useFakeTimers();
+  return setupToastListener()
+    .then((cleanup) => {
+      const identifier = 'flash-esc-firmware';
+      receiveToast({
+        payload: {
+          identifier,
+          variant: 'loading',
+          content: { messageKey: 'toasts_esc_flash_in_progress', messageArgs: { percent: 10 } },
+        },
+      });
+      vi.advanceTimersByTime(THREE_ESC_PROBE_MS);
+      expect(mocks.createToast).toHaveBeenCalledTimes(1);
+      receiveToast({
+        payload: {
+          identifier,
+          variant: 'success',
+          content: { messageKey: 'toasts_esc_flash_success' },
+        },
+      });
+      mocks.createToast.mockClear();
+      vi.runOnlyPendingTimers();
+      expect(mocks.createToast).not.toHaveBeenCalled();
+      cleanup();
+    })
+    .finally(() => {
+      vi.useRealTimers();
+    });
+});
+
+it('reports a stalled ESC update', () => {
+  const identifier = 'flash-esc-firmware';
+  vi.useFakeTimers();
+  return setupToastListener()
+    .then((cleanup) => {
+      receiveToast({
+        payload: { identifier, variant: 'loading', content: { messageKey: 'loading' } },
+      });
+      vi.runOnlyPendingTimers();
+      expect(mocks.createToast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id: identifier, type: 'error' }),
+      );
+      cleanup();
+    })
+    .finally(() => {
+      vi.useRealTimers();
+    });
+});

@@ -1,4 +1,3 @@
-use std::sync::atomic::AtomicU64;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use super::capabilities::{CapabilityState, action_message};
@@ -21,6 +20,8 @@ use crate::{log_info, log_warn};
 
 const DIRECTION_VECTOR_SEND_INTERVAL: Duration = Duration::from_micros(16_667);
 const DIRECTION_VECTOR_INPUT_TIMEOUT: Duration = Duration::from_millis(200);
+const PING_INTERVAL: Duration = Duration::from_secs(2);
+const RECEIVE_TIMEOUT: Duration = Duration::from_secs(6);
 const WEBSOCKET_WRITE_TIMEOUT: Duration = Duration::from_secs(3);
 
 #[derive(Clone, serde::Serialize)]
@@ -41,35 +42,42 @@ pub struct OutboundMessage {
 
 pub struct DirectionVectorSendChannelState {
   pub tx: watch::Sender<DirectionVectorInput>,
-  pub last_sequence: AtomicU64,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub struct DirectionVectorInput {
+  pub(super) sequence: u64,
   vector: DirectionVector,
-  updated_at: Instant,
+  expires_at: Instant,
   active: bool,
 }
 
 impl DirectionVectorInput {
-  pub(crate) fn active(vector: DirectionVector) -> Self {
+  pub(crate) fn active(
+    vector: DirectionVector,
+    sequence: u64,
+    received: Instant,
+    age: Duration,
+  ) -> Self {
     Self {
+      sequence,
       vector,
-      updated_at: Instant::now(),
+      expires_at: received + DIRECTION_VECTOR_INPUT_TIMEOUT.saturating_sub(age),
       active: true,
     }
   }
 
-  pub(crate) fn inactive() -> Self {
+  pub(crate) fn inactive(sequence: u64) -> Self {
     Self {
+      sequence,
       vector: [0.0; 8],
-      updated_at: Instant::now(),
+      expires_at: Instant::now(),
       active: false,
     }
   }
 
   fn current_vector(self, now: Instant) -> DirectionVector {
-    if now.duration_since(self.updated_at) <= DIRECTION_VECTOR_INPUT_TIMEOUT {
+    if now < self.expires_at {
       self.vector
     } else {
       [0.0; 8]
@@ -120,6 +128,28 @@ fn emit_connection_status(app: &AppHandle, is_connected: bool, delay: Option<u12
     },
   ) {
     log_warn!("Failed to emit connection status: {error}");
+  }
+}
+
+/// The firmware completes the WebSocket handshake before it decides whether this
+/// app may operate the ROV, and closes a second operator with 1008. A rejected
+/// session must never reach the UI as connected, or every retry briefly shows
+/// the live overlay. Only a frame from the running session confirms it.
+#[derive(Default)]
+struct SessionAcceptance {
+  confirmed: bool,
+}
+
+impl SessionAcceptance {
+  /// Returns true for the first frame that proves the ROV accepted the session.
+  fn confirms(&mut self, message: &Result<Message, tungstenite::Error>) -> bool {
+    if self.confirmed
+      || !matches!(message, Ok(Message::Text(_) | Message::Binary(_) | Message::Pong(_)))
+    {
+      return false;
+    }
+    self.confirmed = true;
+    true
   }
 }
 
@@ -207,10 +237,16 @@ fn outbound_completion_cancelled(completion: Option<&oneshot::Sender<Result<(), 
   completion.is_some_and(oneshot::Sender::is_closed)
 }
 
-async fn send_ping<S>(write: &mut S, app: &AppHandle) -> bool
+async fn send_ping<S>(write: &mut S, app: &AppHandle, last_frame: Instant) -> bool
 where
   S: Sink<Message, Error = tungstenite::Error> + Unpin,
 {
+  // TCP can keep accepting local writes after a cable is unplugged.
+  if last_frame.elapsed() >= RECEIVE_TIMEOUT {
+    log_warn!("No WebSocket frames for six seconds. Reconnecting...");
+    emit_connection_status(app, false, None);
+    return false;
+  }
   let ping_data = current_timestamp_ms().to_string().into_bytes();
 
   match timeout(WEBSOCKET_WRITE_TIMEOUT, write.send(Message::Ping(ping_data.into()))).await {
@@ -231,11 +267,15 @@ where
 async fn handle_incoming_message<S>(
   write: &mut S,
   app: &AppHandle,
+  acceptance: &mut SessionAcceptance,
   message: Result<Message, tungstenite::Error>,
 ) -> bool
 where
   S: Sink<Message, Error = tungstenite::Error> + Unpin,
 {
+  if acceptance.confirms(&message) {
+    emit_connection_status(app, true, None);
+  }
   match message {
     Ok(message) if message.is_text() || message.is_binary() => {
       if let Some(response) = handle_message(app, message).await {
@@ -254,8 +294,15 @@ where
         }
       }
     },
-    Ok(message) if message.is_close() => {
-      log_warn!("Websocket connection closed by peer. Reconnecting...");
+    Ok(Message::Close(frame)) => {
+      match frame {
+        Some(frame) => log_warn!(
+          "Websocket connection closed by peer ({} {}). Reconnecting...",
+          u16::from(frame.code),
+          frame.reason
+        ),
+        None => log_warn!("Websocket connection closed by peer. Reconnecting..."),
+      }
       emit_connection_status(app, false, None);
       return false;
     },
@@ -328,11 +375,11 @@ pub async fn start_websocket_client(
       continue;
     };
 
-    emit_connection_status(&app, true, None);
+    let mut acceptance = SessionAcceptance::default();
     let (mut write, mut read) = ws_stream.split();
 
-    let ping_interval_duration = Duration::from_secs(2);
-    let mut ping_timer = interval(ping_interval_duration);
+    let mut last_frame = Instant::now();
+    let mut ping_timer = interval(PING_INTERVAL);
     ping_timer.tick().await;
     let mut direction_timer = interval(DIRECTION_VECTOR_SEND_INTERVAL);
     direction_timer.set_missed_tick_behavior(MissedTickBehavior::Skip);
@@ -392,7 +439,7 @@ pub async fn start_websocket_client(
               }
           }
           _ = ping_timer.tick() => {
-              if !send_ping(&mut write, &app).await {
+              if !send_ping(&mut write, &app, last_frame).await {
                 break;
               }
           }
@@ -401,11 +448,20 @@ pub async fn start_websocket_client(
                 emit_connection_status(&app, false, None);
                 break;
               };
-              if !handle_incoming_message(&mut write, &app, message).await {
+              last_frame = Instant::now();
+              if !handle_incoming_message(&mut write, &app, &mut acceptance, message).await {
                 break;
               }
           }
       }
+    }
+    // A successful handshake can still be rejected by the single-operator
+    // server. Back off just as for a failed handshake, unless the target changed.
+    if !acceptance.confirmed
+      && connection_url(&config) == url
+      && let Some(new_config) = wait_before_retry(&mut config_rx).await
+    {
+      config = new_config;
     }
   }
 }
@@ -426,6 +482,29 @@ async fn wait_before_retry(rx: &mut Receiver<Config>) -> Option<Config> {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use tokio_tungstenite::tungstenite::protocol::{CloseFrame, frame::coding::CloseCode};
+
+  /// # Panics
+  /// Panics if a rejected connection appears online or a session is announced twice.
+  #[test]
+  fn session_is_confirmed_once_by_a_frame_from_the_rov() {
+    let mut rejected = SessionAcceptance::default();
+    assert!(!rejected.confirms(&Ok(Message::Ping(Vec::new().into()))));
+    assert!(!rejected.confirms(&Ok(Message::Close(Some(CloseFrame {
+      code: CloseCode::Policy,
+      reason: "Another operator is connected".into(),
+    })))));
+    assert!(!rejected.confirms(&Err(tungstenite::Error::ConnectionClosed)));
+
+    for first in [
+      Message::Text(r#"{"type":"config","payload":{}}"#.into()),
+      Message::Pong(Vec::new().into()),
+    ] {
+      let mut accepted = SessionAcceptance::default();
+      assert!(accepted.confirms(&Ok(first)));
+      assert!(!accepted.confirms(&Ok(Message::Text("{}".into()))));
+    }
+  }
 
   /// # Panics
   /// Panics if an outbound command remains eligible after its waiting caller exits.
@@ -443,21 +522,24 @@ mod tests {
   /// Panics if stale control input is not replaced with a neutral vector.
   #[test]
   fn stale_direction_input_is_neutralized() {
-    let input = DirectionVectorInput {
-      vector: [0.75; 8],
-      updated_at: Instant::now(),
-      active: true,
-    };
-
-    let observed = input.current_vector(input.updated_at + Duration::from_millis(201));
-    assert!(observed.iter().all(|value| value.abs() < f32::EPSILON));
+    let start = Instant::now();
+    let deadline = start + Duration::from_millis(200);
+    for delay_ms in [0, 183, 200, 450] {
+      let age = Duration::from_millis(delay_ms);
+      let received = start + age;
+      let input = DirectionVectorInput::active([0.75; 8], 1, received, age);
+      if received < deadline {
+        assert_eq!(input.current_vector(start + Duration::from_millis(199)), [0.75; 8]);
+      }
+      assert_eq!(input.current_vector(deadline.max(received)), [0.0; 8]);
+    }
   }
 
   /// # Panics
   /// Panics if an inactive control session emits more than one neutral vector.
   #[test]
   fn inactive_direction_session_emits_one_final_neutral_vector() {
-    let input = DirectionVectorInput::inactive();
+    let input = DirectionVectorInput::inactive(0);
 
     let (final_vector, active) = input.vector_for_tick(true, Instant::now());
     assert_eq!(final_vector, Some([0.0; 8]));
@@ -472,7 +554,7 @@ mod tests {
   /// Panics if a failed final-neutral write is not retried after reconnecting.
   #[test]
   fn failed_final_neutral_is_retried_after_reconnect() {
-    let input = DirectionVectorInput::inactive();
+    let input = DirectionVectorInput::inactive(0);
     let mut active = true;
 
     let (first_vector, next_active) = input.vector_for_tick(active, Instant::now());

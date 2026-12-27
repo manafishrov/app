@@ -12,7 +12,6 @@ use crate::firmware::{
   FirmwareReleasesRequest, FlashDrive, FlashStatus, cleanup_cache, download_firmware,
   fetch_manifest, fetch_releases, list_drives, parse_status_line,
 };
-use crate::{log_error, log_info, log_warn};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,26 +27,15 @@ use crate::constants::FLASH_PROGRESS_EVENT;
 
 #[derive(Default)]
 pub struct FlashControl {
-  pub cancel_flag_path: Mutex<Option<std::path::PathBuf>>,
-  pub signal_file_path: Mutex<Option<std::path::PathBuf>>,
-  /// Private directory holding the files shared with the elevated flasher.
-  /// Replacing it at the next `prepare_flash` deletes the previous one.
-  session_dir: Mutex<Option<tempfile::TempDir>>,
+  active: Mutex<Option<(std::path::PathBuf, tokio_util::sync::CancellationToken)>>,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct PrepareFlashRequest {
-  pub device: String,
-  /// Size of the selected disk; the elevated flasher refuses another one.
-  pub size: u64,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SignalFlashImageRequest {
-  pub image_path: String,
-  pub image_size: u64,
+pub struct FlashImageRequest {
+  device: String,
+  size: u64,
+  artifact: FirmwareDownloadRequest,
 }
 
 #[derive(Deserialize)]
@@ -62,7 +50,12 @@ pub struct CleanupFirmwareCacheRequest {
 pub async fn list_firmware_releases(
   payload: FirmwareReleasesRequest,
 ) -> Result<Vec<FirmwareRelease>, String> {
-  fetch_releases(&payload.repo_url, payload.legacy_tag.as_deref()).await
+  tokio::time::timeout(
+    Duration::from_secs(60),
+    fetch_releases(&payload.repo_url, payload.legacy_tag.as_deref()),
+  )
+  .await
+  .map_err(|_| "Timed out loading firmware releases. Check your connection and retry.")?
 }
 
 #[command]
@@ -71,18 +64,9 @@ pub async fn list_firmware_releases(
 pub async fn fetch_firmware_manifest(
   payload: FirmwareManifestRequest,
 ) -> Result<FirmwareReleaseManifest, String> {
-  fetch_manifest(&payload.manifest_url).await
-}
-
-#[command]
-/// # Errors
-/// Returns an error if the firmware artifact cannot be downloaded or verified.
-pub async fn download_firmware_update(
-  app: AppHandle,
-  payload: FirmwareDownloadRequest,
-) -> Result<String, String> {
-  let path = download_firmware(&app, payload).await?;
-  Ok(path.display().to_string())
+  tokio::time::timeout(Duration::from_secs(60), fetch_manifest(&payload.manifest_url))
+    .await
+    .map_err(|_| "Timed out loading the firmware manifest. Check your connection and retry.")?
 }
 
 #[command]
@@ -102,13 +86,6 @@ pub fn list_flash_drives() -> Result<Vec<FlashDrive>, String> {
 impl From<&FlashStatus> for FlashProgressEvent {
   fn from(status: &FlashStatus) -> Self {
     match status {
-      FlashStatus::WaitingForImage => Self {
-        phase: "waitingForImage".to_string(),
-        bytes_written: 0,
-        total_bytes: 0,
-        bytes_per_second: 0,
-        message: None,
-      },
       FlashStatus::Starting => Self {
         phase: "starting".to_string(),
         bytes_written: 0,
@@ -247,140 +224,77 @@ fn spawn_elevated_flasher(
   runas::Command::new(binary).args(flasher_args).gui(true).show(false).status()
 }
 
-fn watch_status_file(app: &AppHandle, status_path: &std::path::Path) {
-  use std::io::{BufRead, BufReader, Seek, SeekFrom};
+fn last_status(path: &std::path::Path) -> Option<FlashStatus> {
+  std::fs::read_to_string(path).ok()?.lines().rev().find_map(parse_status_line)
+}
 
-  log_info!("Flash status watcher started for {}", status_path.display());
-  let mut offset: u64 = 0;
-  loop {
-    let Ok(mut file) = std::fs::OpenOptions::new().read(true).open(status_path) else {
-      std::thread::sleep(Duration::from_millis(200));
-      continue;
-    };
-    if file.seek(SeekFrom::Start(offset)).is_err() {
-      log_warn!("Flash status watcher seek failed, exiting");
-      break;
-    }
-    let mut reader = BufReader::new(&mut file);
-    let mut buffer = String::new();
-    let mut done = false;
-    loop {
-      buffer.clear();
-      match reader.read_line(&mut buffer) {
-        Ok(0) | Err(_) => break,
-        Ok(_) => {
-          if let Some(status) = parse_status_line(&buffer) {
-            let event = FlashProgressEvent::from(&status);
-            if let Err(emit_err) = app.emit(FLASH_PROGRESS_EVENT, &event) {
-              log_error!("Flash status watcher emit failed: {emit_err}");
-            }
-            if matches!(status, FlashStatus::Completed | FlashStatus::Error { .. }) {
-              done = true;
-              break;
-            }
-          }
-        },
-      }
-    }
-    let position = file.stream_position().unwrap_or(offset);
-    offset = position;
-    if done {
-      log_info!("Flash status watcher finished");
-      break;
-    }
-    std::thread::sleep(Duration::from_millis(200));
+/// # Errors
+/// Rejects a failed subprocess or a missing verification result.
+fn flash_result(success: bool, status: Option<FlashStatus>) -> Result<(), String> {
+  match status {
+    Some(FlashStatus::Completed) if success => Ok(()),
+    Some(FlashStatus::Error { message }) => Err(message),
+    _ => Err(
+      "The SD card writer exited without confirming verification. Check permissions and retry."
+        .into(),
+    ),
   }
 }
 
-#[command]
 /// # Errors
-/// Returns an error if the elevated flasher subprocess cannot be spawned or
-/// the device cannot be opened.
-pub async fn prepare_flash(
-  app: AppHandle,
-  state: State<'_, Arc<FlashControl>>,
-  payload: PrepareFlashRequest,
-) -> Result<(), String> {
-  #[cfg(target_os = "linux")]
-  ensure_elevation_available()?;
-
+/// Returns a launch, write or verification failure after the helper exits.
+fn run_writer(app: &AppHandle, args: &[String], path: &std::path::Path) -> Result<(), String> {
   let binary = current_binary_path()?;
-  // The elevated flasher writes into this directory as root, so it must not be
-  // a shared, predictable path another local user could pre-create or fill
-  // with symlinks. `tempdir` creates a fresh, randomly named, owner-only one.
-  let session_dir = tempfile::Builder::new()
-    .prefix("manafish-flasher-")
-    .tempdir()
-    .map_err(|e| format!("Failed to create flasher session directory: {e}"))?;
-  let status_file = session_dir.path().join("status.jsonl");
-  let cancel_file = session_dir.path().join("cancel.flag");
-  let signal_file = session_dir.path().join("signal.json");
-  if let Ok(mut guard) = state.session_dir.lock() {
-    *guard = Some(session_dir);
-  }
-
-  if let Ok(mut guard) = state.cancel_flag_path.lock() {
-    *guard = Some(cancel_file.clone());
-  }
-  if let Ok(mut guard) = state.signal_file_path.lock() {
-    *guard = Some(signal_file.clone());
-  }
-
-  let watcher_app = app.clone();
-  let watcher_status = status_file.clone();
-  tauri::async_runtime::spawn(async move {
-    spawn_blocking(move || watch_status_file(&watcher_app, &watcher_status))
-      .await
-      .ok();
-  });
-
-  let device = payload.device.clone();
-  let expected_size = payload.size;
-  let status_arg = status_file.display().to_string();
-  let signal_arg = signal_file.display().to_string();
-
-  spawn_blocking(move || {
-    log_info!("Spawning elevated flash subprocess for device {device}");
-    let flasher_args = [
-      "--flash".to_string(),
-      format!("--device={device}"),
-      format!("--expect-size={expected_size}"),
-      format!("--status-file={status_arg}"),
-      format!("--wait-for-signal={signal_arg}"),
-    ];
-    let result = spawn_elevated_flasher(&binary, &flasher_args);
-    match &result {
-      Ok(exit_status) => log_info!("Flash subprocess exited with {exit_status}"),
-      Err(error) => log_error!("Flash subprocess spawn failed: {error}"),
-    }
-  });
-
-  wait_for_status(&status_file).await
-}
-
-/// # Errors
-///
-/// Returns an error if the flasher never reports readiness, reports a flash
-/// error, or the blocking task cannot be joined.
-async fn wait_for_status(status_file: &std::path::Path) -> Result<(), String> {
-  let path = status_file.to_path_buf();
-  spawn_blocking(move || {
-    for _ in 0..150_u32 {
+  std::thread::scope(|scope| {
+    let child = scope.spawn(|| spawn_elevated_flasher(&binary, args));
+    let mut length = 0;
+    while !child.is_finished() {
       std::thread::sleep(Duration::from_millis(200));
-      if let Ok(contents) = std::fs::read_to_string(&path) {
-        for line in contents.lines().rev() {
-          if let Some(status) = parse_status_line(line) {
-            if matches!(status, FlashStatus::WaitingForImage) {
-              return Ok(());
-            }
-            if let FlashStatus::Error { message } = status {
-              return Err(message);
-            }
-          }
+      let size = std::fs::metadata(path).map_or(0, |meta| meta.len());
+      if size != length
+        && let Some(status) = last_status(path)
+      {
+        length = size;
+        if !matches!(status, FlashStatus::Error { .. } | FlashStatus::Completed) {
+          let _ = app.emit(FLASH_PROGRESS_EVENT, &FlashProgressEvent::from(&status));
         }
       }
     }
-    Err("Timed out waiting for elevated flasher to be ready".to_string())
+    let exit = child
+      .join()
+      .map_err(|_| "SD card writer stopped unexpectedly")?
+      .map_err(|e| format!("Could not launch the SD card writer: {e}"))?;
+    flash_result(exit.success(), last_status(path))
+  })
+}
+
+/// # Errors
+/// Propagates cancellation, download and writer errors.
+async fn download_and_write(
+  app: AppHandle,
+  payload: FlashImageRequest,
+  session: tempfile::TempDir,
+  cancel: tokio_util::sync::CancellationToken,
+) -> Result<(), String> {
+  let image_size = payload.artifact.size;
+  let image = tokio::select! {
+    () = cancel.cancelled() => return Err("Flash cancelled".into()),
+    result = download_firmware(&app,payload.artifact) => result?,
+  };
+  spawn_blocking(move || {
+    let path = session.path().join("status.jsonl");
+    let args = [
+      "--flash".into(),
+      format!("--device={}", payload.device),
+      format!("--expect-size={}", payload.size),
+      format!("--status-file={}", path.display()),
+      format!("--image={}", image.display()),
+      format!("--image-size={image_size}"),
+    ];
+    if cancel.is_cancelled() {
+      return Err("Flash cancelled".into());
+    }
+    run_writer(&app, &args, &path)
   })
   .await
   .map_err(|e| e.to_string())?
@@ -388,34 +302,65 @@ async fn wait_for_status(status_file: &std::path::Path) -> Result<(), String> {
 
 #[command]
 /// # Errors
-/// Returns an error if the signal file cannot be written.
-#[allow(clippy::needless_pass_by_value)] // Tauri command state extractors are passed by value.
-pub fn signal_flash_image(
+/// Returns an error on cancellation, concurrent use or any unverified result.
+pub async fn flash_image(
+  app: AppHandle,
   state: State<'_, Arc<FlashControl>>,
-  payload: SignalFlashImageRequest,
+  payload: FlashImageRequest,
 ) -> Result<(), String> {
-  let signal_path = state
-    .signal_file_path
-    .lock()
-    .map_err(|e| e.to_string())?
-    .clone()
-    .ok_or_else(|| "No flash session prepared".to_string())?;
-  let signal = crate::firmware::status::FlashSignal {
-    image: payload.image_path,
-    image_size: payload.image_size,
-  };
-  let json = serde_json::to_string(&signal).map_err(|e| e.to_string())?;
-  std::fs::write(&signal_path, json).map_err(|e| e.to_string())
+  #[cfg(target_os = "linux")]
+  ensure_elevation_available()?;
+  let session = tempfile::Builder::new()
+    .prefix("manafish-flasher-")
+    .tempdir()
+    .map_err(|e| e.to_string())?;
+  let cancel = tokio_util::sync::CancellationToken::new();
+  {
+    let mut active = state.active.lock().map_err(|e| e.to_string())?;
+    if active.is_some() {
+      return Err("An SD card update is already running.".into());
+    }
+    *active = Some((session.path().join("cancel.flag"), cancel.clone()));
+  }
+  let result = download_and_write(app, payload, session, cancel).await;
+  *state.active.lock().map_err(|e| e.to_string())? = None;
+  result
 }
 
 #[command]
 /// # Errors
-/// Returns an error if the cancel sentinel file cannot be written.
-#[allow(clippy::needless_pass_by_value)] // Tauri command state extractors are passed by value.
+/// Returns an error if the cancellation signal cannot be written.
+#[allow(clippy::needless_pass_by_value)]
 pub fn cancel_flash(state: State<'_, Arc<FlashControl>>) -> Result<(), String> {
-  let path = state.cancel_flag_path.lock().map_err(|e| e.to_string())?.clone();
-  if let Some(path) = path {
-    std::fs::write(&path, b"cancel").map_err(|e| e.to_string())?;
+  let active = state.active.lock().map_err(|e| e.to_string())?;
+  if let Some((path, cancel)) = active.as_ref() {
+    cancel.cancel();
+    std::fs::write(path, b"cancel").map_err(|e| e.to_string())?;
   }
   Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  /// # Panics
+  /// Panics if an unverified write succeeds.
+  #[test]
+  fn only_a_verified_clean_exit_completes_the_update() {
+    assert!(flash_result(true, Some(FlashStatus::Completed)).is_ok());
+    assert!(flash_result(false, Some(FlashStatus::Completed)).is_err());
+    assert!(flash_result(false, None).is_err());
+    assert!(flash_result(true, Some(FlashStatus::Starting)).is_err());
+    assert!(flash_result(true, None).is_err());
+    assert_eq!(
+      flash_result(
+        false,
+        Some(FlashStatus::Error {
+          message: "read failed".into()
+        })
+      ),
+      Err("read failed".into())
+    );
+  }
 }

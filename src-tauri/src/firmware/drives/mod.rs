@@ -65,6 +65,9 @@ fn check_selected_target(
     .iter()
     .find(|drive| drive.device == device)
     .ok_or_else(|| format!("{device} is no longer an SD card or USB stick that can be flashed"))?;
+  if drive.is_read_only {
+    return Err("The selected card is write-protected. Unlock it and retry.".into());
+  }
   match expected_size {
     Some(expected) if drive.size != expected => Err(format!(
       "{device} now holds a {} byte disk, not the selected {expected} byte one",
@@ -153,6 +156,13 @@ mod tests {
     let drives = [drive("/dev/sdb", 64_000_000_000)];
     assert!(check_selected_target(&drives, "/dev/sdc", Some(64_000_000_000)).is_err());
     assert!(check_selected_target(&drives, "/dev/sdb", Some(32_000_000_000)).is_err());
+  }
+
+  #[test]
+  fn rejects_write_protected_cards_before_opening_them() {
+    let mut card = drive("/dev/sdb", 32_000_000_000);
+    card.is_read_only = true;
+    assert!(check_selected_target(&[card], "/dev/sdb", Some(32_000_000_000)).is_err());
   }
 
   #[test]

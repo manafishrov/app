@@ -53,10 +53,14 @@ const isPreparing = (): boolean => sdFlashStore.flash.status === PipelineStatus.
 
 const isIndeterminate = (): boolean =>
   isPreparing() ||
-  sdFlashStore.flash.status === PipelineStatus.verifying ||
-  sdFlashStore.flash.status === PipelineStatus.flashingVerifying;
+  sdFlashStore.flash.status === PipelineStatus.fetchingManifest ||
+  sdFlashStore.flash.status === PipelineStatus.checkingImage ||
+  sdFlashStore.flash.status === PipelineStatus.verifying;
 
 const staticPipelineLabel = (status: string): string | undefined => {
+  if (status === PipelineStatus.fetchingManifest || status === PipelineStatus.checkingImage) {
+    return m.sd_flash_check_image();
+  }
   if (status === PipelineStatus.preparing) {
     return m.sd_flash_preparing();
   }
@@ -206,6 +210,20 @@ const FlashConfirmDescription: Component<{ version: string }> = (props) => (
   </div>
 );
 
+const FlashRecovery: Component = () => (
+  <Show
+    when={
+      sdFlashStore.flash.status === PipelineStatus.error ||
+      sdFlashStore.flash.status === PipelineStatus.cancelled
+    }
+  >
+    <div role='alert' class='space-y-2 text-sm'>
+      <p>{sdFlashStore.flash.error ?? m.sd_flash_flash_status_cancelled()}</p>
+      <p>{m.sd_flash_recovery()}</p>
+    </div>
+  </Show>
+);
+
 export const FlashAction: Component<{
   selectedVersion: string | undefined;
 }> = (props) => {
@@ -225,6 +243,7 @@ export const FlashAction: Component<{
       </Show>
 
       <Show when={!isPipelineRunning()}>
+        <FlashRecovery />
         <ConfirmUpdateButton
           buttonLabel={buttonText()}
           confirmLabel={m.sd_flash_action_ready()}

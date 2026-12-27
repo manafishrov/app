@@ -9,6 +9,7 @@ import {
   PipelineStatus,
   VersionsStatus,
   findVersionEntry,
+  isPipelineRunning,
   sdFlashStore,
   setSdFlashFlashState,
   setSdFlashState,
@@ -19,8 +20,7 @@ import {
   type FlashDrive,
 } from '@/stores/sdFlash';
 
-const PERCENT_FULL = 100;
-const FLASH_POLL_INTERVAL_MS = 200;
+let attempt = 0;
 const FIRMWARE_REPO_URL = 'https://github.com/manafishrov/firmware';
 const FIRMWARE_S3_BASE = 'https://s3.manafishrov.com/manafishrov-firmware/releases';
 const ARTIFACT_PREFIX = 'pi3-imx477';
@@ -44,7 +44,6 @@ type FlashProgressPayload = {
   bytesWritten: number;
   totalBytes: number;
   bytesPerSecond: number;
-  message: string | null;
 };
 
 const findSdImage = (manifest: FirmwareReleaseManifest): FirmwareArtifact | undefined =>
@@ -85,18 +84,25 @@ const fetchManifest = (version: string): Promise<FirmwareReleaseManifest> =>
     payload: { manifestUrl: manifestUrlForVersion(version) },
   });
 
+const downloadStatus = (phase: DownloadProgressPayload['phase']): PipelineStatus => {
+  if (phase === 'completed') {
+    return PipelineStatus.preparing;
+  }
+  return phase === 'verifying' ? PipelineStatus.verifying : PipelineStatus.downloading;
+};
+
 export const setupFirmwareDownloadListener = (): Promise<UnlistenFn> =>
   listen<DownloadProgressPayload>(DOWNLOAD_PROGRESS_EVENT, ({ payload }) => {
     if (sdFlashStore.flash.activeVersion !== payload.version) {
       return;
     }
 
-    if (payload.phase === 'completed' || isTerminalStatus(sdFlashStore.flash.status)) {
+    if (isTerminalStatus(sdFlashStore.flash.status)) {
       return;
     }
 
     setSdFlashFlashState({
-      status: payload.phase === 'verifying' ? PipelineStatus.verifying : PipelineStatus.downloading,
+      status: downloadStatus(payload.phase),
       downloadPercent: payload.percent,
       totalBytes: payload.totalBytes,
     });
@@ -121,13 +127,8 @@ export const setupFirmwareFlashListener = (): Promise<UnlistenFn> =>
         bytesWritten: payload.bytesWritten,
         totalBytes: payload.totalBytes,
       });
-    } else if (payload.phase === 'completed') {
-      setSdFlashFlashState({ status: PipelineStatus.flashed });
-    } else if (payload.phase === 'error' && typeof payload.message === 'string') {
-      setSdFlashFlashState({ status: PipelineStatus.error, error: payload.message });
-      toast.create({ title: payload.message, type: 'error' });
     } else if (payload.phase === 'decompressing' || payload.phase === 'starting') {
-      setSdFlashFlashState({ status: PipelineStatus.flashing });
+      setSdFlashFlashState({ status: PipelineStatus.checkingImage });
     }
   });
 
@@ -161,68 +162,42 @@ export const isSelectedFlashDrive = (drive: FlashDrive): boolean => {
   return selected !== UNSET && isSameDrive(drive, selected);
 };
 
-// The size lets the elevated flasher refuse a different disk at the same path.
-const requestElevation = (drive: FlashDrive): Promise<undefined> =>
-  invoke<undefined>('prepare_flash', { payload: { device: drive.device, size: drive.size } });
-
-const downloadArtifact = (version: string, artifact: FirmwareArtifact): Promise<string> =>
-  invoke<string>('download_firmware_update', {
-    payload: {
-      version,
-      artifactUrl: artifact.url,
-      signatureUrl: artifact.signature ? artifact.signature.url : UNSET,
-      fileName: artifact.name,
-      sha256: artifact.sha256,
-      size: artifact.size,
-    },
-  });
-
-const waitForFlashCompletion = (): Promise<void> =>
-  new Promise((resolve, reject) => {
-    const checkInterval = setInterval(() => {
-      const { status, error } = sdFlashStore.flash;
-      if (status === PipelineStatus.flashed) {
-        clearInterval(checkInterval);
-        resolve();
-      } else if (status === PipelineStatus.error) {
-        clearInterval(checkInterval);
-        reject(new Error(error ?? 'Flash failed'));
-      } else if (status === PipelineStatus.cancelled) {
-        clearInterval(checkInterval);
-        resolve();
-      }
-    }, FLASH_POLL_INTERVAL_MS);
-  });
-
-const signalFlashAndCleanup = (
-  downloadedPath: string,
+const writeImage = (
+  version: string,
+  drive: FlashDrive,
   artifact: FirmwareArtifact,
 ): Promise<void> => {
-  setSdFlashFlashState({
-    status: PipelineStatus.flashing,
-    downloadPercent: PERCENT_FULL,
-    bytesWritten: 0,
-    totalBytes: artifact.size,
-    bytesPerSecond: 0,
-  });
-
-  return invoke<undefined>('signal_flash_image', {
-    payload: { imagePath: downloadedPath, imageSize: artifact.size },
-  })
-    .then(() => waitForFlashCompletion())
-    .then(() => {
-      invoke<undefined>('cleanup_firmware_cache', {
-        payload: { keepFileName: artifact.name },
-      }).catch((cleanupError: unknown) => {
-        logError('Failed to clean firmware cache:', cleanupError);
-      });
+  setSdFlashFlashState({ status: PipelineStatus.downloading, totalBytes: artifact.size });
+  return invoke<undefined>('flash_image', {
+    payload: {
+      device: drive.device,
+      size: drive.size,
+      artifact: {
+        version,
+        artifactUrl: artifact.url,
+        signatureUrl: artifact.signature ? artifact.signature.url : UNSET,
+        fileName: artifact.name,
+        sha256: artifact.sha256,
+        size: artifact.size,
+      },
+    },
+  }).then(() => {
+    setSdFlashFlashState({ status: PipelineStatus.flashed });
+    invoke<undefined>('cleanup_firmware_cache', {
+      payload: { keepFileName: artifact.name },
+    }).catch((error: unknown) => {
+      logError('Failed to clean firmware cache:', error);
     });
+  });
 };
 
 const createMissingArtifactError = (): Error =>
   new Error('Firmware manifest has no SD image artifact.');
 
-const requireSdImage = (manifest: FirmwareReleaseManifest): FirmwareArtifact => {
+const requireSdImage = (manifest: FirmwareReleaseManifest, version: string): FirmwareArtifact => {
+  if (manifest.version !== version || manifest.product !== ARTIFACT_PREFIX) {
+    throw new Error('The firmware manifest does not match the selected release or Pi model.');
+  }
   const artifact = findSdImage(manifest);
   if (!artifact) {
     throw createMissingArtifactError();
@@ -233,7 +208,7 @@ const requireSdImage = (manifest: FirmwareReleaseManifest): FirmwareArtifact => 
 
 const initializeFlashState = (version: string): void => {
   setSdFlashFlashState({
-    status: PipelineStatus.preparing,
+    status: PipelineStatus.fetchingManifest,
     activeVersion: version,
     downloadPercent: 0,
     bytesWritten: 0,
@@ -243,58 +218,54 @@ const initializeFlashState = (version: string): void => {
   });
 };
 
-const beginFlashDownload = (
-  version: string,
-  drive: FlashDrive,
-  artifact: FirmwareArtifact,
-): Promise<void> => {
-  setSdFlashFlashState({ totalBytes: artifact.size });
-  return requestElevation(drive)
-    .then(() => {
-      setSdFlashFlashState({ status: PipelineStatus.downloading });
-      return downloadArtifact(version, artifact);
-    })
-    .then((downloadedPath) => signalFlashAndCleanup(downloadedPath, artifact));
+const showCancelled = (): void => {
+  setSdFlashFlashState({ status: PipelineStatus.cancelled });
+  toast.create({ title: m.sd_flash_flash_status_cancelled(), type: 'info' });
 };
 
 const handleFlashFailure = (error: unknown): void => {
-  logError('Flash pipeline failed:', error);
-
-  if (sdFlashStore.flash.status === PipelineStatus.cancelled) {
+  const message = errorMessage(error);
+  if (message === 'Flash cancelled') {
+    showCancelled();
     return;
   }
-
-  const message = errorMessage(error);
+  logError('Flash pipeline failed:', error);
   setSdFlashFlashState({ status: PipelineStatus.error, error: message });
   toast.create({ title: message, type: 'error' });
 };
 
 export const startFirmwareFlash = (version: string): Promise<void> => {
-  const entry = findVersionEntry(version);
-  if (!entry) {
-    return Promise.resolve();
-  }
   const drive = sdFlashStore.selectedDrive;
-  if (!drive) {
+  if (isPipelineRunning() || !findVersionEntry(version) || !drive) {
     return Promise.resolve();
   }
 
+  attempt += 1;
+  const current = attempt;
   initializeFlashState(version);
-
   return fetchManifest(version)
-    .then((manifest) => requireSdImage(manifest))
-    .then((artifact) => beginFlashDownload(version, drive, artifact))
+    .then((manifest) => {
+      if (attempt !== current) {
+        return;
+      }
+      return writeImage(version, drive, requireSdImage(manifest, version));
+    })
     .catch((error: unknown) => {
-      handleFlashFailure(error);
+      if (current === attempt) {
+        handleFlashFailure(error);
+      }
     });
 };
 
-export const cancelFirmwareFlash = (): Promise<void> =>
-  invoke<undefined>('cancel_flash')
-    .then(() => {
-      setSdFlashFlashState({ status: PipelineStatus.cancelled });
-      toast.create({ title: m.sd_flash_flash_status_cancelled(), type: 'info' });
-    })
-    .catch((error: unknown) => {
-      logError('Cancel flash failed:', error);
-    });
+export const cancelFirmwareFlash = (): Promise<void> => {
+  if (sdFlashStore.flash.status === PipelineStatus.fetchingManifest) {
+    attempt += 1;
+    showCancelled();
+    return Promise.resolve();
+  }
+  // Keep retry disabled until the native writer has actually exited.
+  return invoke<undefined>('cancel_flash').catch((error: unknown) => {
+    logError('Cancel flash failed:', error);
+    toast.create({ title: errorMessage(error), type: 'error' });
+  });
+};

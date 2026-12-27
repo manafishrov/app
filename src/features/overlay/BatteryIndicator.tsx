@@ -64,9 +64,16 @@ const BatteryIndicator: Component<{ current: boolean }> = (props) => {
         fallback={
           <Measurement
             class='overlay-reading'
-            data-critical={rovStatusStore.batteryPercentage <= BATTERY_LOW_THRESHOLD}
-            label={getBatteryIcon(rovStatusStore.batteryPercentage)}
-            value={rovStatusStore.batteryPercentage.toFixed(0)}
+            data-critical={
+              rovStatusStore.batteryPercentage !== null &&
+              rovStatusStore.batteryPercentage <= BATTERY_LOW_THRESHOLD
+            }
+            label={getBatteryIcon(rovStatusStore.batteryPercentage ?? 0)}
+            value={
+              rovStatusStore.batteryPercentage === null
+                ? '—'
+                : rovStatusStore.batteryPercentage.toFixed(0)
+            }
             unit='%'
           />
         }

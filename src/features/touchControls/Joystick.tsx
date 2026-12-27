@@ -30,8 +30,7 @@ export const Joystick: Component<JoystickProps> = (props) => {
   };
 
   const drag = createPointerDrag(
-    (event, element) => {
-      const rect = element.getBoundingClientRect();
+    (event, rect) => {
       const radius = rect.width * HALF;
       update(
         joystickDeflection(
